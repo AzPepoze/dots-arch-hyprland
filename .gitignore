@@ -1,4 +1,3 @@
-scripts/rclone/*.log
 logs
 config.json
 !dots/base/home/config/illogical-impulse/config.json
