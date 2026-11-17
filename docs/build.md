@@ -26,7 +26,7 @@ The app takes one optional argument:
 
 | Command | Opens |
 |---------|-------|
-| `menu` | Main menu (default) |
+| `menu` | Home screen (default) |
 | `install` | Package installer |
 | `config` | Configuration editor |
 

@@ -54,8 +54,8 @@ The menu uses these flags:
 
 | Menu item | Flags |
 |-----------|-------|
-| Update System (Normal) | `--skip-cursor --skip-gpu` |
-| Update System (Full) | `--full` |
+| Update system | `--skip-cursor --skip-gpu` |
+| Update system, full | `--full` |
 
 > [!WARNING]
 > The update changes the system. It runs a full system upgrade with paru,

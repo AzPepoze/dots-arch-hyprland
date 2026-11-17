@@ -12,7 +12,7 @@ The installer sets up a new Arch system. You run it from the terminal menu.
 
 1. Make sure [config.json](options.md#configjson) exists.
 2. Run `bash main.sh` from the repo folder.
-3. Pick **Run Package Installer**.
+3. Pick **Install packages**.
 4. Pick the items you want. Each item shows a short description.
 
 ## Modules
@@ -33,6 +33,6 @@ Package lists live in [data/packages](../data/packages/README.md).
 
 ## Next steps
 
-- Set your model and options with **Open Configuration Editor**. See [options](options.md).
+- Set your model and options with **Settings**. See [options](options.md).
 - Load your dotfiles with **Load Dotfile Configurations**.
 - Keep the system current with **Update System**. See [options](options.md#updatesh).

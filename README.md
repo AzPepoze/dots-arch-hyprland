@@ -36,25 +36,26 @@ packages, system tweaks and a terminal menu (TUI) that runs everything.
    cp config.example.json config.json
    ```
 
-3. Start the menu:
+3. Start the TUI menu. See [TUI](docs/tui.md).
 
    ```bash
    bash main.sh
    ```
 
-4. Pick **Run Package Installer** for a first-time setup. See [install](docs/install.md).
+4. Open **Setup**, then **Install packages** for a first-time setup. See [install](docs/install.md).
 
-5. Later, pick **Update System** to update. See [update](docs/options.md#updatesh).
+5. Later, open **Maintain**, then **Update system** to update. See [update](docs/options.md#updatesh).
 
 ## More
 
 | Topic | What it covers |
 |-------|----------------|
 | [Install](docs/install.md) | What the installer does, step by step |
+| [TUI](docs/tui.md) | Start commands, screens, keys and colors |
 | [Build](docs/build.md) | How the menu app is built |
 | [Options](docs/options.md) | `config.json` keys and script flags |
 | [Layout](docs/layout.md) | What each folder holds |
-| [Development](docs/development.md) | How to add a menu item, helper or install module |
+| [Development](docs/development.md) | How to add a menu entry, helper or install module |
 | [Quickshell](docs/quickshell.md) | The default shell, its settings and patches |
 | [Customization](docs/customization.md) | Override any dotfile with `dots-custom` |
 | [Laptop](docs/laptop.md) | Suspend, lid handling, power profiles and Wi-Fi fix |

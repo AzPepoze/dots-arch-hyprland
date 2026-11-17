@@ -4,22 +4,33 @@
 
 This page shows how to extend the repo. Read [layout](layout.md) first.
 
-## Add a menu item
+## Add a menu entry
 
-Menu items are in `tui/internal/menu/entries.go`.
+Menu entries are rows in the `Entries` list in `tui/internal/menu/entries.go`.
+Each entry is one `Entry` value. See [TUI](tui.md) for the screens.
 
-1. Add an entry to `mainOptions` or `utilOptions`:
+| Field | Type | What it does |
+|-------|------|--------------|
+| `Group` | text | The tab: `groupSetup`, `groupMaintain`, `groupHardware` or `groupExtras`. |
+| `Title` | text | The name in the list. Find matches on it. |
+| `Summary` | text | One line under the list. Also shown in the Confirm dialog. |
+| `Script` | text | Script to run with `bash`. Use `r.Tool("...")`. |
+| `Command` | text | Program to run instead of a script, such as `fastfetch`. |
+| `Args` | list | Extra arguments for `Script`. |
+| `Sudo` | yes or no | Runs the script with `sudo bash`. |
+| `Effect` | `EffectNone`, `EffectSystem` or `EffectReboot` | Says what the entry changes. Shown in the list and the Confirm dialog. |
+| `Confirm` | yes or no | Asks before the entry runs. |
+| `Opens` | `opensInstaller`, `opensSettings` or empty | Opens that screen instead of running a command. |
 
-   ```go
-   {Text: "My new tool", Script: r.Tool("utils/my_tool.sh")},
-   ```
+1. Add the entry to the `Entries` list.
+2. Put the script under `tools/`, such as `tools/utils/` or `tools/configs/`.
+3. Set `Confirm: true` if the entry changes the system.
+4. Raise `wantEntries` in `tui/internal/menu/entries_test.go` by one.
+5. Run the tests: `cd tui && go test ./...`
 
-2. Put the script in `tools/utils/` (or `tools/configs/` for setup steps).
-3. Use `Sudo: true` if the script needs root.
-4. Run the tests: `cd tui && go test ./...`
-5. Run `bash main.sh` and check the new item.
-
-Use `IsHeader: true` for a group title in a menu.
+> [!NOTE]
+> The test `TestEntryScriptsExist` checks that every `Script` path exists.
+> Add the script before you run the tests.
 
 ## Add a lib helper
 
