@@ -14,16 +14,16 @@ func TestGenerateInstallScript(t *testing.T) {
 	if err := os.MkdirAll(modulesDir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(modulesDir, "helpers.sh"), nil, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(modulesDir, "01-core.sh"), nil, 0644); err != nil {
 		t.Fatal(err)
 	}
 
 	commands := []string{"install_paru", "bash /tmp/load_configs.sh"}
 	script := generateInstallScript(repoDir, commands)
 
-	helpersPath := filepath.Join(modulesDir, "helpers.sh")
-	if !strings.Contains(script, "source "+helpersPath) {
-		t.Errorf("script does not source helpers: %q", script)
+	libInit := filepath.Join(repoDir, "lib", "init.sh")
+	if !strings.Contains(script, "source "+libInit) {
+		t.Errorf("script does not source lib/init.sh: %q", script)
 	}
 
 	for _, command := range commands {

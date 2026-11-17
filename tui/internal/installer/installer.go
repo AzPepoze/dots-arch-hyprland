@@ -382,20 +382,15 @@ func generateInstallScript(repoDir string, commands []string) string {
 	modulesDir := filepath.Join(repoDir, "scripts", "install_modules")
 	var lines []string
 	lines = append(lines, "#!/bin/bash")
-	lines = append(lines, fmt.Sprintf("export repo_dir=%q", repoDir))
 	lines = append(lines, "trap 'echo; read -p \"--- Script finished. Press Enter to close. ---\"' EXIT")
 
 	lines = append(lines, runCommandScript)
-
-	helpersPath := filepath.Join(modulesDir, "helpers.sh")
-	if _, err := os.Stat(helpersPath); err == nil {
-		lines = append(lines, fmt.Sprintf("source %s", helpersPath))
-	}
+	lines = append(lines, fmt.Sprintf("source %s", filepath.Join(repoDir, "lib", "init.sh")))
 
 	files, _ := os.ReadDir(modulesDir)
 	var shellFiles []string
 	for _, f := range files {
-		if !f.IsDir() && strings.HasSuffix(f.Name(), ".sh") && f.Name() != "helpers.sh" {
+		if !f.IsDir() && strings.HasSuffix(f.Name(), ".sh") {
 			shellFiles = append(shellFiles, f.Name())
 		}
 	}
