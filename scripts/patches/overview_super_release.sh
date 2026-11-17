@@ -4,9 +4,8 @@
 # Sets superReleaseMightTrigger = false in the panel shortcuts of Overview.qml.
 # Safe to run more than once.
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$DIR/../.."
-source "$PROJECT_ROOT/scripts/install_modules/helpers.sh"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 QS_DIR="${QS_DIR:-$HOME/.config/quickshell/end4-pC}"
 OVERVIEW_FILE="$QS_DIR/modules/ii/overview/Overview.qml"

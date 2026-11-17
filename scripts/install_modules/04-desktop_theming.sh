@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
+
 #-------------------------------------------------------
 # Group: Desktop & Theming
 #-------------------------------------------------------
@@ -167,7 +170,7 @@ install_cursors() {
 }
 
 copy_thai_fonts_css() {
-    local source_file="$repo_dir/settings/thai_fonts.css"
+    local source_file="$REPO_DIR/settings/thai_fonts.css"
     local dest_file="$HOME/.var/app/dev.vencord.Vesktop/config/vesktop/settings/quickCss.css"
     local dest_dir
     dest_dir=$(dirname "$dest_file")

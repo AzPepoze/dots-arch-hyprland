@@ -6,20 +6,11 @@
 #-------------------------------------------------------
 # Preamble
 #-------------------------------------------------------
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(dirname "$DIR")/.."
-HELPER_SCRIPT="$PROJECT_ROOT/scripts/install_modules/helpers.sh"
-if [ ! -f "$HELPER_SCRIPT" ]; then
-    _log() {
-        local level=$1; shift; echo "[$level] $@" >&2;
-    }
-    _log ERROR "Helper script not found at $HELPER_SCRIPT"
-    exit 1
-fi
-source "$HELPER_SCRIPT"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 # Source list_gpu.sh for GPU validation functions
-GPU_LIST_SCRIPT="$PROJECT_ROOT/scripts/utils/list_gpu.sh"
+GPU_LIST_SCRIPT="$REPO_DIR/scripts/utils/list_gpu.sh"
 if [ ! -f "$GPU_LIST_SCRIPT" ]; then
     _log ERROR "GPU list script not found at $GPU_LIST_SCRIPT"
     exit 1

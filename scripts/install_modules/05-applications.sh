@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
+
 #-------------------------------------------------------
 # Group: Applications
 #-------------------------------------------------------
@@ -77,7 +80,7 @@ install_easyeffects() {
     install_flatpak_package "com.github.wwmm.easyeffects" "EasyEffects"
 
     echo "Installing and enabling EasyEffects systemd service..."
-    local service_source="$repo_dir/services/easyeffects.service"
+    local service_source="$REPO_DIR/services/easyeffects.service"
     local service_dest="$HOME/.config/systemd/user/easyeffects.service"
 
     if [ ! -f "$service_source" ]; then
@@ -129,14 +132,12 @@ install_gdrive_bisync() {
 }
 
 install_waydroid() {
-    echo "Installing Waydroid..."
-    paru -S --noconfirm waydroid
+    install_paru_package "waydroid" "Waydroid"
     echo "If you experience dragging issues in Waydroid, try running: waydroid prop set persist.waydroid.fake_touch '*.*' or use waydroid-helper to configure it."
 }
 
 install_waydroid_helper() {
-    echo "Installing Waydroid Helper..."
-    paru -S --needed --noconfirm waydroid-helper
+    install_paru_package "waydroid-helper" "Waydroid Helper"
 }
 
 install_waydroid_extra_script() {

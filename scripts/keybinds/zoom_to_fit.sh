@@ -4,11 +4,8 @@
 # Script to zoom active window to fit monitor
 #-------------------------------------------------------
 
-# Source helper functions
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$DIR/../.."
-HELPER_SCRIPT="$PROJECT_ROOT/scripts/install_modules/helpers.sh"
-source "$HELPER_SCRIPT"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 echo "Attempting to zoom active window to fit monitor..."
 

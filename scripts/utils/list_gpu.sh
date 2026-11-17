@@ -1,23 +1,7 @@
 #!/bin/bash
 
-# Source helper functions
-# This script can be sourced by other scripts, so we need to ensure _log is available.
-# If sourced, REPO_DIR_HELPER will be the directory of the sourcing script.
-# If run directly, REPO_DIR_HELPER will be the directory of this script.
-REPO_DIR_HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
-HELPER_SCRIPT="$(dirname "$(dirname "$REPO_DIR_HELPER")")/scripts/install_modules/helpers.sh"
-
-# Check if helper script exists before sourcing, otherwise define a fallback _log
-if [ -f "$HELPER_SCRIPT" ]; then
-    source "$HELPER_SCRIPT"
-else
-    _log() {
-        local level=$1
-        shift
-        # Default log to stderr to avoid issues with command substitution
-        echo "[$level] $@" >&2
-    }
-fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 #-------------------------------------------------------
 # GPU Detection Functions

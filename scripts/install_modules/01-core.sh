@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
+
 #-------------------------------------------------------
 # Group: Core
 #-------------------------------------------------------
@@ -43,18 +46,17 @@ install_rate_mirrors_and_rank() {
     install_paru_package "rate-mirrors" "rate-mirrors"
 
     _log INFO "Running cli/utils/rank_mirrors.sh to rank mirrors..."
-    if [ -f "$repo_dir/cli/utils/rank_mirrors.sh" ]; then
-        bash "$repo_dir/cli/utils/rank_mirrors.sh"
+    if [ -f "$REPO_DIR/cli/utils/rank_mirrors.sh" ]; then
+        bash "$REPO_DIR/cli/utils/rank_mirrors.sh"
     else
-        _log ERROR "Rank mirrors script not found at $repo_dir/cli/utils/rank_mirrors.sh"
+        _log ERROR "Rank mirrors script not found at $REPO_DIR/cli/utils/rank_mirrors.sh"
     fi
     _log SUCCESS "rate-mirrors installed and mirrors ranked."
 }
 
 setup_git_credential_management() {
     _log INFO "Setting up Git Credential Management..."
-    echo "Installing git-credential-manager-bin..."
-    paru -S --needed --noconfirm git-credential-manager-bin || { _log ERROR "Failed to install git-credential-manager-bin."; return 1; }
+    install_paru_package "git-credential-manager-bin" "Git Credential Manager" || { _log ERROR "Failed to install git-credential-manager-bin."; return 1; }
     
     echo "Configuring Git credential helper..."
     git config --global credential.helper manager || { _log ERROR "Failed to configure credential.helper."; return 1; }
@@ -190,8 +192,7 @@ install_systemd_oomd() {
 }
 
 install_ananicy_cpp() {
-    echo "Installing ananicy-cpp..."
-    paru -S ananicy-cpp --noconfirm
+    install_paru_package "ananicy-cpp" "ananicy-cpp"
     echo "Enabling ananicy-cpp.service..."
     sudo systemctl enable --now ananicy-cpp.service
     _log SUCCESS "ananicy-cpp installed and enabled."

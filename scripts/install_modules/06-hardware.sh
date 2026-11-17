@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
+
 #-------------------------------------------------------
 # Group: Hardware & Peripherals
 #-------------------------------------------------------
@@ -54,10 +57,10 @@ install_mx002_driver() {
         fi
     else
         echo "Error: Failed to build the driver."
-        cd "$repo_dir"
+        cd "$REPO_DIR"
         return 1
     fi
-    cd "$repo_dir"
+    cd "$REPO_DIR"
     echo "MX002 Tablet Driver installation process finished."
 }
 

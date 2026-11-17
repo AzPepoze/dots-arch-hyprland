@@ -3,19 +3,13 @@
 #-------------------------------------------------------
 # Preamble
 #-------------------------------------------------------
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$DIR/.."
-HELPER_SCRIPT="$PROJECT_ROOT/scripts/install_modules/helpers.sh"
-if [ ! -f "$HELPER_SCRIPT" ]; then
-    echo "Error: Helper script not found at $HELPER_SCRIPT"
-    exit 1
-fi
-source "$HELPER_SCRIPT"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/init.sh"
 
 #-------------------------------------------------------
 # GPU Configuration Check
 #-------------------------------------------------------
-if ! bash "$PROJECT_ROOT/scripts/utils/check_valid_gpu.sh"; then
+if ! bash "$REPO_DIR/scripts/utils/check_valid_gpu.sh"; then
     if command -v notify-send &> /dev/null; then
         notify-send "GPU Configuration Error" "A configured GPU device is not detected. Please check your configuration." -i dialog-error
     fi

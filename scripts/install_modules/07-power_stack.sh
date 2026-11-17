@@ -1,5 +1,8 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
+
 #-------------------------------------------------------
 # Group: Session, Power & Graphics Profiles
 #-------------------------------------------------------
@@ -47,11 +50,9 @@ _installed_packages_from_profile() {
 }
 
 _power_stack_model() {
-    local config_file="$repo_dir/config.json"
-
-    if command -v jq >/dev/null 2>&1 && [ -f "$config_file" ]; then
+    if command -v jq >/dev/null 2>&1 && [ -f "$CONFIG_FILE" ]; then
         local configured_model
-        configured_model=$(jq -r '.model // empty' "$config_file" 2>/dev/null)
+        configured_model=$(jq -r '.model // empty' "$CONFIG_FILE" 2>/dev/null)
         if [ -n "$configured_model" ]; then
             printf '%s\n' "$configured_model"
             return 0
@@ -64,7 +65,7 @@ _power_stack_model() {
 
 remove_conflicting_power_managers() {
     local conflicts=()
-    mapfile -t conflicts < <(_installed_packages_from_profile "$repo_dir/packages/common/remove.txt")
+    mapfile -t conflicts < <(_installed_packages_from_profile "$REPO_DIR/packages/common/remove.txt")
 
     if [ "${#conflicts[@]}" -eq 0 ]; then
         _log INFO "No conflicting power managers are installed."
@@ -93,7 +94,7 @@ remove_conflicting_power_managers() {
 
 remove_obsolete_packages() {
     local obsolete=()
-    mapfile -t obsolete < <(_installed_packages_from_profile "$repo_dir/packages/obsolete/remove.txt")
+    mapfile -t obsolete < <(_installed_packages_from_profile "$REPO_DIR/packages/obsolete/remove.txt")
 
     if [ "${#obsolete[@]}" -eq 0 ]; then
         return 0
@@ -117,14 +118,14 @@ install_power_session_stack() {
 
     remove_conflicting_power_managers || return 1
     remove_obsolete_packages || return 1
-    _install_official_profile "$repo_dir/packages/common/official.txt" "Common session/power profile" || return 1
+    _install_official_profile "$REPO_DIR/packages/common/official.txt" "Common session/power profile" || return 1
 
     case "$model" in
         laptop)
-            _install_official_profile "$repo_dir/packages/laptop/official.txt" "Laptop profile" || return 1
+            _install_official_profile "$REPO_DIR/packages/laptop/official.txt" "Laptop profile" || return 1
             ;;
         pc|desktop)
-            _install_official_profile "$repo_dir/packages/pc/official.txt" "PC profile" || return 1
+            _install_official_profile "$REPO_DIR/packages/pc/official.txt" "PC profile" || return 1
             ;;
         *)
             _log WARN "Unknown model '$model'; installed only the common profile."
@@ -142,7 +143,7 @@ install_laptop_power_diagnostics() {
     if [ "$(_power_stack_model)" != "laptop" ]; then
         _log WARN "Power diagnostics are useful on a battery-powered laptop; continuing by request."
     fi
-    _install_official_profile "$repo_dir/packages/laptop/optional-diagnostics.txt" "Power diagnostics"
+    _install_official_profile "$REPO_DIR/packages/laptop/optional-diagnostics.txt" "Power diagnostics"
 }
 
 _multilib_enabled() {
@@ -155,7 +156,7 @@ _nvidia_kernel_driver_installed() {
 
 _install_graphics_profile() {
     local vendor="$1"
-    local profile_dir="$repo_dir/packages/gpu/$vendor"
+    local profile_dir="$REPO_DIR/packages/gpu/$vendor"
 
     if [ "$vendor" = "nvidia" ] && ! _nvidia_kernel_driver_installed; then
         _log WARN "NVIDIA GPU detected, but no kernel-driver package is installed; skipping NVIDIA userspace libraries."
