@@ -6,9 +6,7 @@ import (
 	"os"
 	"slices"
 
-	"tui/internal/logger"
 	"tui/internal/repo"
-	"tui/internal/runner"
 )
 
 type AppConfig struct {
@@ -60,22 +58,4 @@ func ModelOptions(r repo.Repo) []string {
 
 func isModelDir(entry fs.DirEntry) bool {
 	return entry.IsDir() && entry.Name() != "base" && entry.Name() != "post-install"
-}
-
-// Run opens the editor, then saves and reloads the dotfiles when the user saves.
-func Run(r repo.Repo) error {
-	m, err := runForm(r)
-	if err != nil {
-		return err
-	}
-
-	if m.saved {
-		if err := Save(r, m.config); err != nil {
-			return err
-		}
-		logger.Success("config", "Configuration saved successfully! Reloading dotfiles...")
-		return runner.Bash(r.Tool("load_configs.sh"), "--skip-gpu", "--skip-cursor").Run()
-	}
-
-	return nil
 }

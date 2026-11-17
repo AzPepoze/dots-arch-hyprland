@@ -6,6 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"tui/internal/nav"
+	"tui/internal/repo"
 	"tui/internal/theme"
 	"tui/internal/ui"
 )
@@ -18,6 +20,9 @@ const (
 	WizardUseCase
 	WizardSummary
 )
+
+// skipWizardOption is the index of "Skip wizard" in the hardware step.
+const skipWizardOption = 2
 
 type wizardOption struct {
 	label    string
@@ -32,7 +37,7 @@ type wizardStepDef struct {
 var hardwareOptions = []wizardOption{
 	{label: "PC / Desktop", subtitle: "Optimized for stationary performance"},
 	{label: "Laptop", subtitle: "Enables laptop-specific configurations"},
-	{label: "Skip Wizard", subtitle: "Go directly to the package selection page"},
+	{label: "Skip wizard", subtitle: "Go directly to the package selection page"},
 }
 
 var gpuOptions = []wizardOption{
@@ -42,18 +47,26 @@ var gpuOptions = []wizardOption{
 
 var useCaseOptions = buildUseCaseOptions()
 
-var (
-	hardwareLabels = optionLabels(hardwareOptions)
-	gpuLabels      = optionLabels(gpuOptions)
-	useCaseLabels  = optionLabels(useCaseOptions)
-	wizardSteps    = []wizardStepDef{
-		{title: "What type of system is this?", options: hardwareOptions},
-		{title: "Install a detected GPU userspace stack?", options: gpuOptions},
-		{title: "What is the primary use case?", options: useCaseOptions},
-	}
-	wizardOptionCounts = [3]int{len(hardwareOptions), len(gpuOptions), len(useCaseProfiles)}
-	wizardStepNames    = []string{"Hardware", "GPU", "Use Case", "Summary"}
-)
+var wizardSteps = []wizardStepDef{
+	{title: "What type of system is this?", options: hardwareOptions},
+	{title: "Install a detected GPU userspace stack?", options: gpuOptions},
+	{title: "What is the primary use case?", options: useCaseOptions},
+}
+
+var wizardStepNames = []string{"Hardware", "GPU", "Use case", "Summary"}
+
+type wizard struct {
+	r             repo.Repo
+	step          WizardStep
+	cursor        int
+	state         WizardState
+	width, height int
+}
+
+// NewWizard starts the setup wizard. Its last step opens the package picker.
+func NewWizard(r repo.Repo) nav.Screen {
+	return &wizard{r: r}
+}
 
 func buildUseCaseOptions() []wizardOption {
 	options := make([]wizardOption, len(useCaseProfiles))
@@ -63,142 +76,168 @@ func buildUseCaseOptions() []wizardOption {
 	return options
 }
 
-func optionLabels(options []wizardOption) []string {
-	labels := make([]string, len(options))
-	for i, option := range options {
-		labels[i] = option.label
+func (w *wizard) Init() tea.Cmd { return nil }
+
+func (w *wizard) Title() string { return "Setup wizard" }
+
+func (w *wizard) Keys() []ui.KeyHint {
+	if w.step == WizardSummary {
+		return []ui.KeyHint{{Key: "enter", Label: "open packages"}, {Key: "b", Label: "back"}, {Key: "q/esc", Label: "quit"}}
 	}
-	return labels
+	return []ui.KeyHint{{Key: "up/down", Label: "move"}, {Key: "enter", Label: "choose"}, {Key: "b", Label: "back"}, {Key: "q/esc", Label: "quit"}}
 }
 
-func (m InstallerModel) updateWizard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "q", "ctrl+c", "esc":
-		return m, tea.Quit
+func (w *wizard) SetSize(width, height int) {
+	w.width = width
+	w.height = height
+}
 
+func (w *wizard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	key, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return w, nil
+	}
+	return w.handleKey(key.String())
+}
+
+func (w *wizard) handleKey(key string) (tea.Model, tea.Cmd) {
+	switch key {
+	case "q", "esc":
+		return w, tea.Quit
 	case "up", "k":
-		if m.wizardCursor > 0 {
-			m.wizardCursor--
-		}
-
+		w.moveCursor(-1)
 	case "down", "j":
-		step := int(m.wizardStep)
-		if step < len(wizardOptionCounts) && m.wizardCursor < wizardOptionCounts[step]-1 {
-			m.wizardCursor++
-		}
-
+		w.moveCursor(1)
 	case "b":
-		if m.wizardStep > WizardHardware {
-			m.wizardStep--
-			m.wizardCursor = 0
-		}
-
+		w.back()
 	case "enter", " ":
-		switch m.wizardStep {
-		case WizardHardware:
-			if m.wizardCursor == 2 {
-				m.setSelected(func(InstallItem) bool { return false })
-				m.stage = StageMainGrid
-			} else {
-				m.hardwareIdx = m.wizardCursor
-				m.wizardStep = WizardGPU
-				m.wizardCursor = 0
-			}
-		case WizardGPU:
-			m.graphicsIdx = m.wizardCursor
-			m.wizardStep = WizardUseCase
-			m.wizardCursor = 0
-		case WizardUseCase:
-			m.useCaseIdx = m.wizardCursor
-			m.wizardStep = WizardSummary
-			m.wizardCursor = 0
-		case WizardSummary:
-			m.applyPreset()
-			m.stage = StageMainGrid
+		return w, w.choose()
+	}
+	return w, nil
+}
+
+// choose records the focused option and moves on. It returns a command only when the wizard ends.
+func (w *wizard) choose() tea.Cmd {
+	switch w.step {
+	case WizardHardware:
+		if w.cursor == skipWizardOption {
+			return replaceWith(NewPicker(w.r, WizardState{Skip: true}))
 		}
+		w.state.Hardware = w.cursor
+	case WizardGPU:
+		w.state.GPU = w.cursor
+	case WizardUseCase:
+		w.state.UseCase = w.cursor
+	case WizardSummary:
+		return replaceWith(NewPicker(w.r, w.state))
 	}
-
-	return m, nil
+	w.advance()
+	return nil
 }
 
-func (m InstallerModel) renderWizard() string {
-	header := ui.TitleBox("✦  Az Arch Hyprland Setup Wizard", theme.Purple, 54)
-	progress := m.renderProgress()
-
-	if m.wizardStep == WizardSummary {
-		return m.renderSummary(header, progress)
-	}
-	return m.renderStep(header, progress)
+func replaceWith(screen nav.Screen) tea.Cmd {
+	return func() tea.Msg { return nav.Replace{Screen: screen} }
 }
 
-func (m InstallerModel) renderProgress() string {
-	var dotParts []string
+func (w *wizard) advance() {
+	if w.step < WizardSummary {
+		w.step++
+		w.cursor = 0
+	}
+}
+
+func (w *wizard) back() {
+	if w.step > WizardHardware {
+		w.step--
+		w.cursor = 0
+	}
+}
+
+func (w *wizard) moveCursor(delta int) {
+	count := w.optionCount()
+	if count == 0 {
+		return
+	}
+	w.cursor = min(max(w.cursor+delta, 0), count-1)
+}
+
+func (w *wizard) optionCount() int {
+	if w.step == WizardSummary {
+		return 0
+	}
+	return len(wizardSteps[w.step].options)
+}
+
+func (w *wizard) View() string {
+	return w.renderProgress() + "\n\n" + w.renderBody()
+}
+
+func (w *wizard) renderProgress() string {
+	var parts []string
 	for i, name := range wizardStepNames {
 		var dot string
 		switch {
-		case i < int(m.wizardStep):
+		case i < int(w.step):
 			dot = ui.Active("●")
-		case i == int(m.wizardStep):
-			dot = ui.Heading("▶", theme.Yellow)
+		case i == int(w.step):
+			dot = ui.Heading("▶", theme.Warn)
 		default:
 			dot = ui.Muted("○")
 		}
-		dotParts = append(dotParts, dot+" "+ui.Muted(name))
+		parts = append(parts, dot+" "+ui.Muted(name))
 	}
-	return strings.Join(dotParts, "  ──  ")
+	return strings.Join(parts, "  ──  ")
 }
 
-func (m InstallerModel) renderSummary(header, progress string) string {
-	summaryLines := []string{
-		ui.Active("  ✔  Hardware :  ") + hardwareLabels[m.hardwareIdx],
-		ui.Active("  ✔  GPU      :  ") + gpuLabels[m.graphicsIdx],
-		ui.Active("  ✔  Use Case :  ") + useCaseLabels[m.useCaseIdx],
+func (w *wizard) renderBody() string {
+	if w.step == WizardSummary {
+		return w.renderSummary()
 	}
+	return w.renderStep()
+}
 
-	previewSection := "\n\n" + ui.Muted("  Optional packages included:") + "\n" + strings.Join(summaryPreview(m), "\n")
+func (w *wizard) renderStep() string {
+	step := wizardSteps[w.step]
+	rows := []string{
+		ui.Muted(fmt.Sprintf("Step %d of 3", int(w.step)+1)),
+		ui.Heading(step.title, theme.Text),
+		"",
+	}
+	for i, opt := range step.options {
+		rows = append(rows, ui.Row(i == w.cursor, opt.label, theme.Electro), "    "+ui.Hint(opt.subtitle), "")
+	}
+	return strings.Join(rows, "\n")
+}
 
-	bodyStr := ui.Heading("  Profile Summary", theme.Yellow) + "\n" +
-		ui.Muted("  "+strings.Repeat("─", 46)) + "\n" +
-		strings.Join(summaryLines, "\n") +
-		previewSection + "\n" +
-		ui.Muted("\n  + all essential packages always included")
+func (w *wizard) renderSummary() string {
+	rows := []string{
+		ui.Heading("Your answers", theme.Text),
+		"",
+		summaryLine("Hardware", hardwareOptions[w.state.Hardware].label),
+		summaryLine("GPU", gpuOptions[w.state.GPU].label),
+		summaryLine("Use case", useCaseOptions[w.state.UseCase].label),
+		"",
+		ui.Muted("Optional packages included:"),
+	}
+	for _, item := range summaryPreview(w.state) {
+		rows = append(rows, "  ● "+item)
+	}
+	rows = append(rows, "", ui.Muted("All essential packages are always included."))
+	return strings.Join(rows, "\n")
+}
 
-	content := ui.Box(bodyStr, theme.Blue, 56, 1, 2)
-	footer := ui.Muted("  Enter: open installer   b: go back   q: quit")
-	return fmt.Sprintf("\n%s\n\n  %s\n\n%s\n\n%s\n", header, progress, content, footer)
+func summaryLine(name, value string) string {
+	return ui.Heading("✓", theme.Ok) + " " + name + ": " + value
 }
 
 // summaryPreview lists the packages the chosen answers will add.
-func summaryPreview(m InstallerModel) []string {
-	items := []string{"  • Install Session & Power Profile"}
-	if m.graphicsIdx == 0 {
-		items = append(items, "  • Install detected GPU userspace packages")
+func summaryPreview(state WizardState) []string {
+	items := []string{"Install Session & Power Profile"}
+	if state.GPU == 0 {
+		items = append(items, "Install detected GPU userspace packages")
 	}
-	if m.useCaseIdx < len(useCaseProfiles) {
-		items = append(items, useCaseProfiles[m.useCaseIdx].previewItems...)
+	if state.UseCase < len(useCaseProfiles) {
+		items = append(items, useCaseProfiles[state.UseCase].previewItems...)
 	}
 	return items
-}
-
-func (m InstallerModel) renderStep(header, progress string) string {
-	step := wizardSteps[int(m.wizardStep)]
-	stepLabel := fmt.Sprintf("Step %d of 3", int(m.wizardStep)+1)
-
-	var optionLines []string
-	for i, opt := range step.options {
-		if i == m.wizardCursor {
-			optionLines = append(optionLines, ui.Active("  ▶  "+opt.label))
-		} else {
-			optionLines = append(optionLines, ui.Muted("     "+opt.label))
-		}
-		optionLines = append(optionLines, ui.Hint("       "+opt.subtitle), "")
-	}
-
-	bodyStr := ui.Muted("  "+stepLabel) + "\n" +
-		ui.Heading("  "+step.title, theme.Light) + "\n\n" +
-		strings.Join(optionLines, "\n")
-
-	content := ui.Box(bodyStr, theme.Purple, 56, 1, 2)
-	footer := ui.Muted("  ↑↓ / jk: navigate   Enter: confirm   b: back   q: quit")
-	return fmt.Sprintf("\n%s\n\n  %s\n\n%s\n\n%s\n", header, progress, content, footer)
 }
