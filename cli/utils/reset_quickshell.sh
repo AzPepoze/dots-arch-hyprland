@@ -1,17 +1,6 @@
 #!/bin/bash
-CURRENT_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
-REPO_DIR="$(dirname "$(dirname "$CURRENT_SCRIPT_DIR")")"
-
-HELPER_SCRIPT="$REPO_DIR/scripts/install_modules/helpers.sh"
-if [ -f "$HELPER_SCRIPT" ]; then
-	source "$HELPER_SCRIPT"
-else
-	_log() {
-		local type="$1"; shift
-		local msg="$*"
-		echo "[$type] $msg"
-	}
-fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 _header "Resetting QuickShell Settings"
 read -p "Are you sure you want to reset all Illogical Impulse QuickShell settings? [y/N]: " confirm
@@ -29,4 +18,4 @@ else
 	_log WARN "No configuration file found at $CONFIG_FILE."
 fi
 
-bash "$CURRENT_SCRIPT_DIR/force_reload_quickshell.sh"
+bash "$SCRIPT_DIR/force_reload_quickshell.sh"

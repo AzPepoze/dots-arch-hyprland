@@ -17,13 +17,11 @@ set -e # Exit immediately if a command exits with a non-zero status.
 #-------------------------------------------------------
 # Variables & Setup
 #-------------------------------------------------------
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLI_DIR="$(dirname "$DIR")"
-SRC_DIR="$CLI_DIR/src/cursors"
-DEST_DIR="$CLI_DIR/dist/cursors"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
-# Source helper functions (MUST be at the top)
-source "$(dirname "$CLI_DIR")/scripts/install_modules/helpers.sh"
+CLI_DIR="$(dirname "$SCRIPT_DIR")"
+SRC_DIR="$CLI_DIR/src/cursors"
 
 
 
@@ -61,9 +59,9 @@ echo "Starting Cursor Theme Build Process using 'pipx'..."
 check_and_install_deps
 
 # Clean and create destination directory
-echo "Preparing destination directory: $DEST_DIR"
-rm -rf "$DEST_DIR"
-mkdir -p "$DEST_DIR"
+echo "Preparing destination directory: $BUILT_THEMES_DIR"
+rm -rf "$BUILT_THEMES_DIR"
+mkdir -p "$BUILT_THEMES_DIR"
 
 # Find all cursor theme source directories and build them
 if [ -d "$SRC_DIR" ]; then
@@ -77,7 +75,7 @@ if [ -d "$SRC_DIR" ]; then
             echo "Building theme: '$original_theme_name' -> '$theme_name'"
             echo "--------------------------------------------------"
 
-            output_dir_base="$DEST_DIR/$theme_name"
+            output_dir_base="$BUILT_THEMES_DIR/$theme_name"
             output_dir_cursors="$output_dir_base/cursors"
             mkdir -p "$output_dir_cursors"
 
@@ -111,4 +109,4 @@ else
 fi
 
 _log SUCCESS "All cursor themes have been built successfully!"
-echo "The built themes are located in: $DEST_DIR"
+echo "The built themes are located in: $BUILT_THEMES_DIR"

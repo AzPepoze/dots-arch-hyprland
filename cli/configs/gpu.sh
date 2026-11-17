@@ -10,26 +10,9 @@ set -e
 #-------------------------------------------------------
 # Configuration
 #-------------------------------------------------------
-# Get the directory of the current script
-CURRENT_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
-# Get the root directory of the repository
-REPO_DIR="$(dirname "$(dirname "$CURRENT_SCRIPT_DIR")")"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 CONFIGS_DIR_SYSTEM="$HOME"
-
-# Source helper functions
-HELPER_SCRIPT="$REPO_DIR/scripts/install_modules/helpers.sh"
-# Check if helper script exists before sourcing
-if [ -f "$HELPER_SCRIPT" ]; then
-    source "$HELPER_SCRIPT"
-else
-    # Define a fallback _log function if helper is not found
-    _log() {
-        local level=$1
-        shift
-        # Default log to stderr to avoid issues with command substitution
-        echo "[$level] $@" >&2
-    }
-fi
 
 # Source list_gpu.sh for GPU detection and validation functions
 GPU_SCRIPT="$REPO_DIR/scripts/utils/list_gpu.sh"

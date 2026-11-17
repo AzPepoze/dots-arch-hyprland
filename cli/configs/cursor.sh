@@ -10,21 +10,9 @@ set -e
 #-------------------------------------------------------
 # Environment & Setup
 #-------------------------------------------------------
-CURRENT_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
-REPO_DIR="$(dirname "$(dirname "$CURRENT_SCRIPT_DIR")")"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+source "$SCRIPT_DIR/../../lib/init.sh"
 CONFIGS_DIR_SYSTEM="$HOME"
-
-# Source project helpers
-HELPER_SCRIPT="$REPO_DIR/scripts/install_modules/helpers.sh"
-if [ -f "$HELPER_SCRIPT" ]; then
-    source "$HELPER_SCRIPT"
-else
-    # Fallback log function to avoid capturing output during command substitution
-    _log() {
-        local level=$1; shift
-        echo "[$level] $@" >&2
-    }
-fi
 
 #-------------------------------------------------------
 # Helper Functions
@@ -126,18 +114,15 @@ configure_cursor_theme() {
     echo "" >&2
     echo "Starting Cursor Theme Installation..." >&2
 
-    local built_themes_dir="$REPO_DIR/dist/cursors"
-    local user_icon_dir="$HOME/.local/share/icons"
-
-    if [ ! -d "$built_themes_dir" ] || [ -z "$(ls -A "$built_themes_dir")" ]; then
-        _log ERROR "Built cursor themes not found in '$built_themes_dir'."
+    if [ ! -d "$BUILT_THEMES_DIR" ] || [ -z "$(ls -A "$BUILT_THEMES_DIR")" ]; then
+        _log ERROR "Built cursor themes not found in '$BUILT_THEMES_DIR'."
         echo "Please run the 'cli/utils/build_cursors.sh' script from the project root first." >&2
         return 1
     fi
 
-    mapfile -t themes < <(find "$built_themes_dir" -maxdepth 1 -mindepth 1 -type d -exec basename {} \;)
+    mapfile -t themes < <(find "$BUILT_THEMES_DIR" -maxdepth 1 -mindepth 1 -type d -exec basename {} \;)
     if [ ${#themes[@]} -eq 0 ]; then
-        _log ERROR "No themes found in '$built_themes_dir'."
+        _log ERROR "No themes found in '$BUILT_THEMES_DIR'."
         return 1
     fi
 
@@ -160,13 +145,13 @@ configure_cursor_theme() {
                 if [[ " ${themes[*]} " =~ " ${theme_name} " ]]; then
                     echo "Installing theme: $theme_name" >&2
 
-                    mkdir -p "$user_icon_dir"
-                    echo "Ensured icon directory exists at '$user_icon_dir'" >&2
+                    mkdir -p "$USER_ICON_DIR"
+                    echo "Ensured icon directory exists at '$USER_ICON_DIR'" >&2
 
-                    cp -r "$built_themes_dir/$theme_name" "$user_icon_dir/"
-                    
+                    cp -r "$BUILT_THEMES_DIR/$theme_name" "$USER_ICON_DIR/"
+
                     # Redirect log output to stderr to keep stdout reserved for the return value
-                    _log SUCCESS "Copied '$theme_name' to '$user_icon_dir'" >&2
+                    _log SUCCESS "Copied '$theme_name' to '$USER_ICON_DIR'" >&2
                     
                     # Return the selected theme name to the caller via stdout
                     echo "$theme_name"

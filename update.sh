@@ -25,10 +25,10 @@ done
 # Update Functions
 #-------------------------------------------------------
 
-repo_dir=$(dirname "$(realpath "$0")")
-source "$repo_dir/scripts/install_modules/helpers.sh"
-source "$repo_dir/scripts/install_modules/05-applications.sh"
-source "$repo_dir/scripts/utils/list_gpu.sh" # Source list_gpu.sh for GPU validation
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/init.sh"
+source "$REPO_DIR/scripts/install_modules/05-applications.sh"
+source "$REPO_DIR/scripts/utils/list_gpu.sh"
 
 
 
@@ -103,7 +103,7 @@ load_v4l2loopback_module() {
 }
 
 load_configs() {
-    local config_script="$repo_dir/cli/load_configs.sh"
+    local config_script="$REPO_DIR/cli/load_configs.sh"
 
     if [ ! -f "$config_script" ]; then
         _log WARN "'$config_script' not found. Skipping config load."
@@ -135,7 +135,7 @@ update_flatpak
 update_bun_global_packages
 load_v4l2loopback_module
 load_configs
-bash "$repo_dir/cli/utils/cleanup.sh"
+bash "$REPO_DIR/cli/utils/cleanup.sh"
 
 
 _log SUCCESS "Full system update and cleanup process has finished."

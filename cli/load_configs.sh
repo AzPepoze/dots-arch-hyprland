@@ -9,21 +9,8 @@ while [ -L "$SOURCE" ]; do
 done
 CURRENT_SCRIPT_DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd )
 
-REPO_DIR="$(dirname "$CURRENT_SCRIPT_DIR")"
-repo_dir="$REPO_DIR"
+source "$CURRENT_SCRIPT_DIR/../lib/init.sh"
 CONFIGS_DIR_SYSTEM="$HOME"
-CONFIG_FILE="$REPO_DIR/config.json"
-
-HELPER_SCRIPT="$REPO_DIR/scripts/install_modules/helpers.sh"
-if [ -f "$HELPER_SCRIPT" ]; then
-	source "$HELPER_SCRIPT"
-else
-	_log() {
-		local level=$1
-		shift
-		echo "[$level] $@" >&2
-	}
-fi
 
 source "$CURRENT_SCRIPT_DIR/utils/load_helpers.sh"
 

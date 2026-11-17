@@ -35,30 +35,8 @@ while [ -L "$SOURCE" ]; do
 	SOURCE=$(readlink "$SOURCE")
 	[[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE
 done
-CURRENT_SCRIPT_DIR=$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)
-REPO_DIR="$(dirname "$CURRENT_SCRIPT_DIR")"
-repo_dir="$REPO_DIR"
-
-# Load shared logging/menu helpers when available.
-HELPER_SCRIPT="$REPO_DIR/scripts/install_modules/helpers.sh"
-if [ -f "$HELPER_SCRIPT" ]; then
-	source "$HELPER_SCRIPT"
-else
-	_log() { local level=$1; shift; echo "[$level] $*" >&2; }
-	_header() { echo; echo "============================================================="; echo " $*"; echo "============================================================="; }
-	ask_yes_no() {
-		local question="$1"
-		local prompt="[y/n]"
-		while true; do
-			read -rp "$question $prompt: " response
-			case "$response" in
-			[yY][eE][sS] | [yY]) return 0 ;;
-			[nN][oO] | [nN]) return 1 ;;
-			*) echo "Please answer yes or no." ;;
-			esac
-		done
-	}
-fi
+SCRIPT_DIR=$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)
+source "$SCRIPT_DIR/../lib/init.sh"
 
 #-------------------------------------------------------
 # Configuration

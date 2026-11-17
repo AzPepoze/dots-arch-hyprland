@@ -3,9 +3,7 @@
 set -u
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
-repo_dir="$REPO_DIR"
-source "$REPO_DIR/scripts/install_modules/helpers.sh"
+source "$SCRIPT_DIR/../../lib/init.sh"
 
 configure_rtw88_disable_deep_lps() {
     _header "Disable rtw88 Deep Low-Power State"
