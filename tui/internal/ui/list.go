@@ -11,7 +11,7 @@ func Cursor(active bool) string {
 }
 
 // Row prefixes text with the cursor marker and colours the focused row.
-func Row(active bool, text string, color lipgloss.Color) string {
+func Row(active bool, text string, color lipgloss.TerminalColor) string {
 	line := Cursor(active) + text
 	if !active {
 		return line
