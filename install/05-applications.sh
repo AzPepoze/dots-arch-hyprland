@@ -78,21 +78,6 @@ install_handbrake() {
 
 install_easyeffects() {
     install_flatpak_package "com.github.wwmm.easyeffects" "EasyEffects"
-
-    echo "Installing and enabling EasyEffects systemd service..."
-    local service_source="$REPO_DIR/services/easyeffects.service"
-    local service_dest="$HOME/.config/systemd/user/easyeffects.service"
-
-    if [ ! -f "$service_source" ]; then
-        _log ERROR "EasyEffects service file not found at $service_source"
-        return 1
-    fi
-
-    mkdir -p "$(dirname "$service_dest")"
-    cp -v "$service_source" "$service_dest"
-
-    systemctl --user enable --now easyeffects.service
-    _log SUCCESS "EasyEffects service has been installed and started."
 }
 
 install_pavucontrol() {

@@ -169,17 +169,3 @@ install_cursors() {
     done
 }
 
-copy_thai_fonts_css() {
-    local source_file="$REPO_DIR/settings/thai_fonts.css"
-    local dest_file="$HOME/.var/app/dev.vencord.Vesktop/config/vesktop/settings/quickCss.css"
-    local dest_dir
-    dest_dir=$(dirname "$dest_file")
-    echo "Copying Thai fonts CSS for Vesktop..."
-    if [ ! -f "$source_file" ]; then
-        _log ERROR "Source file not found at $source_file"
-        return 1
-    fi
-    mkdir -p "$dest_dir"
-    cp -v "$source_file" "$dest_file"
-    _log SUCCESS "Successfully copied thai_fonts.css to the Vesktop directory."
-}
