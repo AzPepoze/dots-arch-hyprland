@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -13,6 +12,7 @@ import (
 	"tui/internal/repo"
 	"tui/internal/runner"
 	"tui/internal/theme"
+	"tui/internal/ui"
 )
 
 type MenuState int
@@ -43,16 +43,11 @@ type MenuOption struct {
 	Sudo     bool
 }
 
-func scriptPath(repoDir, rel string) string {
-	return repo.CLIScript(repoDir, rel)
-}
-
 type processFinishedMsg struct {
 	err error
 }
 
 type MenuModel struct {
-	repoDir    string
 	state      MenuState
 	cursor     int
 	mainOpts   []MenuOption
@@ -61,40 +56,11 @@ type MenuModel struct {
 	processErr error
 }
 
-func NewMenuModel(repoDir string) MenuModel {
+func NewMenuModel(r repo.Repo) MenuModel {
 	return MenuModel{
-		repoDir: repoDir,
-		state:   StateMainMenu,
-		mainOpts: []MenuOption{
-			{Text: "Run Package Installer", Action: actionInstall},
-			{Text: "Open Configuration Editor", Action: actionConfig},
-			{Text: "Load Dotfile Configurations", Script: repo.LoadConfigsScript(repoDir)},
-			{Text: "Update System (Normal)", Script: filepath.Join(repoDir, "update.sh"), Args: []string{"--skip-cursor", "--skip-gpu"}},
-			{Text: "Update System (Full)", Script: filepath.Join(repoDir, "update.sh"), Args: []string{"--full"}},
-			{Text: "Open Utility Tools Menu", Action: actionUtils},
-			{Text: "Wi-Fi Stability Workarounds", Script: scriptPath(repoDir, "configs/wifi_stability.sh")},
-			{Text: "Quit", Action: actionQuit},
-		},
-		utilOpts: []MenuOption{
-			{Text: "--- Interactive Configurations ---", IsHeader: true},
-			{Text: "Configure Cursor Theme", Script: scriptPath(repoDir, "configs/cursor.sh")},
-			{Text: "Configure GPU Devices", Script: scriptPath(repoDir, "configs/gpu.sh")},
-			{Text: "Manage Drives (fstab auto-mount)", Script: scriptPath(repoDir, "mount_drive_manager.sh")},
-			{Text: "Select Boot Entry (Reboot)", Script: scriptPath(repoDir, "boot_to.sh")},
-			{Text: "--- System Maintenance & Helpers ---", IsHeader: true},
-			{Text: "Run System Cleanup", Script: scriptPath(repoDir, "utils/cleanup.sh")},
-			{Text: "Empty Trash Files", Script: scriptPath(repoDir, "utils/clear_trash.sh")},
-			{Text: "Rank Package Mirrors", Script: scriptPath(repoDir, "utils/rank_mirrors.sh")},
-			{Text: "Compile Cursor Themes (win2xcur)", Script: scriptPath(repoDir, "utils/build_cursors.sh")},
-			{Text: "Set Kitty as Default Terminal", Script: scriptPath(repoDir, "utils/set_kitty_main_terminal.sh")},
-			{Text: "Force Reload QuickShell", Script: scriptPath(repoDir, "utils/force_reload_quickshell.sh")},
-			{Text: "SSH Key Manager", Script: scriptPath(repoDir, "ssh_key_manager.sh")},
-			{Text: "Reset QuickShell Settings (Illogical Impulse)", Script: scriptPath(repoDir, "utils/reset_quickshell.sh")},
-			{Text: "--- Special Configurations & Fun ---", IsHeader: true},
-			{Text: "Enable/Disable SDDM Autologin", Script: scriptPath(repoDir, "configs/auto_login.sh"), Sudo: true},
-			{Text: "Amogus Sus Cowsay", Script: scriptPath(repoDir, "utils/amogus.sh")},
-			{Text: "Back to Main Menu", Action: actionBack},
-		},
+		state:    StateMainMenu,
+		mainOpts: mainOptions(r),
+		utilOpts: utilOptions(r),
 	}
 }
 
@@ -226,8 +192,6 @@ func (m MenuModel) View() string {
 		return lipgloss.NewStyle().Foreground(theme.Green).Bold(true).Render("\n" + message + "\n")
 	}
 
-	var lines []string
-
 	headerColor := theme.Blue
 	titleText := "Az Arch Hyprland Management Menu"
 	opts := m.mainOpts
@@ -238,45 +202,40 @@ func (m MenuModel) View() string {
 		opts = m.utilOpts
 	}
 
-	headerStyle := lipgloss.NewStyle().Bold(true).Foreground(headerColor).Border(lipgloss.RoundedBorder()).BorderForeground(headerColor).Padding(0, 2)
-	lines = append(lines, headerStyle.Render(titleText))
-	lines = append(lines, "")
-
-	index := 1
-	for i, opt := range opts {
-		if opt.IsHeader {
-			lines = append(lines, "")
-			lines = append(lines, lipgloss.NewStyle().Bold(true).Foreground(theme.Red).Render(opt.Text))
-			continue
-		}
-
-		cursorStr := "  "
-		if i == m.cursor {
-			cursorStr = "> "
-		}
-		line := fmt.Sprintf("%s%d) %s", cursorStr, index, opt.Text)
-		if i == m.cursor {
-			line = lipgloss.NewStyle().Foreground(theme.Green).Bold(true).Render(line)
-		}
-		lines = append(lines, line)
-		index++
-	}
+	lines := []string{ui.TitleBox(titleText, headerColor, 0), ""}
+	lines = append(lines, m.renderOptions(opts)...)
 
 	lines = append(lines, "")
-	footerStyle := lipgloss.NewStyle().Foreground(theme.Grey).Italic(true)
-	lines = append(lines, footerStyle.Render("up/down or j/k: navigate | enter/space: select | q: quit"))
+	lines = append(lines, ui.Hint("up/down or j/k: navigate | enter/space: select | q: quit"))
 
 	return lipgloss.JoinVertical(lipgloss.Left, lines...) + "\n"
 }
 
-func Run(repoDir string) error {
+// renderOptions draws the numbered rows and section headers of one menu.
+func (m MenuModel) renderOptions(opts []MenuOption) []string {
+	var lines []string
+	index := 1
+	for i, opt := range opts {
+		if opt.IsHeader {
+			lines = append(lines, "", ui.Heading(opt.Text, theme.Red))
+			continue
+		}
+
+		text := fmt.Sprintf("%d) %s", index, opt.Text)
+		lines = append(lines, ui.Row(i == m.cursor, text, theme.Green))
+		index++
+	}
+	return lines
+}
+
+func Run(r repo.Repo) error {
 	c := exec.Command("fastfetch")
 	c.Stdout = os.Stdout
 	c.Stderr = os.Stderr
 	_ = c.Run()
 	logger.Info("menu", "Starting main menu")
 
-	m := NewMenuModel(repoDir)
+	m := NewMenuModel(r)
 	p := tea.NewProgram(m)
 	_, err := p.Run()
 	return err

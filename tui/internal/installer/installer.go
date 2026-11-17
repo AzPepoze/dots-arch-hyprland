@@ -1,22 +1,23 @@
 package installer
 
 import (
-	_ "embed"
 	"fmt"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"tui/internal/runner"
+	"tui/internal/repo"
 	"tui/internal/theme"
+	"tui/internal/ui"
 )
 
-//go:embed run_command.sh
-var runCommandScript string
+type InstallerStage int
+
+const (
+	StageSetupWizard InstallerStage = iota
+	StageMainGrid
+)
 
 type GridBox struct {
 	Title string
@@ -24,7 +25,6 @@ type GridBox struct {
 }
 
 type InstallerModel struct {
-	repoDir      string
 	boxes        []GridBox
 	activeBox    int
 	cursors      []int
@@ -39,32 +39,30 @@ type InstallerModel struct {
 	useCaseIdx   int
 }
 
-func NewInstallerModel(repoDir string) InstallerModel {
-	raw := getInstallItems(repoDir)
-	var boxes []GridBox
-	var currentBox *GridBox
-
-	for _, item := range raw {
-		if item.IsHeader {
-			title := strings.Trim(item.Text, "- ")
-			boxes = append(boxes, GridBox{Title: title, Items: []InstallItem{}})
-			currentBox = &boxes[len(boxes)-1]
-		} else {
-			if currentBox != nil {
-				currentBox.Items = append(currentBox.Items, item)
-			}
-		}
-	}
-
-	cursors := make([]int, len(boxes))
-
+func NewInstallerModel(r repo.Repo) InstallerModel {
+	boxes := groupByHeader(getInstallItems(r))
 	return InstallerModel{
-		repoDir: repoDir,
 		boxes:   boxes,
-		cursors: cursors,
+		cursors: make([]int, len(boxes)),
 		width:   90,
 		stage:   StageSetupWizard,
 	}
+}
+
+// groupByHeader splits the flat catalog into one grid box per header row.
+func groupByHeader(items []InstallItem) []GridBox {
+	var boxes []GridBox
+	for _, item := range items {
+		if item.IsHeader {
+			boxes = append(boxes, GridBox{Title: strings.Trim(item.Text, "- ")})
+			continue
+		}
+		if len(boxes) > 0 {
+			last := len(boxes) - 1
+			boxes[last].Items = append(boxes[last].Items, item)
+		}
+	}
+	return boxes
 }
 
 func (m InstallerModel) Init() tea.Cmd {
@@ -152,45 +150,6 @@ func (m *InstallerModel) toggleCurrent() {
 	}
 }
 
-func (m *InstallerModel) bulkSelect(key string) {
-	switch key {
-	case "a":
-		m.setSelected(func(InstallItem) bool { return true })
-	case "n":
-		m.setSelected(func(InstallItem) bool { return false })
-	case "e":
-		m.setSelected(func(item InstallItem) bool { return item.Type == ItemTypeEssential })
-	case "o":
-		m.setSelected(func(item InstallItem) bool {
-			return item.Type == ItemTypeEssential || item.Type == ItemTypeEssentialLaptop
-		})
-	}
-}
-
-func (m *InstallerModel) setSelected(pred func(InstallItem) bool) {
-	m.forEachItem(func(item *InstallItem) {
-		item.IsSelected = pred(*item)
-	})
-}
-
-func (m *InstallerModel) forEachItem(fn func(*InstallItem)) {
-	for bIdx := range m.boxes {
-		for iIdx := range m.boxes[bIdx].Items {
-			fn(&m.boxes[bIdx].Items[iIdx])
-		}
-	}
-}
-
-func (m InstallerModel) collectCommands() []string {
-	var commands []string
-	m.forEachItem(func(item *InstallItem) {
-		if item.IsSelected && item.Func != "" {
-			commands = append(commands, item.Func)
-		}
-	})
-	return commands
-}
-
 func (m InstallerModel) View() string {
 	if m.finished {
 		return "Starting installation process...\n"
@@ -199,31 +158,11 @@ func (m InstallerModel) View() string {
 		return m.renderWizard()
 	}
 
-	headerStyle := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#13BCFF")).Padding(0, 1)
-	title := headerStyle.Render("Az Arch Hyprland Package Installer")
+	title := ui.Title("Az Arch Hyprland Package Installer", theme.Cyan)
 
-	usableWidth := m.width - 8
-	if usableWidth < 70 {
-		usableWidth = 70
-	}
-
-	var colsCount int
-	if m.width >= 110 {
-		colsCount = 3
-	} else if m.width >= 75 {
-		colsCount = 2
-	} else {
-		colsCount = 1
-	}
-
-	var colWidth int
-	if colsCount == 3 {
-		colWidth = usableWidth / 3
-	} else if colsCount == 2 {
-		colWidth = usableWidth / 2
-	} else {
-		colWidth = usableWidth
-	}
+	usableWidth := max(m.width-8, 70)
+	colsCount := columnCount(m.width)
+	colWidth := usableWidth / colsCount
 
 	renderedBoxes := make([]string, 0, len(m.boxes))
 	for bIdx := range m.boxes {
@@ -233,10 +172,21 @@ func (m InstallerModel) View() string {
 	finalLayout := layoutColumns(renderedBoxes, colsCount)
 	descriptionBox := m.renderDescription(usableWidth)
 
-	footerStyle := lipgloss.NewStyle().Foreground(theme.Grey).Italic(true)
-	footer := footerStyle.Render("arrows or hjkl: navigate grid/items | space: toggle | a: all | n: none | e: essential | o: laptop | enter: install | q: quit")
+	footer := ui.Hint("arrows or hjkl: navigate grid/items | space: toggle | a: all | n: none | e: essential | o: laptop | enter: install | q: quit")
 
 	return fmt.Sprintf("\n%s\n\n%s\n\n%s\n\n%s\n", title, finalLayout, descriptionBox, footer)
+}
+
+// columnCount picks how many grid columns fit the terminal width.
+func columnCount(width int) int {
+	switch {
+	case width >= 110:
+		return 3
+	case width >= 75:
+		return 2
+	default:
+		return 1
+	}
 }
 
 func (m InstallerModel) renderBox(bIdx, colsCount, colWidth int) string {
@@ -249,63 +199,57 @@ func (m InstallerModel) renderBox(bIdx, colsCount, colWidth int) string {
 		boxHeight = 15
 	}
 
-	visibleCount := boxHeight
-	start, end := 0, len(box.Items)
-	if len(box.Items) > visibleCount {
-		start = activeCursor - visibleCount/2
-		if start < 0 {
-			start = 0
-		}
-		end = start + visibleCount
-		if end > len(box.Items) {
-			end = len(box.Items)
-			start = end - visibleCount
-		}
-	}
+	start, end := visibleRange(len(box.Items), activeCursor, boxHeight)
 
 	var listStrings []string
 	for i := start; i < end; i++ {
-		item := box.Items[i]
-		cursorStr := "  "
-		if i == activeCursor && isFocused {
-			cursorStr = "> "
-		}
-
-		checkStr := "[ ]"
-		if item.IsSelected {
-			checkStr = "[x]"
-		}
-
-		line := fmt.Sprintf("%s%s %s", cursorStr, checkStr, item.Text)
-
-		maxTextWidth := colWidth - 8
-		if len(line) > maxTextWidth && maxTextWidth > 10 {
-			line = line[:maxTextWidth] + "..."
-		}
-
-		if i == activeCursor && isFocused {
-			line = lipgloss.NewStyle().Foreground(theme.Green).Bold(true).Render(line)
-		}
-		listStrings = append(listStrings, line)
+		listStrings = append(listStrings, itemLine(box.Items[i], i == activeCursor && isFocused, colWidth))
 	}
-
 	for len(listStrings) < boxHeight {
 		listStrings = append(listStrings, "")
 	}
 
 	content := lipgloss.JoinVertical(lipgloss.Left, listStrings...)
 
-	borderColor := lipgloss.Color("#2C323C")
+	borderColor := theme.Surface
 	if isFocused {
 		borderColor = theme.Green
 	}
 
-	return lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(borderColor).
-		Padding(0, 1).
-		Width(colWidth - 2).
-		Render(fmt.Sprintf("%s\n%s", lipgloss.NewStyle().Bold(true).Foreground(theme.Blue).Render(box.Title), content))
+	return ui.Box(fmt.Sprintf("%s\n%s", ui.Heading(box.Title, theme.Blue), content), borderColor, colWidth-2, 0, 1)
+}
+
+// visibleRange returns the slice of items to show, centred on the cursor when the box overflows.
+func visibleRange(total, cursor, visible int) (int, int) {
+	if total <= visible {
+		return 0, total
+	}
+	start := max(cursor-visible/2, 0)
+	end := start + visible
+	if end > total {
+		end = total
+		start = end - visible
+	}
+	return start, end
+}
+
+func itemLine(item InstallItem, active bool, colWidth int) string {
+	checkStr := "[ ]"
+	if item.IsSelected {
+		checkStr = "[x]"
+	}
+
+	line := fmt.Sprintf("%s%s %s", ui.Cursor(active), checkStr, item.Text)
+
+	maxTextWidth := colWidth - 8
+	if len(line) > maxTextWidth && maxTextWidth > 10 {
+		line = line[:maxTextWidth] + "..."
+	}
+
+	if active {
+		return ui.Active(line)
+	}
+	return line
 }
 
 func layoutColumns(renderedBoxes []string, colsCount int) string {
@@ -325,84 +269,16 @@ func layoutColumns(renderedBoxes []string, colsCount int) string {
 }
 
 func (m InstallerModel) renderDescription(usableWidth int) string {
-	activeBox := m.activeBox
-	activeCursor := m.cursors[activeBox]
-	var descText string
-	if len(m.boxes[activeBox].Items) > 0 && activeCursor < len(m.boxes[activeBox].Items) {
-		item := m.boxes[activeBox].Items[activeCursor]
-		descText = fmt.Sprintf(
-			"%s: %s",
-			lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#E5C07B")).Render(item.Text),
-			item.Description,
-		)
-	}
-
-	return lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(theme.Purple).
-		Padding(0, 1).
-		Width(usableWidth).
-		Render(descText)
+	return ui.Box(m.activeDescription(), theme.Purple, usableWidth, 0, 1)
 }
 
-func Run(repoDir string) error {
-	m := NewInstallerModel(repoDir)
-	p := tea.NewProgram(m)
-	finalModel, err := p.Run()
-	if err != nil {
-		return err
+// activeDescription returns "name: description" for the focused item, or empty text.
+func (m InstallerModel) activeDescription() string {
+	items := m.boxes[m.activeBox].Items
+	cursor := m.cursors[m.activeBox]
+	if cursor >= len(items) {
+		return ""
 	}
-
-	model := finalModel.(InstallerModel)
-	if len(model.selectedCmd) > 0 {
-		scriptContent := generateInstallScript(repoDir, model.selectedCmd)
-		tmpFile, err := os.CreateTemp("", "az-install-*.sh")
-		if err != nil {
-			return err
-		}
-		defer os.Remove(tmpFile.Name())
-
-		if _, err := tmpFile.WriteString(scriptContent); err != nil {
-			return err
-		}
-		tmpFile.Close()
-
-		if err := os.Chmod(tmpFile.Name(), 0755); err != nil {
-			return err
-		}
-
-		c := runner.Bash(tmpFile.Name())
-		return c.Run()
-	}
-
-	return nil
-}
-
-func generateInstallScript(repoDir string, commands []string) string {
-	modulesDir := filepath.Join(repoDir, "install")
-	var lines []string
-	lines = append(lines, "#!/bin/bash")
-	lines = append(lines, "trap 'echo; read -p \"--- Script finished. Press Enter to close. ---\"' EXIT")
-
-	lines = append(lines, runCommandScript)
-	lines = append(lines, fmt.Sprintf("source %s", filepath.Join(repoDir, "lib", "init.sh")))
-
-	files, _ := os.ReadDir(modulesDir)
-	var shellFiles []string
-	for _, f := range files {
-		if !f.IsDir() && strings.HasSuffix(f.Name(), ".sh") {
-			shellFiles = append(shellFiles, f.Name())
-		}
-	}
-	sort.Strings(shellFiles)
-
-	for _, fName := range shellFiles {
-		lines = append(lines, fmt.Sprintf("source %s", filepath.Join(modulesDir, fName)))
-	}
-
-	for _, cmd := range commands {
-		lines = append(lines, fmt.Sprintf("run_command %q", cmd))
-	}
-
-	return strings.Join(lines, "\n")
+	item := items[cursor]
+	return fmt.Sprintf("%s: %s", ui.Heading(item.Text, theme.Yellow), item.Description)
 }

@@ -5,16 +5,9 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 
 	"tui/internal/theme"
-)
-
-type InstallerStage int
-
-const (
-	StageSetupWizard InstallerStage = iota
-	StageMainGrid
+	"tui/internal/ui"
 )
 
 type WizardStep int
@@ -36,13 +29,6 @@ type wizardStepDef struct {
 	options []wizardOption
 }
 
-type useCaseProfile struct {
-	label        string
-	subtitle     string
-	functions    map[string]bool
-	previewItems []string
-}
-
 var hardwareOptions = []wizardOption{
 	{label: "PC / Desktop", subtitle: "Optimized for stationary performance"},
 	{label: "Laptop", subtitle: "Enables laptop-specific configurations"},
@@ -52,49 +38,6 @@ var hardwareOptions = []wizardOption{
 var gpuOptions = []wizardOption{
 	{label: "Auto-detect", subtitle: "Installs maintained userspace packages for every detected GPU"},
 	{label: "Skip", subtitle: "Leaves the current graphics packages unchanged"},
-}
-
-var useCaseProfiles = []useCaseProfile{
-	{
-		label:    "🎮  Gaming",
-		subtitle: "Adds Steam, Discord, Vencord, Wallpaper Engine",
-		functions: map[string]bool{
-			"install_steam":                true,
-			"install_discord":              true,
-			"install_vencord":              true,
-			"install_wallpaper_engine":     true,
-			"install_wallpaper_engine_gui": true,
-		},
-		previewItems: []string{
-			"  • Install Steam",
-			"  • Install Discord + Vencord",
-			"  • Install Linux Wallpaper Engine",
-		},
-	},
-	{
-		label:    "💻  Development",
-		subtitle: "Adds npm, pnpm, bun, VS Code, Git Credential Manager",
-		functions: map[string]bool{
-			"install_npm":                     true,
-			"install_pnpm":                    true,
-			"install_bun":                     true,
-			"install_vscode":                  true,
-			"setup_git_credential_management": true,
-		},
-		previewItems: []string{
-			"  • Install VS Code",
-			"  • Install npm, pnpm, bun",
-			"  • Setup Git Credential Management",
-		},
-	},
-	{
-		label:    "🌐  General / Daily",
-		subtitle: "Essentials + common apps, nothing extra",
-	},
-	{
-		label:    "⚡  Minimal",
-		subtitle: "Essential packages only, nothing optional",
-	},
 }
 
 var useCaseOptions = buildUseCaseOptions()
@@ -126,36 +69,6 @@ func optionLabels(options []wizardOption) []string {
 		labels[i] = option.label
 	}
 	return labels
-}
-
-func (m *InstallerModel) applyPreset() {
-	m.forEachItem(func(item *InstallItem) {
-		if item.Type == ItemTypeEssential {
-			item.IsSelected = true
-			return
-		}
-
-		if m.useCaseIdx == 3 {
-			item.IsSelected = false
-			return
-		}
-
-		if item.Func == "install_detected_graphics_stack" {
-			item.IsSelected = (m.graphicsIdx == 0)
-			return
-		}
-
-		if item.Func == "install_laptop_power_diagnostics" {
-			item.IsSelected = false
-			return
-		}
-
-		if m.useCaseIdx < len(useCaseProfiles) {
-			item.IsSelected = useCaseProfiles[m.useCaseIdx].functions[item.Func]
-		} else {
-			item.IsSelected = false
-		}
-	})
 }
 
 func (m InstallerModel) updateWizard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -209,30 +122,8 @@ func (m InstallerModel) updateWizard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m InstallerModel) renderWizard() string {
-	headerStyle := lipgloss.NewStyle().
-		Bold(true).
-		Foreground(theme.Purple).
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(theme.Purple).
-		Padding(0, 2).
-		Width(54)
-
-	header := headerStyle.Render("✦  Az Arch Hyprland Setup Wizard")
-
-	var dotParts []string
-	for i, name := range wizardStepNames {
-		var dot string
-		if i < int(m.wizardStep) {
-			dot = lipgloss.NewStyle().Foreground(theme.Green).Bold(true).Render("●")
-		} else if i == int(m.wizardStep) {
-			dot = lipgloss.NewStyle().Foreground(lipgloss.Color("#E5C07B")).Bold(true).Render("▶")
-		} else {
-			dot = lipgloss.NewStyle().Foreground(theme.Grey).Render("○")
-		}
-		label := lipgloss.NewStyle().Foreground(theme.Grey).Render(name)
-		dotParts = append(dotParts, dot+" "+label)
-	}
-	progress := strings.Join(dotParts, "  ──  ")
+	header := ui.TitleBox("✦  Az Arch Hyprland Setup Wizard", theme.Purple, 54)
+	progress := m.renderProgress()
 
 	if m.wizardStep == WizardSummary {
 		return m.renderSummary(header, progress)
@@ -240,77 +131,74 @@ func (m InstallerModel) renderWizard() string {
 	return m.renderStep(header, progress)
 }
 
+func (m InstallerModel) renderProgress() string {
+	var dotParts []string
+	for i, name := range wizardStepNames {
+		var dot string
+		switch {
+		case i < int(m.wizardStep):
+			dot = ui.Active("●")
+		case i == int(m.wizardStep):
+			dot = ui.Heading("▶", theme.Yellow)
+		default:
+			dot = ui.Muted("○")
+		}
+		dotParts = append(dotParts, dot+" "+ui.Muted(name))
+	}
+	return strings.Join(dotParts, "  ──  ")
+}
+
 func (m InstallerModel) renderSummary(header, progress string) string {
-	dimStyle := lipgloss.NewStyle().Foreground(theme.Grey)
-	activeStyle := lipgloss.NewStyle().Foreground(theme.Green).Bold(true)
-
 	summaryLines := []string{
-		activeStyle.Render("  ✔  Hardware :  ") + hardwareLabels[m.hardwareIdx],
-		activeStyle.Render("  ✔  GPU      :  ") + gpuLabels[m.graphicsIdx],
-		activeStyle.Render("  ✔  Use Case :  ") + useCaseLabels[m.useCaseIdx],
+		ui.Active("  ✔  Hardware :  ") + hardwareLabels[m.hardwareIdx],
+		ui.Active("  ✔  GPU      :  ") + gpuLabels[m.graphicsIdx],
+		ui.Active("  ✔  Use Case :  ") + useCaseLabels[m.useCaseIdx],
 	}
 
-	previewItems := []string{"  • Install Session & Power Profile"}
-	if m.graphicsIdx == 0 {
-		previewItems = append(previewItems, "  • Install detected GPU userspace packages")
-	}
-	if m.useCaseIdx < len(useCaseProfiles) {
-		previewItems = append(previewItems, useCaseProfiles[m.useCaseIdx].previewItems...)
-	}
-	previewSection := "\n\n" + dimStyle.Render("  Optional packages included:") + "\n" + strings.Join(previewItems, "\n")
+	previewSection := "\n\n" + ui.Muted("  Optional packages included:") + "\n" + strings.Join(summaryPreview(m), "\n")
 
-	bodyStr := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#E5C07B")).Render("  Profile Summary") + "\n" +
-		dimStyle.Render("  "+strings.Repeat("─", 46)) + "\n" +
+	bodyStr := ui.Heading("  Profile Summary", theme.Yellow) + "\n" +
+		ui.Muted("  "+strings.Repeat("─", 46)) + "\n" +
 		strings.Join(summaryLines, "\n") +
 		previewSection + "\n" +
-		dimStyle.Render("\n  + all essential packages always included")
+		ui.Muted("\n  + all essential packages always included")
 
-	content := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(theme.Blue).
-		Padding(1, 2).
-		Width(56).
-		Render(bodyStr)
-
-	footer := dimStyle.Render("  Enter: open installer   b: go back   q: quit")
+	content := ui.Box(bodyStr, theme.Blue, 56, 1, 2)
+	footer := ui.Muted("  Enter: open installer   b: go back   q: quit")
 	return fmt.Sprintf("\n%s\n\n  %s\n\n%s\n\n%s\n", header, progress, content, footer)
 }
 
-func (m InstallerModel) renderStep(header, progress string) string {
-	dimStyle := lipgloss.NewStyle().Foreground(theme.Grey)
-	activeStyle := lipgloss.NewStyle().Foreground(theme.Green).Bold(true)
-	subtitleStyle := lipgloss.NewStyle().Foreground(theme.Grey).Italic(true)
+// summaryPreview lists the packages the chosen answers will add.
+func summaryPreview(m InstallerModel) []string {
+	items := []string{"  • Install Session & Power Profile"}
+	if m.graphicsIdx == 0 {
+		items = append(items, "  • Install detected GPU userspace packages")
+	}
+	if m.useCaseIdx < len(useCaseProfiles) {
+		items = append(items, useCaseProfiles[m.useCaseIdx].previewItems...)
+	}
+	return items
+}
 
+func (m InstallerModel) renderStep(header, progress string) string {
 	step := wizardSteps[int(m.wizardStep)]
 	stepLabel := fmt.Sprintf("Step %d of 3", int(m.wizardStep)+1)
 
 	var optionLines []string
 	for i, opt := range step.options {
 		if i == m.wizardCursor {
-			optionLines = append(optionLines,
-				activeStyle.Render("  ▶  "+opt.label),
-				subtitleStyle.Render("       "+opt.subtitle),
-			)
+			optionLines = append(optionLines, ui.Active("  ▶  "+opt.label))
 		} else {
-			optionLines = append(optionLines,
-				dimStyle.Render("     "+opt.label),
-				subtitleStyle.Render("       "+opt.subtitle),
-			)
+			optionLines = append(optionLines, ui.Muted("     "+opt.label))
 		}
-		optionLines = append(optionLines, "")
+		optionLines = append(optionLines, ui.Hint("       "+opt.subtitle), "")
 	}
 
-	bodyStr := dimStyle.Render("  "+stepLabel) + "\n" +
-		lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#ABB2BF")).Render("  "+step.title) + "\n\n" +
+	bodyStr := ui.Muted("  "+stepLabel) + "\n" +
+		ui.Heading("  "+step.title, theme.Light) + "\n\n" +
 		strings.Join(optionLines, "\n")
 
-	content := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(theme.Purple).
-		Padding(1, 2).
-		Width(56).
-		Render(bodyStr)
-
-	footer := dimStyle.Render("  ↑↓ / jk: navigate   Enter: confirm   b: back   q: quit")
+	content := ui.Box(bodyStr, theme.Purple, 56, 1, 2)
+	footer := ui.Muted("  ↑↓ / jk: navigate   Enter: confirm   b: back   q: quit")
 	return fmt.Sprintf("\n%s\n\n  %s\n\n%s\n\n%s\n", header, progress, content, footer)
 }

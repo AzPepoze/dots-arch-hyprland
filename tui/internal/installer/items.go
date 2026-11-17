@@ -21,7 +21,7 @@ type InstallItem struct {
 	IsHeader    bool
 }
 
-func getInstallItems(repoDir string) []InstallItem {
+func getInstallItems(r repo.Repo) []InstallItem {
 	return []InstallItem{
 		{IsHeader: true, Text: "--- Core & Package Management ---"},
 		{
@@ -208,7 +208,7 @@ func getInstallItems(repoDir string) []InstallItem {
 		{
 			Type:        ItemTypeEssential,
 			Text:        "Load all configurations (GPU, cursor, etc)",
-			Func:        "bash " + repo.LoadConfigsScript(repoDir),
+			Func:        "bash " + r.Tool("load_configs.sh"),
 			Description: "Loads and applies various system configurations, including GPU settings, cursor themes, and other dotfiles.",
 		},
 
