@@ -1,6 +1,9 @@
 package app
 
 import (
+	"bytes"
+	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -110,5 +113,25 @@ func TestHelpToggles(t *testing.T) {
 	m = send(t, m, tea.KeyMsg{Type: tea.KeyEsc})
 	if m.helpOpen {
 		t.Fatal("help still open after esc")
+	}
+}
+
+func TestWithPauseKeepsStatusAndWaitsForEnter(t *testing.T) {
+	cmd := withPause(exec.Command("bash", "-c", "exit 3"))
+	if len(cmd.Args) < 2 || cmd.Args[0] != "bash" || cmd.Args[1] != "-c" {
+		t.Fatalf("Args = %v, want bash -c ...", cmd.Args)
+	}
+
+	var out bytes.Buffer
+	cmd.Stdin = strings.NewReader("\n")
+	cmd.Stdout = &out
+	err := cmd.Run()
+
+	exitErr, ok := err.(*exec.ExitError)
+	if !ok || exitErr.ExitCode() != 3 {
+		t.Fatalf("Run error = %v, want exit status 3", err)
+	}
+	if !strings.Contains(out.String(), "Press enter to return to the menu...") {
+		t.Fatalf("output = %q, want pause prompt", out.String())
 	}
 }

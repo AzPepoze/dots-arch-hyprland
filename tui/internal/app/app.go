@@ -16,6 +16,9 @@ import (
 
 const toastDuration = 3 * time.Second
 
+// pauseScript runs the command, then waits for Enter and exits with the command's status.
+const pauseScript = `"$@"; status=$?; echo; echo "Press enter to return to the menu..."; read -r _; exit $status`
+
 // toastExpired clears the toast with the matching id.
 type toastExpired struct{ id int }
 
@@ -132,7 +135,7 @@ func (m *model) clearToast(id int) {
 func (m *model) run(r nav.Run) (tea.Model, tea.Cmd) {
 	m.running = &r
 	start := time.Now()
-	cmd := tea.ExecProcess(r.Cmd(), func(err error) tea.Msg {
+	cmd := tea.ExecProcess(withPause(r.Cmd()), func(err error) tea.Msg {
 		return nav.ResultDone{Title: r.Title, Err: err, Took: time.Since(start)}
 	})
 	return m, cmd
@@ -146,6 +149,15 @@ func (m *model) finishRun(done nav.ResultDone) (tea.Model, tea.Cmd) {
 		return m.replace(run.Then)
 	}
 	return m.push(NewResult(done.Title, done.Err, done.Took, rerunOf(run)))
+}
+
+// withPause wraps c so the output stays visible until Enter is pressed.
+func withPause(c *exec.Cmd) *exec.Cmd {
+	wrapped := exec.Command("bash", append([]string{"-c", pauseScript, "pause"}, c.Args...)...)
+	wrapped.Stdin = c.Stdin
+	wrapped.Stdout = c.Stdout
+	wrapped.Stderr = c.Stderr
+	return wrapped
 }
 
 func rerunOf(run *nav.Run) func() *exec.Cmd {
