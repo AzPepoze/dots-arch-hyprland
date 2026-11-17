@@ -11,6 +11,14 @@ FSTAB_MANAGED_TAG="# MANAGED_BY_AUTO_MOUNT_SCRIPT" # Tag to identify entries add
 SERVICE_NAME="ntfs-mount-fix.service"
 SERVICE_PATH="/etc/systemd/system/$SERVICE_NAME"
 
+# Run privileged commands directly when this script is already root (the
+# systemd repair service does that); otherwise use sudo as before.
+if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
+    SUDO=()
+else
+    SUDO=(sudo)
+fi
+
 #-------------------------------------------------------
 # Helper Functions
 #-------------------------------------------------------
@@ -28,82 +36,65 @@ _backup_fstab() {
     fi
 }
 
+declare -a AVAILABLE_PARTITIONS=()
+
+_load_available_partitions() {
+    AVAILABLE_PARTITIONS=()
+    local line NAME UUID FSTYPE SIZE MOUNTPOINT TYPE
+
+    # -P prints KEY="value" pairs, so empty fields (e.g. a partition without
+    # a UUID) do not shift the remaining columns the way plain -o output does.
+    while IFS= read -r line; do
+        eval "$line"
+
+        [[ "$TYPE" == "part" ]] || continue
+        [[ -n "$UUID" ]] || continue
+        [[ "$FSTYPE" == "swap" ]] && continue
+        [[ "$MOUNTPOINT" == "/" || "$MOUNTPOINT" == "/boot" || "$MOUNTPOINT" == "/boot/efi" ]] && continue
+
+        AVAILABLE_PARTITIONS+=("$line")
+    done < <(lsblk -P -o NAME,UUID,FSTYPE,SIZE,MOUNTPOINT,TYPE)
+}
+
 _list_available_partitions() {
+    _load_available_partitions
+
     echo ">> Listing available partitions (excluding boot, swap, and already mounted system partitions):"
     echo "---------------------------------------------------------------------------------------------------"
     echo "IDX | DEVICE | UUID | FSTYPE | SIZE | MOUNTPOINT"
     echo "---------------------------------------------------------------------------------------------------"
-    lsblk -l -n -o NAME,UUID,FSTYPE,SIZE,MOUNTPOINT,TYPE | grep "part" | \
-    awk '
-    {
-        device=$1;
-        uuid=$2;
-        fstype=$3;
-        size=$4;
-        mountpoint=$5;
-        type=$6;
 
-        if (fstype == "swap") {
-            next;
-        }
+    local i=0 line NAME UUID FSTYPE SIZE MOUNTPOINT TYPE
+    for line in "${AVAILABLE_PARTITIONS[@]}"; do
+        eval "$line"
+        i=$((i + 1))
+        printf '%-3s | /dev/%-10s | %-36s | %-6s | %-6s | %s\n' \
+            "$i" "$NAME" "$UUID" "$FSTYPE" "$SIZE" "$MOUNTPOINT"
+    done
 
-        if (mountpoint == "/" || mountpoint == "/boot" || mountpoint == "/boot/efi") {
-            next;
-        }
-
-        if (uuid == "") {
-            next;
-        }
-        
-        printf("%-3s | /dev/%-6s | %-36s | %-6s | %-6s | %-s\n", NR, device, uuid, fstype, size, mountpoint);
-    }'
     echo "---------------------------------------------------------------------------------------------------"
 }
 
 _get_partition_details() {
     local index=$1
-    local filtered_partitions=$(lsblk -l -n -o NAME,UUID,FSTYPE,SIZE,MOUNTPOINT,TYPE | grep "part" | \
-        awk '
-        {
-            device=$1;
-            uuid=$2;
-            fstype=$3;
-            size=$4;
-            mountpoint=$5;
-            type=$6;
+    local line NAME UUID FSTYPE SIZE MOUNTPOINT TYPE
 
-            if (fstype == "swap") {
-                next;
-            }
+    _load_available_partitions
 
-            if (mountpoint == "/" || mountpoint == "/boot" || mountpoint == "/boot/efi") {
-                next;
-            }
-
-            if (uuid == "") {
-                next;
-            }
-            
-            print $0;
-        }'
-    )
-    
-    local line=$(echo "$filtered_partitions" | sed -n "${index}p")
-    
-    if [ -z "$line" ]; then
+    if ! [[ "$index" =~ ^[0-9]+$ ]] || (( index < 1 || index > ${#AVAILABLE_PARTITIONS[@]} )); then
         echo "ERROR: Invalid partition index." >&2
         return 1
     fi
-    
-    # Extract details using awk
-    echo "$line" | awk '{
-        print "DEVICE=" $1;
-        print "UUID=" $2;
-        print "FSTYPE=" $3;
-        print "SIZE=" $4;
-        print "MOUNTPOINT=" $5;
-        print "TYPE=" $6;
-    }'
+
+    line="${AVAILABLE_PARTITIONS[$((index - 1))]}"
+    eval "$line"
+
+    echo "DEVICE=$NAME"
+    echo "UUID=$UUID"
+    echo "FSTYPE=$FSTYPE"
+    echo "SIZE=$SIZE"
+    echo "MOUNTPOINT=$MOUNTPOINT"
+    echo "TYPE=$TYPE"
 }
 
 #-------------------------------------------------------
@@ -116,7 +107,7 @@ _check_and_fix_ntfs() {
     
     if [[ "$fstype" == "ntfs" || "$fstype" == "ntfs-3g" || "$fstype" == "ntfs3" ]]; then
         echo ">> Checking NTFS partition $device for issues..."
-        if sudo ntfsfix -d "$device" > /dev/null 2>&1; then
+        if "${SUDO[@]}" ntfsfix -d "$device" > /dev/null 2>&1; then
             echo "OK: $device was successfully processed by ntfsfix."
             return 0
         else
@@ -128,12 +119,22 @@ _check_and_fix_ntfs() {
 }
 
 _apply_mounts() {
-    echo ">> Running 'sudo mount -a' to apply all changes..."
-    if sudo mount -a; then
+    local mount_args=(-a)
+    if [[ -n "${MOUNT_TYPE:-}" ]]; then
+        mount_args+=(-t "$MOUNT_TYPE")
+    fi
+
+    local mount_label="mount"
+    if (( ${#SUDO[@]} > 0 )); then
+        mount_label="${SUDO[*]} mount"
+    fi
+
+    echo ">> Running '$mount_label ${mount_args[*]}' to apply all changes..."
+    if "${SUDO[@]}" mount "${mount_args[@]}"; then
         echo "OK: All partitions mounted successfully."
         return 0
     else
-        echo "WARNING: 'sudo mount -a' failed. Attempting to identify and fix NTFS issues..." >&2
+        echo "WARNING: '$mount_label ${mount_args[*]}' failed. Attempting to identify and fix NTFS issues..." >&2
         
         # Identify NTFS partitions in fstab that are not mounted
         local unmounted_ntfs=$(grep "$FSTAB_MANAGED_TAG" "$FSTAB_FILE" | grep -E "ntfs|ntfs3" | while read -r line; do
@@ -153,16 +154,16 @@ _apply_mounts() {
                 _check_and_fix_ntfs "$dev" "ntfs3"
             done
             
-            echo ">> Retrying 'sudo mount -a' after fixes..."
-            if sudo mount -a; then
+            echo ">> Retrying '$mount_label ${mount_args[*]}' after fixes..."
+            if "${SUDO[@]}" mount "${mount_args[@]}"; then
                 echo "OK: All partitions mounted successfully after fixes."
                 return 0
             else
-                echo "ERROR: 'sudo mount -a' still fails. Manual inspection required." >&2
+                echo "ERROR: '$mount_label ${mount_args[*]}' still fails. Manual inspection required." >&2
                 return 1
             fi
         else
-            echo "ERROR: 'sudo mount -a' failed, but no unmounted managed NTFS partitions were found to fix." >&2
+            echo "ERROR: '$mount_label ${mount_args[*]}' failed, but no unmounted managed NTFS partitions were found to fix." >&2
             return 1
         fi
     fi
@@ -186,6 +187,12 @@ add_fstab_entry() {
             continue
         fi
 
+        # Do not append the same disk twice (was the cause of the broken fstab).
+        if grep -qE "^UUID=${UUID}[[:space:]]" "$FSTAB_FILE"; then
+            echo "INFO: UUID=$UUID is already present in $FSTAB_FILE. Skipping this partition."
+            continue
+        fi
+
         echo "Selected Partition: /dev/$DEVICE (UUID: $UUID, FSTYPE: $FSTYPE)"
 
         # Pre-fix NTFS before adding it if it has issues
@@ -204,6 +211,12 @@ add_fstab_entry() {
 
         read -p "Enter desired mount point for /dev/$DEVICE (e.g., /mnt/data, default: $default_mount_point): " mount_point
         mount_point="${mount_point:-$default_mount_point}"
+
+        # A different disk already using this mount point would also break boot.
+        if awk -v mp="$mount_point" '$1 !~ /^#/ && $2 == mp { found = 1 } END { exit !found }' "$FSTAB_FILE"; then
+            echo "ERROR: Mount point $mount_point is already used in $FSTAB_FILE. Skipping this partition." >&2
+            continue
+        fi
 
         # Ensure mount point exists
         if [ ! -d "$mount_point" ]; then
@@ -224,7 +237,9 @@ add_fstab_entry() {
             # Use current user's UID/GID, or fallback to 1000 if not detectable
             local current_uid=${SUDO_UID:-$(id -u)}
             local current_gid=${SUDO_GID:-$(id -g)}
-            mount_options="force,uid=${current_uid},gid=${current_gid},rw,user,exec,nofail,umask=000"
+            # No 'user' option: it is unnecessary for boot mounts and lets any
+            # local user unmount the disk (it also adds nosuid,nodev).
+            mount_options="force,uid=${current_uid},gid=${current_gid},rw,exec,nofail,umask=000"
             dump_pass="0 0"
         fi
 
@@ -312,11 +327,12 @@ _setup_auto_fix_service() {
     local script_path=$(realpath "$0")
     
     local service_content="[Unit]
-Description=Auto-fix and mount NTFS partitions
+Description=Auto-fix and mount managed NTFS partitions
 After=local-fs.target
 
 [Service]
 Type=oneshot
+Environment=MOUNT_TYPE=ntfs3
 ExecStart=$script_path --repair
 RemainAfterExit=yes
 
