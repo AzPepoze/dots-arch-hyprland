@@ -10,7 +10,7 @@ import (
 
 func TestGenerateInstallScript(t *testing.T) {
 	repoDir := t.TempDir()
-	modulesDir := filepath.Join(repoDir, "scripts", "install_modules")
+	modulesDir := filepath.Join(repoDir, "install")
 	if err := os.MkdirAll(modulesDir, 0755); err != nil {
 		t.Fatal(err)
 	}

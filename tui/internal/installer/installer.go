@@ -379,7 +379,7 @@ func Run(repoDir string) error {
 }
 
 func generateInstallScript(repoDir string, commands []string) string {
-	modulesDir := filepath.Join(repoDir, "scripts", "install_modules")
+	modulesDir := filepath.Join(repoDir, "install")
 	var lines []string
 	lines = append(lines, "#!/bin/bash")
 	lines = append(lines, "trap 'echo; read -p \"--- Script finished. Press Enter to close. ---\"' EXIT")
