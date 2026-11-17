@@ -7,5 +7,5 @@ if ! command -v go &> /dev/null; then
 fi
 
 git pull
-(cd tui && go build -o tui-app)
+(cd tui && go build -o tui-app ./cmd/dots)
 ./tui/tui-app "$@"
