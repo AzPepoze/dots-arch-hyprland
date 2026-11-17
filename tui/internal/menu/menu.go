@@ -1,242 +1,239 @@
+// Package menu holds the home screen: the tabs of groups and the entries they open.
 package menu
 
 import (
-	"fmt"
-	"os"
-	"os/exec"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"tui/internal/logger"
+	"tui/internal/config"
+	"tui/internal/installer"
+	"tui/internal/nav"
 	"tui/internal/repo"
-	"tui/internal/runner"
 	"tui/internal/theme"
 	"tui/internal/ui"
 )
 
-type MenuState int
-
 const (
-	StateMainMenu MenuState = iota
-	StateUtilsMenu
-	StateWaitingKey
+	groupWidth  = 16
+	gutterWidth = 3
 )
 
-type MenuAction int
+// groupOrder is the order of the group tabs.
+var groupOrder = []string{groupSetup, groupMaintain, groupHardware, groupExtras}
 
-const (
-	actionNone MenuAction = iota
-	actionInstall
-	actionConfig
-	actionUtils
-	actionQuit
-	actionBack
-)
-
-type MenuOption struct {
-	Text     string
-	IsHeader bool
-	Action   MenuAction
-	Script   string
-	Args     []string
-	Sudo     bool
+// homeScreen is the start screen: group tabs on the left, entries on the right.
+type homeScreen struct {
+	r       repo.Repo
+	entries []Entry
+	group   int
+	cursor  int
+	finding bool
+	query   string
+	width   int
 }
 
-type processFinishedMsg struct {
-	err error
+// New returns the home screen.
+func New(r repo.Repo) nav.Screen {
+	return &homeScreen{r: r, entries: Entries(r)}
 }
 
-type MenuModel struct {
-	state      MenuState
-	cursor     int
-	mainOpts   []MenuOption
-	utilOpts   []MenuOption
-	nextState  MenuState
-	processErr error
-}
-
-func NewMenuModel(r repo.Repo) MenuModel {
-	return MenuModel{
-		state:    StateMainMenu,
-		mainOpts: mainOptions(r),
-		utilOpts: utilOptions(r),
-	}
-}
-
-func (m MenuModel) Init() tea.Cmd {
+func (h *homeScreen) Init() tea.Cmd {
 	return nil
 }
 
-func (m MenuModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case processFinishedMsg:
-		m.state = StateWaitingKey
-		m.processErr = msg.err
-		if msg.err != nil {
-			logger.Error("menu", "Process failed: %v", msg.err)
+func (h *homeScreen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	key, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return h, nil
+	}
+	if h.finding {
+		return h, h.updateFind(key)
+	}
+	return h, h.updateBrowse(key)
+}
+
+func (h *homeScreen) View() string {
+	right := lipgloss.NewStyle().Width(h.entryWidth()).Render(h.entryColumn())
+	return lipgloss.JoinHorizontal(lipgloss.Top, h.groupColumn(), strings.Repeat(" ", gutterWidth), right)
+}
+
+func (h *homeScreen) Title() string {
+	return "Home"
+}
+
+func (h *homeScreen) Keys() []ui.KeyHint {
+	if h.finding {
+		return []ui.KeyHint{{Key: "find", Label: h.query + "_"}, {Key: "enter", Label: "keep"}, {Key: "esc", Label: "clear"}}
+	}
+	return []ui.KeyHint{
+		{Key: "up/down", Label: "move"},
+		{Key: "left/right", Label: "group"},
+		{Key: "enter", Label: "open"},
+		{Key: "/", Label: "find"},
+		{Key: "q", Label: "quit"},
+	}
+}
+
+func (h *homeScreen) SetSize(w, _ int) {
+	h.width = w
+}
+
+func (h *homeScreen) updateBrowse(key tea.KeyMsg) tea.Cmd {
+	switch key.String() {
+	case "q":
+		return tea.Quit
+	case "up", "k":
+		h.move(-1)
+	case "down", "j":
+		h.move(1)
+	case "left", "h", "shift+tab":
+		h.changeGroup(-1)
+	case "right", "l", "tab":
+		h.changeGroup(1)
+	case "enter":
+		return h.open()
+	case "/":
+		h.finding = true
+	case "esc":
+		h.clearFind()
+	}
+	return nil
+}
+
+func (h *homeScreen) updateFind(key tea.KeyMsg) tea.Cmd {
+	switch key.String() {
+	case "esc":
+		h.clearFind()
+	case "enter":
+		h.finding = false
+	case "backspace":
+		h.setQuery(trimLastRune(h.query))
+	case "up":
+		h.move(-1)
+	case "down":
+		h.move(1)
+	default:
+		if text, ok := typedText(key); ok {
+			h.setQuery(h.query + text)
 		}
-		return m, nil
-	case tea.KeyMsg:
-		if m.state == StateWaitingKey {
-			if msg.String() == "enter" {
-				m.state = m.nextState
-				if m.state == StateUtilsMenu {
-					m.cursor = 1
-				} else {
-					m.cursor = 0
-				}
-			}
-			return m, nil
-		}
-
-		opts := m.mainOpts
-		if m.state == StateUtilsMenu {
-			opts = m.utilOpts
-		}
-
-		switch msg.String() {
-		case "q", "ctrl+c":
-			return m, tea.Quit
-		case "up", "k":
-			if m.cursor > 0 {
-				m.cursor--
-				for m.cursor > 0 && opts[m.cursor].IsHeader {
-					m.cursor--
-				}
-				if opts[m.cursor].IsHeader {
-					for i, opt := range opts {
-						if !opt.IsHeader {
-							m.cursor = i
-							break
-						}
-					}
-				}
-			}
-		case "down", "j":
-			if m.cursor < len(opts)-1 {
-				m.cursor++
-				for m.cursor < len(opts)-1 && opts[m.cursor].IsHeader {
-					m.cursor++
-				}
-				if opts[m.cursor].IsHeader {
-					m.cursor = len(opts) - 1
-				}
-			}
-		case "enter", " ":
-			switch m.state {
-			case StateMainMenu:
-				return m.handleMainSelect()
-			case StateUtilsMenu:
-				return m.handleUtilsSelect()
-			}
-		}
 	}
-	return m, nil
+	return nil
 }
 
-func (m MenuModel) handleMainSelect() (tea.Model, tea.Cmd) {
-	return m.selectOption(StateMainMenu, m.mainOpts[m.cursor])
+// move shifts the cursor by delta and keeps it inside the visible entries.
+func (h *homeScreen) move(delta int) {
+	last := len(h.visible()) - 1
+	h.cursor = min(max(h.cursor+delta, 0), max(last, 0))
 }
 
-func (m MenuModel) handleUtilsSelect() (tea.Model, tea.Cmd) {
-	return m.selectOption(StateUtilsMenu, m.utilOpts[m.cursor])
+// changeGroup switches tabs and drops any find, since a find spans all groups.
+func (h *homeScreen) changeGroup(delta int) {
+	h.group = (h.group + delta + len(groupOrder)) % len(groupOrder)
+	h.clearFind()
 }
 
-func (m MenuModel) selectOption(next MenuState, opt MenuOption) (tea.Model, tea.Cmd) {
-	switch opt.Action {
-	case actionInstall:
-		return m.run(next, exec.Command(os.Args[0], "install"))
-	case actionConfig:
-		return m.run(next, exec.Command(os.Args[0], "config"))
-	case actionUtils:
-		m.state = StateUtilsMenu
-		m.cursor = 1
-		return m, nil
-	case actionQuit:
-		return m, tea.Quit
-	case actionBack:
-		m.state = StateMainMenu
-		m.cursor = 0
-		return m, nil
+func (h *homeScreen) clearFind() {
+	h.finding = false
+	h.setQuery("")
+}
+
+func (h *homeScreen) setQuery(query string) {
+	h.query = query
+	h.cursor = 0
+}
+
+// visible returns the entries of the current group, or every match while a find is set.
+func (h *homeScreen) visible() []Entry {
+	if h.query != "" {
+		return filterEntries(h.entries, h.query)
 	}
-
-	if opt.Script != "" {
-		return m.runScript(next, opt)
-	}
-	return m, nil
+	return entriesIn(h.entries, groupOrder[h.group])
 }
 
-func (m MenuModel) runScript(next MenuState, opt MenuOption) (tea.Model, tea.Cmd) {
-	if opt.Sudo {
-		args := append([]string{"bash", opt.Script}, opt.Args...)
-		return m.run(next, exec.Command("sudo", args...))
+func (h *homeScreen) selected() (Entry, bool) {
+	list := h.visible()
+	if h.cursor >= len(list) {
+		return Entry{}, false
 	}
-	return m.run(next, runner.Bash(opt.Script, opt.Args...))
+	return list[h.cursor], true
 }
 
-func (m MenuModel) run(next MenuState, c *exec.Cmd) (tea.Model, tea.Cmd) {
-	m.nextState = next
-	m.processErr = nil
-	return m, tea.ExecProcess(c, func(err error) tea.Msg {
-		return processFinishedMsg{err}
-	})
+// open returns the command for the selected entry, or nil when nothing is selected.
+func (h *homeScreen) open() tea.Cmd {
+	entry, ok := h.selected()
+	if !ok {
+		return nil
+	}
+	switch {
+	case entry.Opens == opensInstaller:
+		return pushCmd(installer.NewWizard(h.r))
+	case entry.Opens == opensSettings:
+		return pushCmd(config.NewSettings(h.r))
+	case entry.Confirm:
+		return pushCmd(newConfirm(entry))
+	}
+	return runCmd(entry)
 }
 
-func (m MenuModel) View() string {
-	if m.state == StateWaitingKey {
-		message := "Process finished. Press Enter to return to the menu..."
-		if m.processErr != nil {
-			message = fmt.Sprintf("Process failed: %v. Press Enter to return to the menu...", m.processErr)
-		}
-		return lipgloss.NewStyle().Foreground(theme.Green).Bold(true).Render("\n" + message + "\n")
-	}
-
-	headerColor := theme.Blue
-	titleText := "Az Arch Hyprland Management Menu"
-	opts := m.mainOpts
-
-	if m.state == StateUtilsMenu {
-		headerColor = theme.Purple
-		titleText = "System Utility CLI Tools"
-		opts = m.utilOpts
-	}
-
-	lines := []string{ui.TitleBox(titleText, headerColor, 0), ""}
-	lines = append(lines, m.renderOptions(opts)...)
-
-	lines = append(lines, "")
-	lines = append(lines, ui.Hint("up/down or j/k: navigate | enter/space: select | q: quit"))
-
-	return lipgloss.JoinVertical(lipgloss.Left, lines...) + "\n"
+func (h *homeScreen) entryWidth() int {
+	return max(h.width-groupWidth-gutterWidth, 0)
 }
 
-// renderOptions draws the numbered rows and section headers of one menu.
-func (m MenuModel) renderOptions(opts []MenuOption) []string {
-	var lines []string
-	index := 1
-	for i, opt := range opts {
-		if opt.IsHeader {
-			lines = append(lines, "", ui.Heading(opt.Text, theme.Red))
-			continue
-		}
-
-		text := fmt.Sprintf("%d) %s", index, opt.Text)
-		lines = append(lines, ui.Row(i == m.cursor, text, theme.Green))
-		index++
+func (h *homeScreen) groupColumn() string {
+	rows := make([]string, 0, len(groupOrder))
+	for i, name := range groupOrder {
+		rows = append(rows, ui.Row(i == h.group, name, theme.Electro))
 	}
-	return lines
+	return lipgloss.NewStyle().Width(groupWidth).Render(strings.Join(rows, "\n"))
 }
 
-func Run(r repo.Repo) error {
-	c := exec.Command("fastfetch")
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	_ = c.Run()
-	logger.Info("menu", "Starting main menu")
+// entryColumn lists the visible entries and the detail of the selected one.
+func (h *homeScreen) entryColumn() string {
+	list := h.visible()
+	if len(list) == 0 {
+		return ui.Muted("No matches")
+	}
+	rows := make([]string, 0, len(list))
+	for i, entry := range list {
+		rows = append(rows, ui.Row(i == h.cursor, entry.Title, theme.Electro))
+	}
+	return strings.Join(rows, "\n") + "\n\n" + h.detail()
+}
 
-	m := NewMenuModel(r)
-	p := tea.NewProgram(m)
-	_, err := p.Run()
-	return err
+// detail is the summary of the selected entry and its effect.
+func (h *homeScreen) detail() string {
+	entry, ok := h.selected()
+	if !ok {
+		return ""
+	}
+	lines := []string{entry.Summary}
+	if text := entry.Effect.Text(); text != "" {
+		lines = append(lines, text)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func pushCmd(s nav.Screen) tea.Cmd {
+	return func() tea.Msg { return nav.Push{Screen: s} }
+}
+
+// typedText returns the text a key types, if it types any.
+func typedText(key tea.KeyMsg) (string, bool) {
+	switch key.Type {
+	case tea.KeySpace:
+		return " ", true
+	case tea.KeyRunes:
+		return string(key.Runes), true
+	}
+	return "", false
+}
+
+func trimLastRune(s string) string {
+	runes := []rune(s)
+	if len(runes) == 0 {
+		return s
+	}
+	return string(runes[:len(runes)-1])
 }

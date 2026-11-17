@@ -8,6 +8,29 @@ import (
 	"tui/internal/repo"
 )
 
+func TestParseCommand(t *testing.T) {
+	tests := []struct {
+		name   string
+		args   []string
+		want   string
+		wantOK bool
+	}{
+		{"no args", nil, "menu", true},
+		{"menu", []string{"menu"}, "menu", true},
+		{"install", []string{"install"}, "install", true},
+		{"config", []string{"config"}, "config", true},
+		{"unknown", []string{"bogus"}, "bogus", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := parseCommand(tt.args)
+			if got != tt.want || ok != tt.wantOK {
+				t.Fatalf("parseCommand(%q) = (%q, %v), want (%q, %v)", tt.args, got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
+
 func TestFindRootWalksUp(t *testing.T) {
 	root := t.TempDir()
 	nested := filepath.Join(root, "a", "b", "c")

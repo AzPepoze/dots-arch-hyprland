@@ -2,45 +2,69 @@ package menu
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"tui/internal/repo"
 )
 
-// realRepo finds the checkout this test runs in; config.json is local, so a fresh clone skips.
-func realRepo(t *testing.T) repo.Repo {
+const wantEntries = 21
+
+// repoRoot walks up from the test directory to the checkout that holds config.example.json.
+func repoRoot(t *testing.T) string {
 	t.Helper()
-	r, err := repo.Find()
+	dir, err := os.Getwd()
 	if err != nil {
-		t.Skipf("no local config.json, skipping repo check: %v", err)
+		t.Fatal(err)
 	}
-	return r
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "config.example.json")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			t.Skip("config.example.json not found, skipping repo check")
+		}
+		dir = parent
+	}
 }
 
-func TestMenuTablesAreNotEmpty(t *testing.T) {
-	r := realRepo(t)
-	if len(mainOptions(r)) == 0 {
-		t.Error("main menu table is empty")
-	}
-	if len(utilOptions(r)) == 0 {
-		t.Error("utility menu table is empty")
+func TestEntriesCount(t *testing.T) {
+	entries := Entries(repo.New(repoRoot(t)))
+	if len(entries) != wantEntries {
+		t.Errorf("got %d entries, want %d", len(entries), wantEntries)
 	}
 }
 
-func TestMenuScriptsExist(t *testing.T) {
-	r := realRepo(t)
-	tables := map[string][]MenuOption{
-		"main": mainOptions(r),
-		"util": utilOptions(r),
+func TestEntryFieldsAreValid(t *testing.T) {
+	validGroups := map[string]bool{groupSetup: true, groupMaintain: true, groupHardware: true, groupExtras: true}
+	validOpens := map[string]bool{opensInstaller: true, opensSettings: true, "": true}
+	validEffects := map[Effect]bool{EffectNone: true, EffectSystem: true, EffectReboot: true}
+
+	for _, e := range Entries(repo.New(repoRoot(t))) {
+		if !validGroups[e.Group] {
+			t.Errorf("%q: unknown group %q", e.Title, e.Group)
+		}
+		if !validOpens[e.Opens] {
+			t.Errorf("%q: unknown opens %q", e.Title, e.Opens)
+		}
+		if !validEffects[e.Effect] {
+			t.Errorf("%q: unknown effect %d", e.Title, e.Effect)
+		}
+		if e.Summary == "" {
+			t.Errorf("%q: empty summary", e.Title)
+		}
 	}
-	for name, opts := range tables {
-		for _, opt := range opts {
-			if opt.Script == "" {
-				continue
-			}
-			if _, err := os.Stat(opt.Script); err != nil {
-				t.Errorf("%s menu %q: script missing: %v", name, opt.Text, err)
-			}
+}
+
+func TestEntryScriptsExist(t *testing.T) {
+	root := repoRoot(t)
+	for _, e := range Entries(repo.New(root)) {
+		if e.Script == "" {
+			continue
+		}
+		if _, err := os.Stat(e.Script); err != nil {
+			t.Errorf("%q: script missing: %v", e.Title, err)
 		}
 	}
 }
