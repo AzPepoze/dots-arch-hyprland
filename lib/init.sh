@@ -8,7 +8,7 @@ _LIB_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 export REPO_DIR
 REPO_DIR="$(dirname "$_LIB_DIR")"
 export CONFIG_FILE="$REPO_DIR/config.json"
-export BUILT_THEMES_DIR="$REPO_DIR/dist/cursors"
+export BUILT_THEMES_DIR="$REPO_DIR/data/cursors"
 export USER_ICON_DIR="$HOME/.local/share/icons"
 
 source "$_LIB_DIR/log.sh"

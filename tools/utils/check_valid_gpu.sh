@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/init.sh"
 
 # Source list_gpu.sh for GPU validation functions
-GPU_LIST_SCRIPT="$REPO_DIR/scripts/utils/list_gpu.sh"
+GPU_LIST_SCRIPT="$REPO_DIR/tools/utils/list_gpu.sh"
 if [ ! -f "$GPU_LIST_SCRIPT" ]; then
     _log ERROR "GPU list script not found at $GPU_LIST_SCRIPT"
     exit 1

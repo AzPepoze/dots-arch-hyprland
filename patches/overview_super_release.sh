@@ -5,7 +5,7 @@
 # Safe to run more than once.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../../lib/init.sh"
+source "$SCRIPT_DIR/../lib/init.sh"
 
 QS_DIR="${QS_DIR:-$HOME/.config/quickshell/end4-pC}"
 OVERVIEW_FILE="$QS_DIR/modules/ii/overview/Overview.qml"

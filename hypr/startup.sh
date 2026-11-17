@@ -9,7 +9,7 @@ source "$SCRIPT_DIR/../lib/init.sh"
 #-------------------------------------------------------
 # GPU Configuration Check
 #-------------------------------------------------------
-if ! bash "$REPO_DIR/scripts/utils/check_valid_gpu.sh"; then
+if ! bash "$REPO_DIR/tools/utils/check_valid_gpu.sh"; then
     if command -v notify-send &> /dev/null; then
         notify-send "GPU Configuration Error" "A configured GPU device is not detected. Please check your configuration." -i dialog-error
     fi
@@ -51,7 +51,7 @@ launch_messenger() {
 # Background Services
 #-------------------------------------------------------
 # launch_app "rclone sync" "bash $HOME/dots-arch-hyprland/scripts/rclone/sync.sh &"
-# bash $HOME/dots-arch-hyprland/scripts/utils/notification_logger.sh &
+# bash $HOME/dots-arch-hyprland/tools/utils/notification_logger.sh &
 
 #-------------------------------------------------------
 # Startup Programs

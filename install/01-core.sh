@@ -1,7 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../../lib/init.sh"
+source "$SCRIPT_DIR/../lib/init.sh"
 
 #-------------------------------------------------------
 # Group: Core
@@ -45,11 +45,11 @@ install_rate_mirrors_and_rank() {
     _log INFO "Installing rate-mirrors..."
     install_paru_package "rate-mirrors" "rate-mirrors"
 
-    _log INFO "Running cli/utils/rank_mirrors.sh to rank mirrors..."
-    if [ -f "$REPO_DIR/cli/utils/rank_mirrors.sh" ]; then
-        bash "$REPO_DIR/cli/utils/rank_mirrors.sh"
+    _log INFO "Running tools/utils/rank_mirrors.sh to rank mirrors..."
+    if [ -f "$REPO_DIR/tools/utils/rank_mirrors.sh" ]; then
+        bash "$REPO_DIR/tools/utils/rank_mirrors.sh"
     else
-        _log ERROR "Rank mirrors script not found at $REPO_DIR/cli/utils/rank_mirrors.sh"
+        _log ERROR "Rank mirrors script not found at $REPO_DIR/tools/utils/rank_mirrors.sh"
     fi
     _log SUCCESS "rate-mirrors installed and mirrors ranked."
 }

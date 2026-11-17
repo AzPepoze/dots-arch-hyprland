@@ -12,13 +12,13 @@
 # - Sets/repairs the IdentityFile for a host, with a timestamped backup.
 #
 # Usage:
-#   bash cli/ssh_key_manager.sh                 # interactive menu
-#   bash cli/ssh_key_manager.sh --list
-#   bash cli/ssh_key_manager.sh --add user@host[:port] [--name NAME] [--key PATH]
-#   bash cli/ssh_key_manager.sh --generate NAME
-#   bash cli/ssh_key_manager.sh --deploy HOST|all [--key PATH]
-#   bash cli/ssh_key_manager.sh --verify HOST|all
-#   bash cli/ssh_key_manager.sh --help
+#   bash tools/ssh_key_manager.sh                 # interactive menu
+#   bash tools/ssh_key_manager.sh --list
+#   bash tools/ssh_key_manager.sh --add user@host[:port] [--name NAME] [--key PATH]
+#   bash tools/ssh_key_manager.sh --generate NAME
+#   bash tools/ssh_key_manager.sh --deploy HOST|all [--key PATH]
+#   bash tools/ssh_key_manager.sh --verify HOST|all
+#   bash tools/ssh_key_manager.sh --help
 #
 # Notes:
 #   - Only the main ~/.ssh/config file is read; "Include" directives are not

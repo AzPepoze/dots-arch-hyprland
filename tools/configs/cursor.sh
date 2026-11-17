@@ -116,7 +116,7 @@ configure_cursor_theme() {
 
     if [ ! -d "$BUILT_THEMES_DIR" ] || [ -z "$(ls -A "$BUILT_THEMES_DIR")" ]; then
         _log ERROR "Built cursor themes not found in '$BUILT_THEMES_DIR'."
-        echo "Please run the 'cli/utils/build_cursors.sh' script from the project root first." >&2
+        echo "Please run the 'tools/utils/build_cursors.sh' script from the project root first." >&2
         return 1
     fi
 

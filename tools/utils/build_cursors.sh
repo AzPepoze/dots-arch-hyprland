@@ -20,8 +20,8 @@ set -e # Exit immediately if a command exits with a non-zero status.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/init.sh"
 
-CLI_DIR="$(dirname "$SCRIPT_DIR")"
-SRC_DIR="$CLI_DIR/src/cursors"
+TOOLS_DIR="$(dirname "$SCRIPT_DIR")"
+SRC_DIR="$TOOLS_DIR/src/cursors"
 
 
 

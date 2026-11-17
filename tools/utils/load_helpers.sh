@@ -241,7 +241,7 @@ patch_quickshell_gamemode() {
 	# This lives as an explicit deploy patch (not just a local git tweak in
 	# the shell repo) so a shell update / stash-pop conflict can never
 	# silently drop the fix: it is re-applied on every `load_configs.sh` run.
-	local asset="$REPO_DIR/cli/assets/quickshell/GameModeToggle.qml"
+	local asset="$REPO_DIR/patches/quickshell/GameModeToggle.qml"
 	if [ ! -f "$asset" ]; then
 		_log WARN "GameModeToggle asset not found at '$asset'. Skipping patch."
 		return
@@ -272,7 +272,7 @@ patch_quickshell_gamemode() {
 
 patch_quickshell_overview_super_release() {
 	echo "--- Patching QuickShell Overview (keep panels open on Super release) ---"
-	bash "$REPO_DIR/scripts/patches/overview_super_release.sh"
+	bash "$REPO_DIR/patches/overview_super_release.sh"
 	echo "------------------------------------"
 }
 

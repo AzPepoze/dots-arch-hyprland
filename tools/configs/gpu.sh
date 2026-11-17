@@ -15,7 +15,7 @@ source "$SCRIPT_DIR/../../lib/init.sh"
 CONFIGS_DIR_SYSTEM="$HOME"
 
 # Source list_gpu.sh for GPU detection and validation functions
-GPU_SCRIPT="$REPO_DIR/scripts/utils/list_gpu.sh"
+GPU_SCRIPT="$REPO_DIR/tools/utils/list_gpu.sh"
 if [ -f "$GPU_SCRIPT" ]; then
     source "$GPU_SCRIPT"
 else
