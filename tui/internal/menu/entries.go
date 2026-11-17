@@ -37,7 +37,6 @@ type Entry struct {
 	Title   string
 	Summary string
 	Script  string
-	Command string
 	Args    []string
 	Sudo    bool
 	Effect  Effect
@@ -58,9 +57,6 @@ func (e Effect) Text() string {
 
 // BuildCmd builds the command that runs the entry. It is the factory passed to nav.Run.
 func (e Entry) BuildCmd() *exec.Cmd {
-	if e.Command != "" {
-		return exec.Command(e.Command)
-	}
 	if e.Sudo {
 		return exec.Command("sudo", append([]string{"bash", e.Script}, e.Args...)...)
 	}
@@ -92,7 +88,6 @@ func Entries(r repo.Repo) []Entry {
 		{Group: groupHardware, Title: "Boot entry (reboots)", Summary: "Pick the boot entry for the next start.", Script: r.Tool("boot_to.sh"), Effect: EffectReboot, Confirm: true},
 		{Group: groupHardware, Title: "Auto login", Summary: "Turn SDDM auto login on or off.", Script: r.Tool("configs/auto_login.sh"), Sudo: true, Effect: EffectSystem, Confirm: true},
 
-		{Group: groupExtras, Title: "System info", Summary: "Show system details with fastfetch.", Command: "fastfetch", Effect: EffectNone},
 		{Group: groupExtras, Title: "Amogus cowsay", Summary: "Print a message in the amogus cow.", Script: r.Tool("utils/amogus.sh"), Effect: EffectNone},
 	}
 }

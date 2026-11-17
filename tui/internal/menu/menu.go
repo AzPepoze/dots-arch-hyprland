@@ -27,6 +27,7 @@ var groupOrder = []string{groupSetup, groupMaintain, groupHardware, groupExtras}
 type homeScreen struct {
 	r       repo.Repo
 	entries []Entry
+	sysinfo []string
 	group   int
 	cursor  int
 	finding bool
@@ -34,9 +35,9 @@ type homeScreen struct {
 	width   int
 }
 
-// New returns the home screen.
+// New returns the home screen. It runs fastfetch once, here, for the info panel.
 func New(r repo.Repo) nav.Screen {
-	return &homeScreen{r: r, entries: Entries(r)}
+	return &homeScreen{r: r, entries: Entries(r), sysinfo: sysinfoLines(fastfetchRunner)}
 }
 
 func (h *homeScreen) Init() tea.Cmd {
@@ -56,7 +57,8 @@ func (h *homeScreen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (h *homeScreen) View() string {
 	right := lipgloss.NewStyle().Width(h.entryWidth()).Render(h.entryColumn())
-	return lipgloss.JoinHorizontal(lipgloss.Top, h.groupColumn(), strings.Repeat(" ", gutterWidth), right)
+	columns := lipgloss.JoinHorizontal(lipgloss.Top, h.groupColumn(), strings.Repeat(" ", gutterWidth), right)
+	return h.infoPanel() + columns
 }
 
 func (h *homeScreen) Title() string {
@@ -179,6 +181,18 @@ func (h *homeScreen) open() tea.Cmd {
 
 func (h *homeScreen) entryWidth() int {
 	return max(h.width-groupWidth-gutterWidth, 0)
+}
+
+// infoPanel lists the system info rows and a blank line under them. It is empty when there are none.
+func (h *homeScreen) infoPanel() string {
+	if len(h.sysinfo) == 0 {
+		return ""
+	}
+	rows := make([]string, 0, len(h.sysinfo))
+	for _, line := range h.sysinfo {
+		rows = append(rows, ui.Truncate(line, h.width))
+	}
+	return strings.Join(rows, "\n") + "\n\n"
 }
 
 func (h *homeScreen) groupColumn() string {

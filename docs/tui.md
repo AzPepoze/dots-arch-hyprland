@@ -27,7 +27,7 @@ Any argument you pass to `main.sh` goes to the app.
 
 | Screen | What it does |
 |--------|--------------|
-| Home | Lists the menu items in four tabs: Setup, Maintain, Hardware and Extras. Shows what the selected item does. |
+| Home | Shows a short system summary at the top (from fastfetch, when it is installed). Lists the menu items in four tabs: Setup, Maintain, Hardware and Extras. Shows what the selected item does. |
 | Setup wizard | Asks three questions: hardware, GPU and use case. The last step opens the package list. |
 | Choose packages | Lists every package by category. You tick the ones to install. |
 | Review | Lists the packages you picked. `enter` runs the install. |

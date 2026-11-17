@@ -15,7 +15,6 @@ Each entry is one `Entry` value. See [TUI](tui.md) for the screens.
 | `Title` | text | The name in the list. Find matches on it. |
 | `Summary` | text | One line under the list. Also shown in the Confirm dialog. |
 | `Script` | text | Script to run with `bash`. Use `r.Tool("...")`. |
-| `Command` | text | Program to run instead of a script, such as `fastfetch`. |
 | `Args` | list | Extra arguments for `Script`. |
 | `Sudo` | yes or no | Runs the script with `sudo bash`. |
 | `Effect` | `EffectNone`, `EffectSystem` or `EffectReboot` | Says what the entry changes. Shown in the list and the Confirm dialog. |

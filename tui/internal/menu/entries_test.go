@@ -8,7 +8,7 @@ import (
 	"tui/internal/repo"
 )
 
-const wantEntries = 21
+const wantEntries = 20
 
 // repoRoot walks up from the test directory to the checkout that holds config.example.json.
 func repoRoot(t *testing.T) string {
