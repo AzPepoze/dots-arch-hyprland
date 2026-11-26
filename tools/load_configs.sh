@@ -99,8 +99,6 @@ main() {
 		esac
 	done
 
-	disable_shell_overrides
-
 	if [ "$skip_gpu" = false ]; then
 		local gpu_lua_file="$HOME/.config/hypr/gpu.lua"
 		if [ ! -f "$gpu_lua_file" ]; then
@@ -168,6 +166,9 @@ main() {
 	else
 		_log INFO "Skipping QuickShell color merge based on config.json setting."
 	fi
+
+	# Runs after the dots are copied, because the copy brings back the require line.
+	disable_shell_overrides
 
 	_log INFO "Reloading Hyprland configuration..."
 	hyprctl reload 2>/dev/null || _log WARN "Hyprland is not running. Skipping reload."
