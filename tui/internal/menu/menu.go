@@ -2,7 +2,9 @@
 package menu
 
 import (
+	"context"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -13,12 +15,19 @@ import (
 	"tui/internal/repo"
 	"tui/internal/theme"
 	"tui/internal/ui"
+	"tui/internal/upstream"
 )
 
 const (
-	groupWidth  = 16
-	gutterWidth = 3
+	groupWidth     = 16
+	gutterWidth    = 3
+	updatesTimeout = 15 * time.Second
 )
+
+// updatesMsg carries the names of the upstream sources that are behind.
+type updatesMsg struct {
+	names []string
+}
 
 // groupOrder is the order of the group tabs.
 var groupOrder = []string{groupSetup, groupMaintain, groupHardware, groupExtras}
@@ -30,6 +39,7 @@ type homeScreen struct {
 	r         repo.Repo
 	entries   []Entry
 	sysinfo   []string
+	updates   []string
 	group     int
 	cursor    int
 	inEntries bool
@@ -44,10 +54,27 @@ func New(r repo.Repo) nav.Screen {
 }
 
 func (h *homeScreen) Init() tea.Cmd {
-	return nil
+	return checkUpdates(h.r.Root())
+}
+
+// checkUpdates finds the upstream sources that are behind. It is silent when the sources do not load.
+func checkUpdates(root string) tea.Cmd {
+	return func() tea.Msg {
+		sources, err := upstream.Load(root)
+		if err != nil {
+			return updatesMsg{}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), updatesTimeout)
+		defer cancel()
+		return updatesMsg{names: upstream.Behind(ctx, sources, upstream.DefaultRunner, time.Now, upstream.CacheFile())}
+	}
 }
 
 func (h *homeScreen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if update, ok := msg.(updatesMsg); ok {
+		h.updates = update.names
+		return h, nil
+	}
 	key, ok := msg.(tea.KeyMsg)
 	if !ok {
 		return h, nil
@@ -214,16 +241,26 @@ func (h *homeScreen) entryWidth() int {
 	return max(h.width-groupWidth-gutterWidth, 0)
 }
 
-// infoPanel lists the system info rows and a blank line under them. It is empty when there are none.
+// infoPanel lists the update notice, then the system info rows, and a blank line under them. It is empty when there are none.
 func (h *homeScreen) infoPanel() string {
-	if len(h.sysinfo) == 0 {
+	lines := h.infoLines()
+	if len(lines) == 0 {
 		return ""
 	}
-	rows := make([]string, 0, len(h.sysinfo))
-	for _, line := range h.sysinfo {
+	rows := make([]string, 0, len(lines))
+	for _, line := range lines {
 		rows = append(rows, ui.Truncate(line, h.width))
 	}
 	return strings.Join(rows, "\n") + "\n\n"
+}
+
+// infoLines returns the update notice, when a source is behind, followed by the system info rows.
+func (h *homeScreen) infoLines() []string {
+	var lines []string
+	if len(h.updates) > 0 {
+		lines = append(lines, ui.Muted("Updates: "+strings.Join(h.updates, ", ")))
+	}
+	return append(lines, h.sysinfo...)
 }
 
 func (h *homeScreen) groupColumn() string {

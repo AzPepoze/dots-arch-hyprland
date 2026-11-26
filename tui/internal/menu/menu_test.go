@@ -3,6 +3,7 @@ package menu
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -165,4 +166,37 @@ func TestInstallPackagesPushesWizard(t *testing.T) {
 	if _, ok := emitted(t, send(s, key(tea.KeyEnter))).(nav.Push); !ok {
 		t.Error("Install packages did not push a screen")
 	}
+}
+
+func TestUpdatesMsgShowsNotice(t *testing.T) {
+	s, h := newTestHome(t)
+	h.SetSize(120, 40)
+	s.Update(updatesMsg{names: []string{"end4-pC"}})
+	if !slices.Equal(h.updates, []string{"end4-pC"}) {
+		t.Fatalf("updates = %v, want [end4-pC]", h.updates)
+	}
+	if view := s.View(); !strings.Contains(view, "Updates: end4-pC") {
+		t.Errorf("view does not show the update notice:\n%s", view)
+	}
+}
+
+func TestEmptyUpdatesMsgShowsNoNotice(t *testing.T) {
+	s, h := newTestHome(t)
+	h.SetSize(120, 40)
+	s.Update(updatesMsg{})
+	if view := s.View(); strings.Contains(view, "Updates:") {
+		t.Errorf("view shows an update notice with no names:\n%s", view)
+	}
+}
+
+func TestListEnd4UpdatesDoesNotConfirm(t *testing.T) {
+	for _, e := range Entries(repo.New(testRoot)) {
+		if e.Title == "List end4 updates" {
+			if e.Confirm {
+				t.Error("List end4 updates should not ask for confirmation")
+			}
+			return
+		}
+	}
+	t.Error("no List end4 updates entry")
 }

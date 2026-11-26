@@ -80,6 +80,7 @@ func Entries(r repo.Repo) []Entry {
 		{Group: groupMaintain, Title: "Set Kitty as default terminal", Summary: "Make Kitty the default terminal.", Script: r.Tool("utils/set_kitty_main_terminal.sh"), Effect: EffectSystem},
 		{Group: groupMaintain, Title: "Compile cursor themes", Summary: "Build cursor themes from Windows cursor files.", Script: r.Tool("utils/build_cursors.sh"), Effect: EffectNone},
 		{Group: groupMaintain, Title: "SSH key manager", Summary: "Create and manage SSH keys.", Script: r.Tool("ssh_key_manager.sh"), Effect: EffectNone},
+		{Group: groupMaintain, Title: "List end4 updates", Summary: "List new upstream commits for the end4 shell and dots. Changes nothing.", Script: r.Tool("update_end4.sh"), Effect: EffectNone},
 
 		{Group: groupHardware, Title: "Cursor theme", Summary: "Pick the cursor theme.", Script: r.Tool("configs/cursor.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "GPU devices", Summary: "Configure the GPU devices.", Script: r.Tool("configs/gpu.sh"), Effect: EffectSystem},
