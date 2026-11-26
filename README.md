@@ -1,8 +1,8 @@
 # Az Arch Hyprland Dotfiles
 
-Personal dotfiles for Arch Linux with the Hyprland window manager. The setup
-starts from [end-4's dotfiles](https://github.com/end-4/dots-hyprland) and adds
-packages, system tweaks and a terminal menu (TUI) that runs everything.
+Personal dotfiles for Arch Linux with the Hyprland window manager. The configs
+start from [end-4's dotfiles](https://github.com/end-4/dots-hyprland) and add
+packages, system tweaks, a QuickShell UI and a terminal menu (TUI) that runs everything.
 
 > [!NOTE]
 > Terms used here:
@@ -16,7 +16,7 @@ packages, system tweaks and a terminal menu (TUI) that runs everything.
 
 ## Features
 
--   Automated setup of [end-4's dotfiles](https://github.com/end-4/dots-hyprland), apps, command-line tools and system services.
+-   Automated setup of the dotfiles, apps, command-line tools, the QuickShell UI and system services.
 -   Helper scripts for managing the system, keybinds and file syncing.
 -   Custom cursor.
 
@@ -56,29 +56,28 @@ packages, system tweaks and a terminal menu (TUI) that runs everything.
 | [Options](docs/options.md) | `config.json` keys and script flags |
 | [Layout](docs/layout.md) | What each folder holds |
 | [Development](docs/development.md) | How to add a menu entry, helper or install module |
-| [Quickshell](docs/quickshell.md) | The default shell, its settings and patches |
+| [Quickshell](docs/quickshell.md) | The default shell, its settings and patch toggle |
+| [end4 sources](docs/end4.md) | The pinned upstreams and how to update them |
 | [Customization](docs/customization.md) | Override any dotfile with `dots-custom` |
 | [Laptop](docs/laptop.md) | Suspend, lid handling, power profiles and Wi-Fi fix |
 | [Package profiles](data/packages/README.md) | Package lists for each machine type |
 
 ## Upstream sources
 
-The `end4/` folder holds two upstream projects, combined with their full history:
+The repo pins two upstream projects, one commit each, in `upstream/UPSTREAM.json`.
 
-| Folder | Upstream | What this repo uses it for |
-|--------|----------|----------------------------|
-| `end4/dots-hyprland/` | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | The installer and the `ii` shell |
-| `end4/end4-pC/` | [pctrade/end4-pC](https://github.com/pctrade/end4-pC) | The `end4-pC` QuickShell shell, with three local fixes |
+| Name | Upstream | Where it lands here |
+|------|----------|---------------------|
+| `end4-pC` | [pctrade/end4-pC](https://github.com/pctrade/end4-pC) | `shell/` (the QuickShell UI) |
+| `dots-hyprland` | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | `dots/base/home/` (non-shell configs) |
 
-The local fixes in `end4/end4-pC/` are separate commits:
+The pinned commits are in `upstream/UPSTREAM.json`. The TUI shows
+`Updates: <names>` on the home screen when a pinned upstream has moved. Pick
+**Maintain**, then **List end4 updates** to see the new commits. Nothing is
+changed. See
+[end4 sources](docs/end4.md).
 
-- keep kded6 running so the BlueZ agent stays up
-- keep the Super+V panels open when Super is released
-- route the game mode toggle through the Hyprland script
-
-A scheduled workflow (`.github/workflows/sync-upstream.yml`) checks both upstreams every day. When one has new commits, it opens a pull request for you to review and merge.
-
-`~/.config/quickshell/end4-pC` is a symlink to `end4/end4-pC/`.
+`~/.config/quickshell/shell` is a symlink to `shell/`, made by `ensure_shell_link`.
 
 ## Acknowledgements
 

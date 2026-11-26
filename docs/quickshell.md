@@ -2,7 +2,7 @@
 
 # Quickshell
 
-Quickshell is a toolkit for building desktop shells, such as bars, panels and menus, on Wayland. This repo uses a fork of the [end-4 shell](https://github.com/end-4/dots-hyprland) called **end4-pC**.
+Quickshell is a toolkit for building desktop shells, such as bars, panels and menus, on Wayland. This repo ships its own QuickShell UI in `shell/`, based on the [end4-pC](https://github.com/pctrade/end4-pC) project. The shell name is `shell`, so it runs with `quickshell -c shell`.
 
 > [!NOTE]
 > Terms used here:
@@ -10,41 +10,41 @@ Quickshell is a toolkit for building desktop shells, such as bars, panels and me
 > | Term | Meaning |
 > |------|---------|
 > | Shell | The bar, panels and menus drawn on top of the desktop |
-> | `ii` | The upstream end-4 shell config folder |
+> | `ii` | The upstream end-4 shell. It is not in this repo |
 > | Patch | A script that edits upstream files after an update |
 
 ## Default shell
 
-The default shell is [end4-pC](https://github.com/pctrade/end4-pC). Set it in `dots/base/home/config/hypr/custom/variables.lua`:
+The default shell is `shell/`. Set it in `dots/base/home/config/hypr/custom/variables.lua`:
 
 ```lua
-qsConfig=end4-pC
+hl.env("qsConfig", "shell")
 ```
 
 Toggle shell settings with `SUPER + escape`.
 
-Both install and update find the shell with `ensure_end4_shell` in `tools/utils/load_helpers.sh`:
+`~/.config/quickshell/shell` is a symlink to `shell/`. `ensure_shell_link` creates it if it is missing:
 
 | State | Action |
 |-------|--------|
-| Folder missing | Clone it |
-| Folder present | Run `git pull --ff-only` |
+| Link missing | Create it, pointing at `shell/` |
+| Link present | Leave it as it is |
 
 To turn this off, set this in `config.json`:
 
 ```json
-"ensure_end4_shell": false
+"ensure_shell_link": false
 ```
 
 > [!WARNING]
-> Upstream `exp-update` replaces all of `~/.config/quickshell/`. `update_dots_hyprland` backs up and restores `end4-pC` around that step, so it does not re-clone the shell on every update.
+> Upstream `exp-update` replaces all of `~/.config/quickshell/`, which removes the link. The next load runs `ensure_shell_link` again.
 
 ## Settings
 
-The end4-pC shell lives in `end4/end4-pC/`, with its upstream history. Its changes (game mode toggle, Super+V panels, kded6 handling) are separate commits. `~/.config/quickshell/end4-pC` is a symlink to that folder.
+The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 handling) are plain commits in this repo, not patches. The Hyprland shadow setting is the only patch toggle.
 
 -    **Widget config:** the live `~/.config/illogical-impulse/config.json` (bar/topbar, widgets, theme) is saved at `dots/base/home/config/illogical-impulse/` and deployed like any other dotfile. After tweaking widgets, copy it back and commit.
--    **Hyprland shadow:** `patch_hypr_shadow_render_power` sets `render_power` to `4` in the upstream `~/.config/hypr/hyprland/general.lua`. Upstream ships `10`, which Hyprland rejects (the maximum is 4). Disable it with `patch_hypr_shadow_render_power` in `config.json`.
+-    **Hyprland shadow:** `patch_hypr_shadow_render_power` sets `render_power` to `4` in the upstream `~/.config/hypr/hyprland/general.lua`. Upstream ships `10`, which Hyprland rejects (the maximum is 4). Set `patch_hypr_shadow_render_power` to `false` in `config.json` to turn it off.
 -    **Thai layout:** `us,th` plus Shift+Alt switching lives in `custom/general.lua` and `custom/keybinds.lua`.
 
 > [!WARNING]
@@ -52,5 +52,5 @@ The end4-pC shell lives in `end4/end4-pC/`, with its upstream history. Its chang
 
 | Config key | Default | What it controls |
 |------------|---------|------------------|
-| `ensure_end4_shell` | on | Clone or pull the end4-pC shell |
+| `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |

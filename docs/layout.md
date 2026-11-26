@@ -8,16 +8,20 @@
 | `update.sh` | Updates packages, then loads dotfiles. See [options](options.md). |
 | `config.example.json` | Template for `config.json`. |
 | `lib/` | Shared bash helpers. `lib/init.sh` loads them all. |
-| `install/` | Numbered install modules, `01` to `07`. |
+| `install/` | Numbered install modules, `01` to `08`. `08-shell-env.sh` sets up the shell's Python venv, MicroTeX, groups and fonts. |
 | `tools/` | Menu scripts and helpers. |
 | `tools/configs/` | Interactive setup: cursor, GPU, auto login, Wi-Fi. |
 | `tools/utils/` | Maintenance helpers: cleanup, mirrors, QuickShell reset. |
 | `tools/load_configs.sh` | Copies dotfiles into place. |
+| `tools/update_end4.sh` | Shows (`--check`) or applies upstream changes. See [end4 sources](end4.md). |
 | `hypr/` | Hyprland startup script and keybind files. |
-| `end4/` | The end-4 dots (`dots-hyprland/`) and the end4-pC shell (`end4-pC/`), with their upstream history. |
+| `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. |
+| `upstream/` | `UPSTREAM.json`: the pinned end-4 and end4-pC commits and the path map. See [end4 sources](end4.md). |
 | `data/` | Assets: cowsay, cursors, images and package lists. |
 | `data/packages/` | Package lists per machine type. See [packages](../data/packages/README.md). |
-| `dots/base/` | Dotfiles that every machine gets. |
+| `data/packages/end4/` | Package lists for the shell. |
+| `data/pkgbuilds/` | Package build files, such as `microtex`. |
+| `dots/base/` | Dotfiles that every machine gets. `dots/base/home/` holds all dotfiles, including end-4's non-shell configs. |
 | `dots/<model>/` | Dotfiles for one machine type, such as `pc`. |
 | `tui/` | Go source for the menu app. `tui/cmd/dots` is the entry point. |
 | `docs/` | These pages. |

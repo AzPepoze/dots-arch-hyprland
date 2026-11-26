@@ -27,7 +27,7 @@ A missing key uses the default set in the script.
 |-----|---------------|--------------|
 | `model` | `"pc"` | Loads `dots/<model>` after `dots/base`. Options: `laptop`, `pc`, `desktop`, or any folder in `dots/` except `base` and `post-install`. |
 | `replace_end4_color_to_catpuccin` | `true` | Switches the QuickShell colors to Catppuccin. |
-| `ensure_end4_shell` | `true` | Links `~/.config/quickshell/end4-pC` to `end4/end4-pC/` if missing. |
+| `ensure_shell_link` | `true` | Links `~/.config/quickshell/shell` to `shell/` if missing. |
 | `patch_hypr_shadow_render_power` | `true` | Sets Hyprland `render_power` to `4`, the largest value Hyprland accepts. |
 
 Set `true` or `false` for the boolean keys. The only patch toggle is `patch_hypr_shadow_render_power`, which sets Hyprland `render_power` to `4`.

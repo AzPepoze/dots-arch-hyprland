@@ -28,6 +28,8 @@ Any argument you pass to `main.sh` goes to the app.
 | Screen | What it does |
 |--------|--------------|
 | Home | Shows a short system summary at the top (from fastfetch, when it is installed). Lists four groups: Setup, Maintain, Hardware and Extras. Select a group to show its items on the right, with what the selected item does. |
+
+When an upstream has new commits, the home screen shows `Updates: <names>`. Pick the Maintain entry "List end4 updates" to see the new commits. It changes nothing.
 | Setup wizard | Asks three questions: hardware, GPU and use case. The last step opens the package list. |
 | Choose packages | Lists every package by category. You tick the ones to install. |
 | Review | Lists the packages you picked. `enter` runs the install. |
