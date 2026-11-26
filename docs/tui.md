@@ -4,7 +4,7 @@
 
 The TUI is a menu you use in the terminal. It runs the setup scripts, the
 package installer and the settings screen, so you do not need to type script
-paths. Move with the arrow keys and press `enter` to open an item.
+paths. Move with the up and down arrow keys, press `enter` to pick a group, then `enter` again to open an item. Press `esc` to go back.
 
 ## Start it
 
@@ -27,12 +27,12 @@ Any argument you pass to `main.sh` goes to the app.
 
 | Screen | What it does |
 |--------|--------------|
-| Home | Shows a short system summary at the top (from fastfetch, when it is installed). Lists the menu items in four tabs: Setup, Maintain, Hardware and Extras. Shows what the selected item does. |
+| Home | Shows a short system summary at the top (from fastfetch, when it is installed). Lists four groups: Setup, Maintain, Hardware and Extras. Select a group to show its items on the right, with what the selected item does. |
 | Setup wizard | Asks three questions: hardware, GPU and use case. The last step opens the package list. |
 | Choose packages | Lists every package by category. You tick the ones to install. |
 | Review | Lists the packages you picked. `enter` runs the install. |
 | Result | Shows whether a command finished or failed, and how long it took. |
-| Settings | Changes the theme color, the hardware model and the background removal. Can save and reload the dotfiles. |
+| Settings | Changes the theme color and the hardware model. Can save and reload the dotfiles. |
 | Confirm dialog | Asks `Run "..."?` before a risky item runs. |
 | Help overlay | Lists the keys of the current screen. |
 
@@ -40,18 +40,18 @@ Any argument you pass to `main.sh` goes to the app.
 
 ### Home
 
+The home screen has two steps. First pick a group, then pick an item in it.
+
 | Key | Action |
 |-----|--------|
-| `up/down` or `k/j` | Move in the list |
-| `left/right` or `h/l` or `tab` | Change tab |
-| `shift+tab` | Previous tab |
-| `enter` | Open the item |
-| `/` | Find an item by its title, across all tabs |
-| `esc` | Clear the find |
+| `up/down` or `k/j` | Move between groups, or between items once a group is open |
+| `enter` | Select the group (opens its items), or open the item |
+| `esc` | Go back from the items to the groups |
+| `/` | Find an item by its title, across all groups |
 | `q` | Quit |
 
 While you find, type to filter, `backspace` deletes, `up/down` moves,
-`enter` keeps the filter, and `esc` clears it.
+`enter` keeps the filter, and `esc` clears it and goes back to the groups.
 
 These items show a Confirm dialog before they run:
 
@@ -118,7 +118,6 @@ On the last step, `enter` opens the package list and `b` goes back.
 |-----|--------------|
 | Replace QuickShell color with Catppuccin | Turns the color replacement on or off |
 | Hardware model | Picks the folder under `dots/` for this machine |
-| Remove QuickShell background image | Turns the background removal on or off |
 | Save and reload dotfiles | Saves `config.json` and runs the dotfile load |
 | Back | Goes back |
 

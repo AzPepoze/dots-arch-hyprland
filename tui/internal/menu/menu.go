@@ -23,16 +23,19 @@ const (
 // groupOrder is the order of the group tabs.
 var groupOrder = []string{groupSetup, groupMaintain, groupHardware, groupExtras}
 
-// homeScreen is the start screen: group tabs on the left, entries on the right.
+// homeScreen is the start screen: the groups on the left, and the side menu of entries
+// on the right once a group is selected. Up/down moves through groups until enter
+// opens the side menu; esc goes back to the groups.
 type homeScreen struct {
-	r       repo.Repo
-	entries []Entry
-	sysinfo []string
-	group   int
-	cursor  int
-	finding bool
-	query   string
-	width   int
+	r         repo.Repo
+	entries   []Entry
+	sysinfo   []string
+	group     int
+	cursor    int
+	inEntries bool
+	finding   bool
+	query     string
+	width     int
 }
 
 // New returns the home screen. It runs fastfetch once, here, for the info panel.
@@ -56,9 +59,17 @@ func (h *homeScreen) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (h *homeScreen) View() string {
+	if !h.showEntries() {
+		return h.infoPanel() + h.groupColumn()
+	}
 	right := lipgloss.NewStyle().Width(h.entryWidth()).Render(h.entryColumn())
 	columns := lipgloss.JoinHorizontal(lipgloss.Top, h.groupColumn(), strings.Repeat(" ", gutterWidth), right)
 	return h.infoPanel() + columns
+}
+
+// showEntries reports whether the side menu is open: a group is selected or a find is running.
+func (h *homeScreen) showEntries() bool {
+	return h.inEntries || h.finding
 }
 
 func (h *homeScreen) Title() string {
@@ -69,10 +80,18 @@ func (h *homeScreen) Keys() []ui.KeyHint {
 	if h.finding {
 		return []ui.KeyHint{{Key: "find", Label: h.query + "_"}, {Key: "enter", Label: "keep"}, {Key: "esc", Label: "clear"}}
 	}
+	if h.inEntries {
+		return []ui.KeyHint{
+			{Key: "up/down", Label: "move"},
+			{Key: "enter", Label: "open"},
+			{Key: "esc", Label: "back"},
+			{Key: "/", Label: "find"},
+			{Key: "q", Label: "quit"},
+		}
+	}
 	return []ui.KeyHint{
 		{Key: "up/down", Label: "move"},
-		{Key: "left/right", Label: "group"},
-		{Key: "enter", Label: "open"},
+		{Key: "enter", Label: "select"},
 		{Key: "/", Label: "find"},
 		{Key: "q", Label: "quit"},
 	}
@@ -87,19 +106,21 @@ func (h *homeScreen) updateBrowse(key tea.KeyMsg) tea.Cmd {
 	case "q":
 		return tea.Quit
 	case "up", "k":
-		h.move(-1)
+		h.step(-1)
 	case "down", "j":
-		h.move(1)
-	case "left", "h", "shift+tab":
-		h.changeGroup(-1)
-	case "right", "l", "tab":
-		h.changeGroup(1)
+		h.step(1)
 	case "enter":
+		if !h.inEntries {
+			h.selectGroup()
+			return nil
+		}
 		return h.open()
 	case "/":
 		h.finding = true
+		h.inEntries = true
 	case "esc":
 		h.clearFind()
+		h.inEntries = false
 	}
 	return nil
 }
@@ -108,6 +129,7 @@ func (h *homeScreen) updateFind(key tea.KeyMsg) tea.Cmd {
 	switch key.String() {
 	case "esc":
 		h.clearFind()
+		h.inEntries = false
 	case "enter":
 		h.finding = false
 	case "backspace":
@@ -130,10 +152,19 @@ func (h *homeScreen) move(delta int) {
 	h.cursor = min(max(h.cursor+delta, 0), max(last, 0))
 }
 
-// changeGroup switches tabs and drops any find, since a find spans all groups.
-func (h *homeScreen) changeGroup(delta int) {
-	h.group = (h.group + delta + len(groupOrder)) % len(groupOrder)
-	h.clearFind()
+// step moves the entry cursor when the side menu is open, and the group cursor otherwise.
+func (h *homeScreen) step(delta int) {
+	if h.inEntries {
+		h.move(delta)
+		return
+	}
+	h.group = min(max(h.group+delta, 0), len(groupOrder)-1)
+}
+
+// selectGroup opens the side menu for the current group.
+func (h *homeScreen) selectGroup() {
+	h.inEntries = true
+	h.cursor = 0
 }
 
 func (h *homeScreen) clearFind() {

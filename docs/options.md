@@ -27,14 +27,10 @@ A missing key uses the default set in the script.
 |-----|---------------|--------------|
 | `model` | `"pc"` | Loads `dots/<model>` after `dots/base`. Options: `laptop`, `pc`, `desktop`, or any folder in `dots/` except `base` and `post-install`. |
 | `replace_end4_color_to_catpuccin` | `true` | Switches the QuickShell colors to Catppuccin. |
-| `remove_end4_background` | `true` | Removes the QuickShell background image so a wallpaper shows through. |
-| `ensure_end4_shell` | `true` | Clones the end4-pC QuickShell fork if missing, or pulls it if present. |
-| `keep_quickshell_kded6` | `true` | Patches the QuickShell ConflictKiller so kded6 stays running. |
-| `patch_quickshell_gamemode` | `true` | Adds the game mode toggle to QuickShell. |
-| `patch_quickshell_overview_super_release` | `true` | Keeps the clipboard, emoji and overview panels open when Super is released. |
+| `ensure_end4_shell` | `true` | Links `~/.config/quickshell/end4-pC` to `end4/end4-pC/` if missing. |
 | `patch_hypr_shadow_render_power` | `true` | Sets Hyprland `render_power` to `4`, the largest value Hyprland accepts. |
 
-Set `true` or `false` for the boolean keys. Turn a patch off with `false`.
+Set `true` or `false` for the boolean keys. The only patch toggle is `patch_hypr_shadow_render_power`, which sets Hyprland `render_power` to `4`.
 
 ## update.sh
 

@@ -43,7 +43,7 @@ func emitted(t *testing.T, cmd tea.Cmd) tea.Msg {
 
 func TestDownMovesOneEntryAtATime(t *testing.T) {
 	s, h := newTestHome(t)
-	send(s, key(tea.KeyRight))
+	send(s, key(tea.KeyEnter))
 	for i := 0; i < 2; i++ {
 		send(s, key(tea.KeyDown))
 		if h.cursor != i+1 {
@@ -58,11 +58,35 @@ func TestDownMovesOneEntryAtATime(t *testing.T) {
 	}
 }
 
-func TestRightChangesGroup(t *testing.T) {
+func TestDownChangesGroupBeforeSelect(t *testing.T) {
 	s, h := newTestHome(t)
-	send(s, key(tea.KeyRight))
+	send(s, key(tea.KeyDown))
 	if got := groupOrder[h.group]; got != groupMaintain {
 		t.Errorf("group = %q, want %q", got, groupMaintain)
+	}
+	if h.showEntries() {
+		t.Error("side menu open before enter")
+	}
+}
+
+func TestEnterSelectsGroupAndEscReturns(t *testing.T) {
+	s, h := newTestHome(t)
+	send(s, key(tea.KeyEnter))
+	if !h.showEntries() {
+		t.Fatal("side menu not open after enter")
+	}
+	send(s, key(tea.KeyEsc))
+	if h.showEntries() {
+		t.Error("side menu still open after esc")
+	}
+}
+
+func TestLeftRightDoNothing(t *testing.T) {
+	s, h := newTestHome(t)
+	send(s, key(tea.KeyRight))
+	send(s, key(tea.KeyLeft))
+	if h.group != 0 || h.showEntries() {
+		t.Errorf("group = %d, entries open = %v; want 0 and closed", h.group, h.showEntries())
 	}
 }
 
@@ -88,6 +112,7 @@ func TestEscClearsFind(t *testing.T) {
 
 func TestEnterOnConfirmEntryPushesConfirm(t *testing.T) {
 	s, _ := newTestHome(t)
+	send(s, key(tea.KeyEnter))
 	send(s, key(tea.KeyDown))
 	msg := emitted(t, send(s, key(tea.KeyEnter)))
 	push, ok := msg.(nav.Push)
@@ -101,6 +126,7 @@ func TestEnterOnConfirmEntryPushesConfirm(t *testing.T) {
 
 func TestConfirmYesRunsAndNoPops(t *testing.T) {
 	s, _ := newTestHome(t)
+	send(s, key(tea.KeyEnter))
 	send(s, key(tea.KeyDown))
 	push := emitted(t, send(s, key(tea.KeyEnter))).(nav.Push)
 	confirm := push.Screen
@@ -115,8 +141,9 @@ func TestConfirmYesRunsAndNoPops(t *testing.T) {
 
 func TestEnterOnScriptEntryRunsBash(t *testing.T) {
 	s, _ := newTestHome(t)
-	send(s, key(tea.KeyRight))
-	send(s, key(tea.KeyRight))
+	send(s, key(tea.KeyDown))
+	send(s, key(tea.KeyDown))
+	send(s, key(tea.KeyEnter))
 	msg := emitted(t, send(s, key(tea.KeyEnter)))
 	run, ok := msg.(nav.Run)
 	if !ok {
@@ -134,6 +161,7 @@ func TestEnterOnScriptEntryRunsBash(t *testing.T) {
 
 func TestInstallPackagesPushesWizard(t *testing.T) {
 	s, _ := newTestHome(t)
+	send(s, key(tea.KeyEnter))
 	if _, ok := emitted(t, send(s, key(tea.KeyEnter))).(nav.Push); !ok {
 		t.Error("Install packages did not push a screen")
 	}

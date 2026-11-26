@@ -39,13 +39,12 @@ To turn this off, set this in `config.json`:
 > [!WARNING]
 > Upstream `exp-update` replaces all of `~/.config/quickshell/`. `update_dots_hyprland` backs up and restores `end4-pC` around that step, so it does not re-clone the shell on every update.
 
-## Settings and patches
+## Settings
+
+The end4-pC shell lives in `end4/end4-pC/`, with its upstream history. Its changes (game mode toggle, Super+V panels, kded6 handling) are separate commits. `~/.config/quickshell/end4-pC` is a symlink to that folder.
 
 -    **Widget config:** the live `~/.config/illogical-impulse/config.json` (bar/topbar, widgets, theme) is saved at `dots/base/home/config/illogical-impulse/` and deployed like any other dotfile. After tweaking widgets, copy it back and commit.
--    **Wallpaper:** `remove_end4_background` strips the shell-painted wallpaper on both `ii` and `end4-pC`, so a video wallpaper behind shows through. Tracked wallpaper paths are pinned by `dots/base/home/config/hypr/custom/scripts/pin-ii-config.py` (`save` / `restore` / `diff`).
--    **Game mode:** the quick-menu toggle is wired to `~/.config/hypr/custom/scripts/game-mode.sh`. It is not set through `HyprlandConfig`, which only writes the unsourced `shellOverrides/main.lua`. Because that wiring lives in the upstream-owned shell, `patch_quickshell_gamemode` re-applies it from `patches/quickshell/GameModeToggle.qml` on every config load (both `ii` and `end4-pC`). Disable it with `"patch_quickshell_gamemode": false` in `config.json`.
--    **Super+V panels:** `patch_quickshell_overview_super_release` runs `patches/overview_super_release.sh` on every config load. It keeps the clipboard, emoji and overview panels open when Super is released. Disable it with `"patch_quickshell_overview_super_release": false` in `config.json`.
--    **Hyprland shadow:** `patch_hypr_shadow_render_power` sets `render_power` to `4` in the upstream `~/.config/hypr/hyprland/general.lua`. Upstream ships `10`, which Hyprland rejects (the maximum is 4). Disable it with `"patch_hypr_shadow_render_power": false` in `config.json`.
+-    **Hyprland shadow:** `patch_hypr_shadow_render_power` sets `render_power` to `4` in the upstream `~/.config/hypr/hyprland/general.lua`. Upstream ships `10`, which Hyprland rejects (the maximum is 4). Disable it with `patch_hypr_shadow_render_power` in `config.json`.
 -    **Thai layout:** `us,th` plus Shift+Alt switching lives in `custom/general.lua` and `custom/keybinds.lua`.
 
 > [!WARNING]
@@ -54,6 +53,4 @@ To turn this off, set this in `config.json`:
 | Config key | Default | What it controls |
 |------------|---------|------------------|
 | `ensure_end4_shell` | on | Clone or pull the end4-pC shell |
-| `patch_quickshell_gamemode` | on | Game mode toggle wiring |
-| `patch_quickshell_overview_super_release` | on | Keep Super+V panels open |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |

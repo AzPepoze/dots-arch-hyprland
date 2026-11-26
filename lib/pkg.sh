@@ -76,3 +76,15 @@ install_jq() {
         install_pacman_package "jq" "jq"
     fi
 }
+
+# Deletes the makepkg build trees inside the end-4 dots folder (about 2.5 GB).
+# The packages are already installed, so the trees are only build leftovers.
+clean_end4_build() {
+    local src_dir="$END4_DIR/sdata/dist-arch"
+    if [ ! -d "$src_dir" ]; then
+        _log WARN "end-4 dots not found at '$END4_DIR'. Skipping build cleanup."
+        return 0
+    fi
+    find "$src_dir" -mindepth 2 -maxdepth 2 -type d -name src -exec rm -rf {} +
+    _log SUCCESS "Removed end-4 build trees."
+}

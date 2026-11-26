@@ -14,7 +14,7 @@
 | `tools/utils/` | Maintenance helpers: cleanup, mirrors, QuickShell reset. |
 | `tools/load_configs.sh` | Copies dotfiles into place. |
 | `hypr/` | Hyprland startup script and keybind files. |
-| `patches/` | Patches for the QuickShell shell. |
+| `end4/` | The end-4 dots (`dots-hyprland/`) and the end4-pC shell (`end4-pC/`), with their upstream history. |
 | `data/` | Assets: cowsay, cursors, images and package lists. |
 | `data/packages/` | Package lists per machine type. See [packages](../data/packages/README.md). |
 | `dots/base/` | Dotfiles that every machine gets. |

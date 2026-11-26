@@ -160,122 +160,6 @@ merge_quickshell_colors() {
 	echo "------------------------------------"
 }
 
-patch_quickshell_background() {
-	echo "--- Patching QuickShell Background ---"
-	local shell_name qml_file patched=false
-	for shell_name in ii end4-pC; do
-		qml_file="$HOME/.config/quickshell/$shell_name/modules/ii/background/Background.qml"
-		if [ ! -f "$qml_file" ]; then
-			continue
-		fi
-		_log INFO "Found QuickShell Background.qml at '$qml_file'. Patching..."
-		# ii pattern
-		sed -i 's#visible: opacity > 0 && !blurLoader.active#visible: false // opacity > 0 \&\& !blurLoader.active#g' "$qml_file"
-		# end4-pC patterns (prepend false && to keep multi-line bindings valid)
-		sed -i 's#visible: !blurLoader.active#visible: false \&\& !blurLoader.active#g' "$qml_file"
-		sed -i 's#visible: !bgRoot.videoRevealed#visible: false \&\& !bgRoot.videoRevealed#g' "$qml_file"
-		sed -i 's#return CF.ColorUtils.mix(Appearance.colors.colLayer0, Appearance.colors.colPrimary, 0.75);#return "transparent"; // Original mix code removed#g' "$qml_file"
-		patched=true
-	done
-	if [ "$patched" = true ]; then
-		_log SUCCESS "Successfully patched QuickShell Background.qml."
-	else
-		_log WARN "QuickShell Background.qml not found (checked ii, end4-pC). Skipping patch."
-	fi
-	echo "------------------------------------"
-}
-
-patch_quickshell_conflict_killer() {
-	echo "--- Patching QuickShell ConflictKiller (keep kded6 alive) ---"
-	local shell_name qml_file patched=false
-	for shell_name in ii end4-pC; do
-		qml_file="$HOME/.config/quickshell/$shell_name/services/ConflictKiller.qml"
-		if [ ! -f "$qml_file" ]; then
-			continue
-		fi
-		if ! grep -q 'pidof kded6' "$qml_file"; then
-			_log INFO "ConflictKiller.qml in '$shell_name' already patched (or upstream changed). Skipping."
-			continue
-		fi
-		_log INFO "Found QuickShell ConflictKiller.qml at '$qml_file'. Patching..."
-		# kded6 hosts bluedevil (the BlueZ agent); killing it on every shell
-		# restart powers down hci0 and drops the active Bluetooth audio
-		# transport. Keep notification-daemon handling, drop the kded6 kill.
-		awk '
-			NR == 1 { skip = 0 }
-			skip > 0 { skip--; next }
-			/pidof kded6/ {
-				print "        // NOTE: kded6 is deliberately NOT killed here. It hosts bluedevil"
-				print "        // (the BlueZ agent); killing it on every shell restart powers down"
-				print "        // hci0 and drops the active Bluetooth audio transport."
-				print "        command: [\"bash\", \"-c\", `echo \"$(pidof mako dunst)\"`]"
-				next
-			}
-			/const output = this\.text;/ { next }
-			/const conflictingTrays =/ { next }
-			/conflictingNotifications = output\.split/ {
-				print "                const conflictingNotifications = this.text.trim().length > 0;"
-				next
-			}
-			/if \(conflictingTrays\) \{/ { skip = 3; next }
-			{ print }
-		' "$qml_file" > "$qml_file.patched" && mv "$qml_file.patched" "$qml_file"
-		patched=true
-	done
-	if [ "$patched" = true ]; then
-		_log SUCCESS "Successfully patched QuickShell ConflictKiller.qml."
-	else
-		_log INFO "QuickShell ConflictKiller.qml needed no changes."
-	fi
-	echo "------------------------------------"
-}
-
-patch_quickshell_gamemode() {
-	echo "--- Patching QuickShell GameModeToggle (game-mode script wiring) ---"
-	# The stock toggle calls HyprlandConfig, which only rewrites
-	# shellOverrides/main.lua. This setup uses a Lua Hyprland config and
-	# deliberately does not source shellOverrides, so that does nothing.
-	# Point the toggle at game-mode.sh (hyprctl eval + shell transparency/
-	# widgets) instead, and refresh the toggle state after it runs.
-	#
-	# This lives as an explicit deploy patch (not just a local git tweak in
-	# the shell repo) so a shell update / stash-pop conflict can never
-	# silently drop the fix: it is re-applied on every `load_configs.sh` run.
-	local asset="$REPO_DIR/patches/quickshell/GameModeToggle.qml"
-	if [ ! -f "$asset" ]; then
-		_log WARN "GameModeToggle asset not found at '$asset'. Skipping patch."
-		return
-	fi
-	local shell_name qml_file patched=false
-	for shell_name in ii end4-pC; do
-		qml_file="$HOME/.config/quickshell/$shell_name/modules/common/models/quickToggles/GameModeToggle.qml"
-		if [ ! -f "$qml_file" ]; then
-			continue
-		fi
-		# Compare against the canonical file rather than grepping for a marker:
-		# a stash-pop conflict (or any upstream rewrite) must still be replaced.
-		if cmp -s "$asset" "$qml_file"; then
-			_log INFO "'$shell_name' GameModeToggle already wired. Skipping."
-			continue
-		fi
-		_log INFO "Patching '$shell_name' GameModeToggle.qml..."
-		cp "$asset" "$qml_file"
-		patched=true
-	done
-	if [ "$patched" = true ]; then
-		_log SUCCESS "Successfully patched QuickShell GameModeToggle.qml."
-	else
-		_log INFO "QuickShell GameModeToggle.qml needed no changes."
-	fi
-	echo "------------------------------------"
-}
-
-patch_quickshell_overview_super_release() {
-	echo "--- Patching QuickShell Overview (keep panels open on Super release) ---"
-	bash "$REPO_DIR/patches/overview_super_release.sh"
-	echo "------------------------------------"
-}
-
 patch_hypr_shadow_render_power() {
 	echo "--- Patching Hyprland shadow render_power (max is 4) ---"
 	# Upstream ships 10, which makes Hyprland throw on load and skip the
@@ -295,30 +179,15 @@ patch_hypr_shadow_render_power() {
 ensure_end4_shell() {
 	echo "--- Ensuring end4-pC QuickShell ---"
 	local shell_dir="$HOME/.config/quickshell/end4-pC"
-	local shell_repo="https://github.com/pctrade/end4-pC"
 
-	if [ ! -f "$shell_dir/shell.qml" ]; then
-		_log INFO "end4-pC shell not found. Installing..."
+	if [ -L "$shell_dir" ]; then
+		_log INFO "end4-pC shell is linked to the repo. Updates come from pull requests."
+	elif [ ! -e "$shell_dir" ]; then
 		mkdir -p "$(dirname "$shell_dir")"
-		if git clone "$shell_repo" "$shell_dir"; then
-			_log SUCCESS "end4-pC shell installed."
-		else
-			_log ERROR "Failed to clone end4-pC shell."
-		fi
-	elif [ -d "$shell_dir/.git" ]; then
-		_log INFO "end4-pC shell found. Updating..."
-		# Local tweaks (bg removal, game-mode toggle wiring) travel via stash.
-		git -C "$shell_dir" stash push -qm "local tweaks" || true
-		if git -C "$shell_dir" pull --ff-only; then
-			_log SUCCESS "end4-pC shell updated."
-		else
-			_log WARN "Could not fast-forward end4-pC shell. Skipping."
-		fi
-		if ! git -C "$shell_dir" stash pop -q; then
-			_log WARN "Could not restore local shell tweaks (conflict?). Check git status in $shell_dir."
-		fi
+		ln -s "$END4_PC_DIR" "$shell_dir"
+		_log SUCCESS "Linked $shell_dir to the repo copy."
 	else
-		_log WARN "end4-pC directory exists but is not a git repo. Skipping update."
+		_log WARN "$shell_dir is a real folder, not a link. Move it to $END4_PC_DIR and link it. Skipping."
 	fi
 	echo "------------------------------------"
 }

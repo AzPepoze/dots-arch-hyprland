@@ -61,6 +61,25 @@ packages, system tweaks and a terminal menu (TUI) that runs everything.
 | [Laptop](docs/laptop.md) | Suspend, lid handling, power profiles and Wi-Fi fix |
 | [Package profiles](data/packages/README.md) | Package lists for each machine type |
 
+## Upstream sources
+
+The `end4/` folder holds two upstream projects, combined with their full history:
+
+| Folder | Upstream | What this repo uses it for |
+|--------|----------|----------------------------|
+| `end4/dots-hyprland/` | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | The installer and the `ii` shell |
+| `end4/end4-pC/` | [pctrade/end4-pC](https://github.com/pctrade/end4-pC) | The `end4-pC` QuickShell shell, with three local fixes |
+
+The local fixes in `end4/end4-pC/` are separate commits:
+
+- keep kded6 running so the BlueZ agent stays up
+- keep the Super+V panels open when Super is released
+- route the game mode toggle through the Hyprland script
+
+A scheduled workflow (`.github/workflows/sync-upstream.yml`) checks both upstreams every day. When one has new commits, it opens a pull request for you to review and merge.
+
+`~/.config/quickshell/end4-pC` is a symlink to `end4/end4-pC/`.
+
 ## Acknowledgements
 
 The foundation of this setup, especially the Hyprland configuration and overall structure, is heavily inspired by and built upon the excellent work from [end-4's dotfiles](https://github.com/end-4/dots-hyprland).

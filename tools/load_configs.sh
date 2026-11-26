@@ -105,26 +105,20 @@ update_dots_hyprland() {
 		has_shell_backup=true
 	fi
 
-	if [ ! -d "$HOME/dots-hyprland" ]; then
-		_log WARN "dots-hyprland directory not found. Skipping dots-hyprland update."
+	if [ ! -d "$END4_DIR" ]; then
+		_log WARN "dots-hyprland folder not found at $END4_DIR. Skipping dots-hyprland update."
 		rm -rf "$temp_dir"
 		return
 	fi
 
-	cd "$HOME/dots-hyprland"
-	_log INFO "Pulling the latest changes for dots-hyprland..."
-	git fetch --all
-	git reset --hard origin/"$(git branch --show-current || echo "main")"
-	git pull
-	_log SUCCESS "dots-hyprland repository updated."
+	cd "$END4_DIR"
+	_log INFO "dots-hyprland is part of this repo. Updates come from pull requests."
 
 	if [ "$FULL_MODE" = true ]; then
 		_log INFO "Full mode enabled. Running full install..."
 		./setup install -c -f
 		_log SUCCESS "dots-hyprland full install finished."
 	else
-		_log INFO "Cleaning working directory and untracked files..."
-		git clean -xdf
 		_log INFO "Running unstable update (automated with expect)..."
 
 		if ! command -v expect &> /dev/null; then
@@ -259,35 +253,11 @@ main() {
 		fi
 	fi
 
-	# Pipeline order: end-4 framework -> end4-pC shell -> remove bg -> apply configs.
+	# Pipeline order: end-4 framework -> end4-pC shell -> apply configs.
 	if [[ "$(get_config_bool 'ensure_end4_shell' 'true')" == "true" ]]; then
 		ensure_end4_shell
 	else
 		_log INFO "Skipping end4-pC shell ensure based on config.json setting."
-	fi
-
-	if [[ "$(get_config_bool 'remove_end4_background' 'true')" == "true" ]]; then
-		patch_quickshell_background
-	else
-		_log INFO "Skipping QuickShell background patch based on config.json setting."
-	fi
-
-	if [[ "$(get_config_bool 'keep_quickshell_kded6' 'true')" == "true" ]]; then
-		patch_quickshell_conflict_killer
-	else
-		_log INFO "Skipping QuickShell ConflictKiller patch based on config.json setting."
-	fi
-
-	if [[ "$(get_config_bool 'patch_quickshell_gamemode' 'true')" == "true" ]]; then
-		patch_quickshell_gamemode
-	else
-		_log INFO "Skipping QuickShell GameModeToggle patch based on config.json setting."
-	fi
-
-	if [[ "$(get_config_bool 'patch_quickshell_overview_super_release' 'true')" == "true" ]]; then
-		patch_quickshell_overview_super_release
-	else
-		_log INFO "Skipping QuickShell Overview super-release patch based on config.json setting."
 	fi
 
 	if [[ "$(get_config_bool 'patch_hypr_shadow_render_power' 'true')" == "true" ]]; then
