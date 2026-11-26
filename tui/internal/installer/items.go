@@ -293,9 +293,9 @@ func getInstallItems(r repo.Repo) []InstallItem {
 		},
 		{
 			Type:        ItemTypeEssential,
-			Text:        "Install Nomacs",
-			Func:        "install_nomacs",
-			Description: "Installs Nomacs, a fast and easy-to-use image viewer.",
+			Text:        "Install Gwenview",
+			Func:        "install_gwenview",
+			Description: "Installs Gwenview, a fast image viewer and organizer.",
 		},
 		{
 			Type:        ItemTypeOptional,

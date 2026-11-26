@@ -64,8 +64,8 @@ install_pinta() {
     install_pacman_package "pinta" "Pinta"
 }
 
-install_nomacs() {
-    install_paru_package "nomacs" "Nomacs"
+install_gwenview() {
+    install_pacman_package "gwenview" "Gwenview"
 }
 
 install_youtube_music_pear() {
