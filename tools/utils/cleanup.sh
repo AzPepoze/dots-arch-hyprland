@@ -37,11 +37,6 @@ cleanup_flatpak() {
     fi
 }
 
-cleanup_end4_build() {
-    _header "Cleaning Up end-4 Build Trees"
-    clean_end4_build
-}
-
 cleanup_journal_logs() {
     _header "Cleaning Up Journal Logs"
     
@@ -92,7 +87,6 @@ run_cleanup() {
     
     cleanup_system_packages
     cleanup_flatpak
-    cleanup_end4_build
     cleanup_journal_logs
     cleanup_coredumps
     cleanup_npm_cache

@@ -74,127 +74,6 @@ load_configs_from_source() {
 	done
 }
 
-update_dots_hyprland() {
-	echo
-	echo "============================================================="
-	echo " Updating dots-hyprland"
-	echo "============================================================="
-
-	local monitor_config_path="$HOME/.config/hypr/monitors.conf"
-	local temp_dir
-	temp_dir=$(mktemp -d)
-	local backup_monitor_config_path="$temp_dir/monitors.conf"
-
-	if [ -f "$monitor_config_path" ]; then
-		_log INFO "Backing up '$monitor_config_path'..."
-		cp "$monitor_config_path" "$backup_monitor_config_path"
-	else
-		_log WARN "Warning: '$monitor_config_path' not found. Nothing to back up."
-	fi
-
-	# Upstream exp-update replaces all of ~/.config/quickshell, which wipes the
-	# separately installed end4-pC shell. Preserve it so ensure_end4_shell pulls
-	# instead of re-cloning from scratch.
-	local shell_dir="$HOME/.config/quickshell/end4-pC"
-	local backup_shell_dir="$temp_dir/end4-pC"
-	local has_shell_backup=false
-
-	if [ -f "$shell_dir/shell.qml" ]; then
-		_log INFO "Backing up end4-pC shell..."
-		cp -r "$shell_dir" "$backup_shell_dir"
-		has_shell_backup=true
-	fi
-
-	if [ ! -d "$END4_DIR" ]; then
-		_log WARN "dots-hyprland folder not found at $END4_DIR. Skipping dots-hyprland update."
-		rm -rf "$temp_dir"
-		return
-	fi
-
-	cd "$END4_DIR"
-	_log INFO "dots-hyprland is part of this repo. Updates come from pull requests."
-
-	if [ "$FULL_MODE" = true ]; then
-		_log INFO "Full mode enabled. Running full install..."
-		./setup install -c -f
-		_log SUCCESS "dots-hyprland full install finished."
-	else
-		_log INFO "Running unstable update (automated with expect)..."
-
-		if ! command -v expect &> /dev/null; then
-			_log ERROR "Error: 'expect' command not found."
-			_log INFO "This automation requires 'expect'. Please install it first."
-			cd - >/dev/null
-			rm -rf "$temp_dir"
-			return 1
-		fi
-
-		expect <<'END_OF_EXPECT'
-set timeout 120
-
-spawn bash ./setup exp-update -f
-
-expect {
-    timeout {
-        puts "\nError: Timeout waiting for the initial (y/N) prompt."
-        exit 1
-    }
-    -re "\[(y/N)\]:" {
-        send "y\r"
-    }
-}
-
-set timeout 1
-expect {
-    -re "\[(y/N)\]:" {
-        send "y\r"
-    }
-}
-
-set timeout 120
-
-expect {
-    -re "Conflict detected:.*monitors\\.conf" {
-        expect -re "Enter your choice \\(1-8*" {
-            send "2\r"
-        }
-        exp_continue
-    }
-    -re "Enter your choice \\(1-8*" {
-        send "1\r"
-        exp_continue
-    }
-    eof {
-        exit 0
-    }
-    timeout {
-        puts "\nError: Timeout while waiting for a prompt or for the script to finish."
-        exit 1
-    }
-}
-END_OF_EXPECT
-
-		_log SUCCESS "dots-hyprland unstable update finished."
-	fi
-
-	cd - >/dev/null
-
-	if [ -f "$backup_monitor_config_path" ]; then
-		_log INFO "Restoring '$monitor_config_path'..."
-		mkdir -p "$(dirname "$monitor_config_path")"
-		cp "$backup_monitor_config_path" "$monitor_config_path"
-	fi
-
-	if [ "$has_shell_backup" = true ]; then
-		_log INFO "Restoring end4-pC shell wiped by upstream update..."
-		rm -rf "$shell_dir"
-		mkdir -p "$(dirname "$shell_dir")"
-		cp -r "$backup_shell_dir" "$shell_dir"
-	fi
-
-	rm -rf "$temp_dir"
-}
-
 main() {
 	sudo -v
 
@@ -220,7 +99,6 @@ main() {
 		esac
 	done
 
-	update_dots_hyprland
 	disable_shell_overrides
 
 	if [ "$skip_gpu" = false ]; then
@@ -253,11 +131,11 @@ main() {
 		fi
 	fi
 
-	# Pipeline order: end-4 framework -> end4-pC shell -> apply configs.
-	if [[ "$(get_config_bool 'ensure_end4_shell' 'true')" == "true" ]]; then
-		ensure_end4_shell
+	# Pipeline order: shell link -> apply configs.
+	if [[ "$(get_config_bool 'ensure_shell_link' 'true')" == "true" ]]; then
+		ensure_shell_link
 	else
-		_log INFO "Skipping end4-pC shell ensure based on config.json setting."
+		_log INFO "Skipping QuickShell link based on config.json setting."
 	fi
 
 	if [[ "$(get_config_bool 'patch_hypr_shadow_render_power' 'true')" == "true" ]]; then

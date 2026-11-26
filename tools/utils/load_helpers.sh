@@ -176,18 +176,18 @@ patch_hypr_shadow_render_power() {
 	echo "------------------------------------"
 }
 
-ensure_end4_shell() {
-	echo "--- Ensuring end4-pC QuickShell ---"
-	local shell_dir="$HOME/.config/quickshell/end4-pC"
+ensure_shell_link() {
+	echo "--- Ensuring QuickShell link ---"
+	local shell_dir="$HOME/.config/quickshell/shell"
 
-	if [ -L "$shell_dir" ]; then
-		_log INFO "end4-pC shell is linked to the repo. Updates come from pull requests."
+	if [ -L "$shell_dir" ] && [ "$(readlink -f "$shell_dir")" == "$(readlink -f "$SHELL_DIR")" ]; then
+		_log INFO "QuickShell shell is linked to the repo."
 	elif [ ! -e "$shell_dir" ]; then
 		mkdir -p "$(dirname "$shell_dir")"
-		ln -s "$END4_PC_DIR" "$shell_dir"
+		ln -s "$SHELL_DIR" "$shell_dir"
 		_log SUCCESS "Linked $shell_dir to the repo copy."
 	else
-		_log WARN "$shell_dir is a real folder, not a link. Move it to $END4_PC_DIR and link it. Skipping."
+		_log WARN "$shell_dir exists and is not our link. Move it aside, then re-run. Skipping."
 	fi
 	echo "------------------------------------"
 }
