@@ -167,9 +167,6 @@ main() {
 		_log INFO "Skipping QuickShell color merge based on config.json setting."
 	fi
 
-	# Runs after the dots are copied, because the copy brings back the require line.
-	disable_shell_overrides
-
 	_log INFO "Reloading Hyprland configuration..."
 	hyprctl reload 2>/dev/null || _log WARN "Hyprland is not running. Skipping reload."
 	bash "$REPO_DIR/tools/utils/force_reload_quickshell.sh" || _log WARN "Failed to force reload QuickShell."

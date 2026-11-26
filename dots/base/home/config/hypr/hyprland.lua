@@ -41,4 +41,3 @@ if is_file_exists(HOME .. "/.config/hypr/monitors.lua") then
 end
 
 -- Shell overrides --
-require("hyprland.shellOverrides.main")
