@@ -513,7 +513,7 @@
                 "passes": 3,
                 "size": 1
             },
-            "inactiveOpacity": 0.9,
+            "inactiveOpacity": 1,
             "rounding": 22,
             "shadow": {
                 "enabled": true,
