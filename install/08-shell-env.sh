@@ -1,0 +1,91 @@
+#!/bin/bash
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/../lib/init.sh"
+
+#-------------------------------------------------------
+# Group: Shell environment
+#-------------------------------------------------------
+
+# Creates the QuickShell Python venv from shell/requirements.txt.
+install_shell_venv() {
+    local venv="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/.venv"
+
+    if [ -e "$venv/bin/python" ]; then
+        _log INFO "QuickShell venv already exists. Skipping."
+        return 0
+    fi
+
+    if ! command -v uv &>/dev/null; then
+        install_pacman_package "uv" "uv"
+    fi
+
+    uv venv --prompt .venv "$venv" -p 3.12
+    uv pip install --python "$venv/bin/python" -r "$REPO_DIR/shell/requirements.txt"
+}
+
+# Builds and installs MicroTeX from data/pkgbuilds/microtex with makepkg.
+install_shell_microtex() {
+    if [ -e /opt/MicroTeX/LaTeX ]; then
+        _log INFO "MicroTeX already installed. Skipping."
+        return 0
+    fi
+
+    local tmp
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"; trap - RETURN' RETURN
+
+    cp "$REPO_DIR/data/pkgbuilds/microtex/PKGBUILD" "$tmp/"
+    (cd "$tmp" && makepkg -si --noconfirm)
+}
+
+# Copies Google Sans Flex into the user font dir and refreshes the font cache.
+install_shell_fonts() {
+    local dest="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/illogical-impulse-google-sans-flex"
+
+    if [ -e "$dest" ]; then
+        _log INFO "Google Sans Flex already installed. Skipping."
+        return 0
+    fi
+
+    local tmp
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"; trap - RETURN' RETURN
+
+    git clone --depth 1 https://github.com/end-4/google-sans-flex "$tmp"
+    mkdir -p "$(dirname "$dest")"
+    rsync -a --exclude .git "$tmp"/ "$dest"/
+    fc-cache -f
+}
+
+# Adds the user to the hardware groups and enables the shell's services.
+install_shell_groups_services() {
+    sudo groupadd -f i2c
+    sudo usermod -aG video,i2c,input "$(whoami)"
+    echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
+
+    if command -v systemctl &>/dev/null; then
+        sudo systemctl enable --now bluetooth
+    fi
+
+    if ! systemctl --user enable --now ydotool; then
+        _log WARN "Could not enable the ydotool user service. Skipping."
+    fi
+}
+
+# Runs every shell environment step in order.
+install_shell_env() {
+    _log INFO "Setting up the QuickShell Python venv..."
+    install_shell_venv
+
+    _log INFO "Installing MicroTeX..."
+    install_shell_microtex
+
+    _log INFO "Installing Google Sans Flex..."
+    install_shell_fonts
+
+    _log INFO "Configuring groups and services..."
+    install_shell_groups_services
+
+    _log SUCCESS "Shell environment setup finished."
+}

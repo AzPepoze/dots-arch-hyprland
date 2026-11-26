@@ -159,9 +159,15 @@ func getInstallItems(r repo.Repo) []InstallItem {
 		{IsHeader: true, Text: "--- Desktop & Theming ---"},
 		{
 			Type:        ItemTypeEssential,
-			Text:        "Install end-4's Hyprland Dots",
-			Func:        "install_end4_hyprland_dots",
-			Description: "Installs the core Hyprland configuration files and dependencies from end-4.",
+			Text:        "Install the shell packages",
+			Func:        "install_shell_packages",
+			Description: "Installs the official and AUR packages the end-4 shell stack needs.",
+		},
+		{
+			Type:        ItemTypeEssential,
+			Text:        "Shell environment",
+			Func:        "install_shell_env",
+			Description: "Sets up the shell environment for the Hyprland desktop.",
 		},
 		{
 			Type:        ItemTypeEssential,

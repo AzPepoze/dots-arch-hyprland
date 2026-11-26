@@ -86,22 +86,18 @@ install_fish() {
     fi
 }
 
-install_end4_hyprland_dots() {
-    _log INFO "Installing end-4's Hyprland Dots..."
-
-    if [ ! -d "$END4_DIR" ]; then
-        _log ERROR "end-4 dots folder not found at '$END4_DIR'."
-        return 1
-    fi
-
-    ( # Run in a subshell to avoid changing the main script's directory
-        cd "$END4_DIR" || exit 1
-        _log INFO "Running the installer script for dots-hyprland..."
-        ./install.sh
-    )
-
-    clean_end4_build
-    _log SUCCESS "end-4's Hyprland Dots installation complete."
+install_shell_packages() {
+    _log INFO "Installing the shell packages..."
+    local pkg
+    while IFS= read -r pkg; do
+        case "$pkg" in ''|'#'*) continue ;; esac
+        install_pacman_package "$pkg" "$pkg"
+    done < "$REPO_DIR/data/packages/end4/official.txt"
+    while IFS= read -r pkg; do
+        case "$pkg" in ''|'#'*) continue ;; esac
+        install_paru_package "$pkg" "$pkg"
+    done < "$REPO_DIR/data/packages/end4/aur.txt"
+    _log SUCCESS "Shell packages installed."
 }
 
 install_nwg_displays() {

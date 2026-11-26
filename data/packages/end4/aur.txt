@@ -1,0 +1,9 @@
+# Packages from the end-4 shell stack, AUR.
+adw-gtk-theme-git
+breeze-plus
+darkly-bin
+otf-space-grotesk
+ttf-material-symbols-variable-git
+ttf-readex-pro
+ttf-rubik-vf
+ttf-twemoji
