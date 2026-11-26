@@ -101,7 +101,7 @@ install_bleachbit() {
 }
 
 install_qdirstat() {
-    install_paru_package "qdirstat" "QDirStat"
+    install_flatpak_package "io.github.shundhammer.qdirstat" "QDirStat"
 }
 
 install_gparted() {
