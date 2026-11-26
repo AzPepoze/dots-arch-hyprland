@@ -99,6 +99,7 @@ main() {
 		esac
 	done
 
+	disable_shell_overrides
 
 	if [ "$skip_gpu" = false ]; then
 		local gpu_lua_file="$HOME/.config/hypr/gpu.lua"
