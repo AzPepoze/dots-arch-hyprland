@@ -46,6 +46,13 @@ append_config_content() {
 		$use_sudo touch "$dest_file"
 	fi
 
+	local first_line
+	first_line=$(grep -m1 . "$source_file")
+	if [ -f "$dest_file" ] && grep -qxF -- "$first_line" "$dest_file"; then
+		_log INFO "'$dest_file' already has this content. Skipping append."
+		return
+	fi
+
 	if $use_sudo tee -a "$dest_file" < "$source_file" > /dev/null; then
 		_log SUCCESS "Successfully appended content to '$dest_file'."
 	else
@@ -218,20 +225,3 @@ get_config_bool() {
 	fi
 }
 
-disable_shell_overrides() {
-	echo "--- Disabling shell Hyprland overrides ---"
-	local hyprland_lua="$HOME/.config/hypr/hyprland.lua"
-	if [ ! -f "$hyprland_lua" ]; then
-		_log WARN "hyprland.lua not found. Skipping."
-		return
-	fi
-	# dots-hyprland updates re-enable this require; the shell must stay out
-	# of Hyprland settings (custom/general.lua owns kb_layout, blur, ...).
-	if grep -q '^require("hyprland.shellOverrides.main")' "$hyprland_lua"; then
-		sed -i 's#^require("hyprland.shellOverrides.main")#-- require("hyprland.shellOverrides.main") -- disabled: shell must not override Hyprland settings#' "$hyprland_lua"
-		_log SUCCESS "Shell overrides disabled."
-	else
-		_log INFO "Shell overrides already disabled. Skipping."
-	fi
-	echo "------------------------------------"
-}
