@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "name": "end4-pC",
+      "url": "https://github.com/pctrade/end4-pC",
+      "branch": "main",
+      "pinned": "fdbcc083bc524ee8ec14251916740892ec7676c5",
+      "map": [{ "from": "", "to": "shell" }],
+      "exclude": ["screenshots", "tests", ".github", "README*"]
+    },
+    {
+      "name": "dots-hyprland",
+      "url": "https://github.com/end-4/dots-hyprland",
+      "branch": "main",
+      "pinned": "21733c3ca7f4edc20faafedea844dc96002c6f7f",
+      "map": [
+        { "from": "dots/.config", "to": "dots/base/home/config" },
+        { "from": "dots/.local", "to": "dots/base/home/local" }
+      ],
+      "exclude": ["dots/.config/quickshell"]
+    }
+  ]
+}
