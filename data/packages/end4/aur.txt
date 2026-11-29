@@ -7,3 +7,4 @@ ttf-material-symbols-variable-git
 ttf-readex-pro
 ttf-rubik-vf
 ttf-twemoji
+bibata-cursor-theme-bin
