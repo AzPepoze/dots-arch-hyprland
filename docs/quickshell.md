@@ -54,3 +54,40 @@ The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 h
 |------------|---------|------------------|
 | `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |
+
+## Crash log
+
+Hyprland starts the shell through `hyprland/scripts/qs-run.sh`, and so does `CTRL + SUPER + R`. The wrapper runs `qs -c <config>` in the foreground, saves its output and records how it exited.
+
+| Path | What it is |
+|------|------------|
+| `~/.local/state/quickshell-dots/qs-YYYYmmdd-HHMMSS.log` | One file per run. The newest 10 are kept |
+| `~/.local/state/quickshell-dots/latest.log` | Symlink to the newest run |
+
+The path uses `$XDG_STATE_HOME` when it is set.
+
+Read the last run:
+
+```bash
+less ~/.local/state/quickshell-dots/latest.log
+```
+
+Find the runs that crashed:
+
+```bash
+grep -l "CRASH suspected" ~/.local/state/quickshell-dots/qs-*.log
+```
+
+Each wrapper line looks like `2026-11-30T12:00:00 [ERROR] [qs-run] CRASH suspected`. The exit class decides the level:
+
+| Exit | Level | Meaning |
+|------|-------|---------|
+| 0 | INFO | Exited normally |
+| 143, 130, 129 | INFO | Stopped by SIGTERM, SIGINT or SIGHUP (expected, for example `killall qs`) |
+| Anything else, such as 134 (SIGABRT) or 139 (SIGSEGV) | ERROR | `CRASH suspected`, with coredump details if `coredumpctl` has them |
+
+> [!NOTE]
+> For a suspected crash the log also lists the newest folder in `~/.cache/quickshell/crashes`, when it exists, and the first lines of its log files.
+
+> [!WARNING]
+> The log holds shell output, paths and the Hyprland instance ID. Check it before you paste it anywhere.
