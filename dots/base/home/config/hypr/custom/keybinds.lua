@@ -2,7 +2,9 @@ require("hyprland.lib")
 
 -- Configurable workspace/window modifier
 local mod = "ALT"
-local archSetupScripts = "$HOME/dots-arch-hyprland/scripts"
+local archSetupRoot = "$HOME/dots-arch-hyprland"
+local hyprScripts = archSetupRoot .. "/hypr/keybinds"
+local utilScripts = archSetupRoot .. "/tools/utils"
 
 -------------------------------------------------------
 -- Release Guard
@@ -31,22 +33,22 @@ hl.bind("CTRL + SUPER + V", hl.dsp.exec_cmd("pavucontrol-qt || pavucontrol"), { 
 -------------------------------------------------------
 -- Custom Scripts
 -------------------------------------------------------
-hl.bind("CTRL + ALT + F", hl.dsp.exec_cmd("bash " .. archSetupScripts .. "/keybinds/zoom_to_fit.sh"), { description = "Custom: Zoom to fit" })
-hl.bind("ALT + Q", hl.dsp.exec_cmd("bash " .. archSetupScripts .. "/keybinds/mixer.sh"), { description = "Custom: Mixer" })
-hl.bind("CTRL + ALT + Slash", hl.dsp.exec_cmd(archSetupScripts .. "/hypr/keybinds/toggle_workspace_mod.sh"), { description = "Custom: Toggle Workspace Mod" })
-hl.bind("CTRL + ALT + Period", hl.dsp.exec_cmd(archSetupScripts .. "/hypr/keybinds/toggle_hover_to_focus.sh"), { description = "Custom: Toggle Hover to Focus" })
+hl.bind("CTRL + ALT + F", hl.dsp.exec_cmd("bash " .. hyprScripts .. "/zoom_to_fit.sh"), { description = "Custom: Zoom to fit" })
+hl.bind("ALT + Q", hl.dsp.exec_cmd("bash " .. hyprScripts .. "/mixer.sh"), { description = "Custom: Mixer" })
+hl.bind("CTRL + ALT + Slash", hl.dsp.exec_cmd(hyprScripts .. "/toggle_workspace_mod.sh"), { description = "Custom: Toggle Workspace Mod" })
+hl.bind("CTRL + ALT + Period", hl.dsp.exec_cmd(hyprScripts .. "/toggle_hover_to_focus.sh"), { description = "Custom: Toggle Hover to Focus" })
 
 -------------------------------------------------------
 -- Utilities & Screenshots
 -------------------------------------------------------
-hl.bind("SUPER + Q", hl.dsp.exec_cmd(archSetupScripts .. "/utils/qr_code_scanner.sh"), { description = "Utilities: QR Code Scanner" })
+hl.bind("SUPER + Q", hl.dsp.exec_cmd(utilScripts .. "/qr_code_scanner.sh"), { description = "Utilities: QR Code Scanner" })
 hl.bind("Print", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screen snip" })
 hl.bind("SUPER + Print", hl.dsp.exec_cmd("mkdir -p $(xdg-user-dir PICTURES)/Screenshots && FILE=$(xdg-user-dir PICTURES)/Screenshots/Screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png && grim \"$FILE\" && wl-copy < \"$FILE\" && notify-send \"Screenshot Saved\" \"Image saved to $FILE\""), { description = "Utilities: Capture screen" })
 
 -------------------------------------------------------
 -- Shell / Bar
 -------------------------------------------------------
-hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(archSetupScripts .. "/hypr/keybinds/toggle_bar_autohide.sh"), { description = "Shell: Toggle bar auto-hide" })
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(hyprScripts .. "/toggle_bar_autohide.sh"), { description = "Shell: Toggle bar auto-hide" })
 hl.bind("SUPER + escape", hl.dsp.global("quickshell:settingsToggle"), { description = "Toggle settings" })
 
 -------------------------------------------------------
@@ -61,7 +63,7 @@ hl.bind("SHIFT + CTRL + D", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SOURCE@ tog
 -------------------------------------------------------
 hl.bind(mod .. " + C", hl.dsp.window.close(), { description = "Window: Close" })
 hl.bind(mod .. " + F4", hl.dsp.window.close(), { description = "Window: Close" })
-hl.bind("SUPER + F4", hl.dsp.exec_cmd("bash " .. archSetupScripts .. "/utils/force_kill_active.sh"), { description = "Window: Force kill active" })
+hl.bind("SUPER + F4", hl.dsp.exec_cmd("bash " .. utilScripts .. "/force_kill_active.sh"), { description = "Window: Force kill active" })
 
 -------------------------------------------------------
 -- Focus Window
