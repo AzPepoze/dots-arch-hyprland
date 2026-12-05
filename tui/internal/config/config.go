@@ -12,7 +12,6 @@ import (
 type AppConfig struct {
 	ReplaceColor bool   `json:"replace_end4_color_to_catpuccin"`
 	Model        string `json:"model"`
-	RemoveBg     bool   `json:"remove_end4_background"`
 }
 
 var defaultModels = []string{"laptop", "pc", "desktop"}
@@ -22,7 +21,6 @@ func Load(r repo.Repo) AppConfig {
 	cfg := AppConfig{
 		ReplaceColor: false,
 		Model:        "laptop",
-		RemoveBg:     false,
 	}
 
 	if data, err := os.ReadFile(r.Config()); err == nil {

@@ -49,6 +49,11 @@ Variants {
             && (activeWorkspaceWithFullscreen != undefined)
             && Config?.options.background.hideWhenFullscreen
 
+        // linux-wallpaperengine draws its own wallpaper on its own layer.
+        // Hide the shell wallpaper on this monitor while it runs so its layer
+        // is not covered. Other monitors keep their shell wallpaper.
+        readonly property bool externalWallpaperActive: HyprlandData.hasLinuxWallpaperEngineOn(modelData.name)
+
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
         property string effectiveWallpaperPath: {
@@ -100,7 +105,7 @@ Variants {
             right: true
         }
         color: {
-            if (!bgRoot.wallpaperSafetyTriggered || bgRoot.wallpaperIsVideo)
+            if (bgRoot.externalWallpaperActive || !bgRoot.wallpaperSafetyTriggered || bgRoot.wallpaperIsVideo)
                 return "transparent";
             return CF.ColorUtils.mix(Appearance.colors.colLayer0, Appearance.colors.colPrimary, 0.75);
         }
@@ -222,7 +227,7 @@ Variants {
                 mipmap: true
                 smooth: true
                 layer.enabled: true
-                visible: !bgRoot.videoRevealed
+                visible: !bgRoot.videoRevealed && !bgRoot.externalWallpaperActive
                 opacity: bgRoot.videoRevealed ? 0 : 1
             }
 
@@ -237,6 +242,7 @@ Variants {
                 asynchronous: true
                 layer.enabled: bgRoot.wallpaperIsVideo ? false : true
                 visible: !blurLoader.active && !bgRoot.videoRevealed
+                    && !bgRoot.externalWallpaperActive
                     && (bgRoot.wallpaperAnimation === "" || bgRoot.transitionProgress >= 1.0)
                     && !centeredWallpaper.centeredHidesFullWallpaper
                 opacity: centeredWallpaper.centeredFullWallpaperOpacity()
@@ -253,7 +259,7 @@ Variants {
                 id: transitionEffect
                 anchors.fill: parent
                 visible: !blurLoader.active && bgRoot.wallpaperAnimation !== "" && !centeredWallpaper.centeredShapeActive && !bgRoot.videoRevealed
-                    && bgRoot.transitionProgress < 1.0
+                    && !bgRoot.externalWallpaperActive && bgRoot.transitionProgress < 1.0
 
                 property var fromImage: previousWallpaper
                 property var toImage: wallpaper
@@ -287,6 +293,7 @@ Variants {
                 active: Config.options.lock.blur.enable && !centeredWallpaper.centeredWallpaperEnabled
                     && (GlobalStates.screenLocked || scaleAnim.running)
                     && !(bgRoot.userBlurActive || bgRoot.overviewBlurActive)
+                    && !bgRoot.externalWallpaperActive
                 anchors.fill: parent
                 scale: GlobalStates.screenLocked ? Config.options.lock.blur.extraZoom : 1
                 Behavior on scale {
@@ -313,6 +320,7 @@ Variants {
                 id: fastBlurLoader
                 active: (bgRoot.userBlurActive || bgRoot.overviewBlurActive)
                     && (!GlobalStates.screenLocked || !centeredWallpaper.centeredWallpaperEnabled || bgRoot.blurFullScreen)
+                    && !bgRoot.externalWallpaperActive
                 anchors.fill: parent
                 
                 sourceComponent: Item {
@@ -354,7 +362,7 @@ Variants {
             Loader {
                 id: collageLoader
                 anchors.fill: parent
-                active: Collage.enabled
+                active: Collage.enabled && !bgRoot.externalWallpaperActive
                 sourceComponent: MultipleWalls {
                     screen: bgRoot.screen
                     transitionDone: !bgRoot.transitionPending && bgRoot.transitionProgress >= 1.0
@@ -379,6 +387,7 @@ Variants {
             CenteredWallpaper {
                 id: centeredWallpaper
                 anchors.fill: parent
+                visible: !bgRoot.externalWallpaperActive
                 screen: bgRoot.screen
                 wallpaperPath: bgRoot.wallpaperPath
                 wallpaperIsVideo: bgRoot.wallpaperIsVideo
@@ -410,6 +419,7 @@ Variants {
                     anchors.centerIn: parent
                     visible: centeredWallpaper.centeredWallpaperEnabled
                         && !GlobalStates.screenLocked
+                        && !bgRoot.externalWallpaperActive
                         && (centeredWallpaper.centeredProgress < 1 || centeredWallpaper.centeredAnimating)
                     acceptedButtons: Qt.LeftButton
                     onClicked: GlobalStates.centeredWallpaperThumpRequested()

@@ -18,7 +18,6 @@ import (
 const (
 	rowReplaceColor = iota
 	rowModel
-	rowRemoveBg
 	rowSave
 	rowBack
 	rowCount
@@ -30,7 +29,6 @@ const settingsPadding = 8
 var rowHelp = [rowCount]string{
 	rowReplaceColor: "Recolors the QuickShell panels to the Catppuccin palette.",
 	rowModel:        "Picks which folder under dots/ is applied to this machine.",
-	rowRemoveBg:     "Removes the background image from the QuickShell panels.",
 	rowSave:         "Saves config.json and reloads the dotfiles.",
 	rowBack:         "Goes back to the previous screen.",
 }
@@ -130,8 +128,6 @@ func (m *settingsModel) choose() tea.Cmd {
 		m.cfg.ReplaceColor = !m.cfg.ReplaceColor
 	case rowModel:
 		m.cycleModel(1)
-	case rowRemoveBg:
-		m.cfg.RemoveBg = !m.cfg.RemoveBg
 	case rowSave:
 		return m.save()
 	case rowBack:
@@ -220,7 +216,6 @@ func (m *settingsModel) body() string {
 	return strings.Join([]string{
 		m.settingRow(rowReplaceColor, "Replace QuickShell color with Catppuccin", ui.Pill(m.cfg.ReplaceColor)),
 		m.settingRow(rowModel, "Hardware model", m.cfg.Model),
-		m.settingRow(rowRemoveBg, "Remove QuickShell background image", ui.Pill(m.cfg.RemoveBg)),
 		"",
 		ui.Row(m.cursor == rowSave, "Save and reload dotfiles", theme.Ok),
 		ui.Row(m.cursor == rowBack, "Back", theme.Electro),

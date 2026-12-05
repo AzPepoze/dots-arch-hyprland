@@ -23,6 +23,20 @@ Singleton {
     property var monitors: []
     property var layers: ({})
 
+    // linux-wallpaperengine draws its wallpaper on its own layer; the shell
+    // hides its background on that monitor so the two do not stack.
+    function hasLinuxWallpaperEngineOn(monitorName) {
+        const levels = root.layers?.[monitorName]?.levels ?? {};
+        for (const level in levels) {
+            const layerList = levels[level] ?? [];
+            for (let i = 0; i < layerList.length; i++) {
+                if (layerList[i]?.namespace === "linux-wallpaperengine")
+                    return true;
+            }
+        }
+        return false;
+    }
+
     // Convenient stuff
 
     function toplevelsForWorkspace(workspace) {
@@ -137,7 +151,11 @@ Singleton {
 
         function onRawEvent(event) {
             const name = event.name;
-            if (["openlayer", "closelayer", "screencast", "submap", "activelayout"].includes(name)) return;
+            if (name === "openlayer" || name === "closelayer") {
+                root.queueUpdate(false, false, false, true);
+                return;
+            }
+            if (["screencast", "submap", "activelayout"].includes(name)) return;
 
             if (name.startsWith("workspace") || name.startsWith("createworkspace") || name.startsWith("destroyworkspace") || name.startsWith("moveworkspace") || name === "renameworkspace") {
                 root.queueUpdate(false, true, false, false);

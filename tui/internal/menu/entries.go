@@ -68,7 +68,7 @@ func Entries(r repo.Repo) []Entry {
 	return []Entry{
 		{Group: groupSetup, Title: "Install packages", Summary: "Pick the packages to install with a guided setup.", Effect: EffectSystem, Opens: opensInstaller},
 		{Group: groupSetup, Title: "Apply dotfiles", Summary: "Copy the dotfile configs into place.", Script: r.Tool("load_configs.sh"), Effect: EffectSystem, Confirm: true},
-		{Group: groupSetup, Title: "Settings", Summary: "Change the theme color, the model and background removal.", Effect: EffectNone, Opens: opensSettings},
+		{Group: groupSetup, Title: "Settings", Summary: "Change the theme color and the model.", Effect: EffectNone, Opens: opensSettings},
 
 		{Group: groupMaintain, Title: "Update system", Summary: "Update packages and skip the cursor and GPU steps.", Script: r.UpdateScript(), Args: []string{"--skip-cursor", "--skip-gpu"}, Effect: EffectSystem, Confirm: true},
 		{Group: groupMaintain, Title: "Update system, full", Summary: "Update packages and run every update step.", Script: r.UpdateScript(), Args: []string{"--full"}, Effect: EffectSystem, Confirm: true},

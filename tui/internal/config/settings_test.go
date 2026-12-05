@@ -80,7 +80,7 @@ func TestModelCyclesWithWrap(t *testing.T) {
 func TestSaveEmitsRunWithSkipFlags(t *testing.T) {
 	m, r := newTestSettings(t)
 	send(m, "enter")
-	for range 3 {
+	for range 2 {
 		send(m, "down")
 	}
 
@@ -140,7 +140,7 @@ func TestLoadSaveRoundTrip(t *testing.T) {
 		t.Fatalf("missing config.json: got %+v, want defaults", cfg)
 	}
 
-	want := AppConfig{ReplaceColor: true, Model: "pc", RemoveBg: true}
+	want := AppConfig{ReplaceColor: true, Model: "pc"}
 	if err := Save(r, want); err != nil {
 		t.Fatalf("Save: %v", err)
 	}

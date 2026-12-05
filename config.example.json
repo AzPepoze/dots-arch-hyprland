@@ -1,6 +1,5 @@
 {
 	"model": "pc",
-	"remove_end4_background": true,
 	"ensure_shell_link": true,
 	"replace_end4_color_to_catpuccin": true,
 	"keep_quickshell_kded6": true,
