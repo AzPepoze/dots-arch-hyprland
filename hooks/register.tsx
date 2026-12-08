@@ -9,20 +9,35 @@ import type { Worker } from '../types'
 
 const PANE = 'opencode-workers'
 const POLL_MS = 2000
-const TAIL_LINES = 3
+const CARD_TAIL_LINES = 1
+const LOG_LINES = 400
+const LINE_WIDTH = 160
 const FIELD_SEP = '\u001f'
+const ANSI = /\u001b\[[0-9;]*m/g
 
-// One line per worker: name, model, state, elapsed, changed, then the log tail.
-const PROBE = `
+type Status = { icon: string; color: string; label: string }
+
+const STATUS_RUNNING: Status = { icon: '◐', color: '#E0A526', label: 'running' }
+const STATUS_DONE: Status = { icon: '✔', color: '#5FB878', label: 'done' }
+const STATUS_STOPPED: Status = { icon: '■', color: '#8A8F98', label: 'stopped' }
+const STATUS_FAILED: Status = { icon: '✘', color: '#E5534B', label: 'failed' }
+
+// One line per worker: name, model, state, elapsed, changed, last log line(s).
+const STATUS_PROBE = `
 root=/tmp/wk/$(basename "$PWD")-$(echo "$PWD" | cksum | cut -d' ' -f1)
 wk status 2>/dev/null | while read -r name backend state rest; do
   case "$state" in done) state="$state $(echo "$rest" | awk '{print $1}')"; rest=$(echo "$rest" | cut -d' ' -f2-);; esac
   elapsed=$(echo "$rest" | awk '{print $1}')
   changed=$(echo "$rest" | awk '{print $2}')
   model=$(cat "$root/$name.model" 2>/dev/null || echo "$backend")
-  tail=$(tail -n ${TAIL_LINES} "$root/$name.log" 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g' | cut -c1-120 | tr '\\n' '${FIELD_SEP}')
+  tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
   printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$tail"
 done
+`
+
+const LOG_PROBE = `
+root=/tmp/wk/$(basename "$PWD")-$(echo "$PWD" | cksum | cut -d' ' -f1)
+tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 `
 
 // ============================
@@ -31,10 +46,16 @@ done
 
 const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-1' })
 const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
+const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
+const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
 
 // ============================
 // Helpers
 // ============================
+
+function clean(text: string): string {
+  return text.replace(ANSI, '')
+}
 
 function parse(text: string): Worker[] {
   return text
@@ -42,14 +63,16 @@ function parse(text: string): Worker[] {
     .filter(line => line.trim() !== '')
     .map(line => {
       const [name = '', model = '', state = '', elapsed = '', changed = '', tail = ''] = line.split('\t')
-      return { name, model, state, elapsed, changed, tail: tail.split(FIELD_SEP).filter(Boolean) }
+      const lines = clean(tail).split(FIELD_SEP).filter(Boolean)
+      return { name, model, state, elapsed, changed, tail: lines }
     })
 }
 
-function stateColor(state: string): string {
-  if (state === 'running') return 'yellow'
-  if (state === 'done rc=0') return 'green'
-  return 'red'
+function statusOf(state: string): Status {
+  if (state === 'running') return STATUS_RUNNING
+  if (state === 'done rc=0') return STATUS_DONE
+  if (state === 'done rc=143') return STATUS_STOPPED
+  return STATUS_FAILED
 }
 
 // ============================
@@ -58,51 +81,82 @@ function stateColor(state: string): string {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'wk', description: 'Show opencode-workers (wk) progress in a pane' })
+    await $.command.register({ name: 'wk', description: 'Show OpenCode workers in a pane' })
     const cwd = await $.session.cwd()
     $.clock.every(POLL_MS, async () => {
-      const ran = await $.process.run(['bash', '-c', PROBE], { cwd })
+      const ran = await $.process.run(['bash', '-c', STATUS_PROBE], { cwd })
       await update($, workers, () => parse(ran.stdout))
       await update($, error, () => (ran.exitCode === 0 ? '' : ran.stderr.slice(0, 200)))
+      const name = await read($, selected)
+      if (name === '') return
+      const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', name], { cwd })
+      await update($, log, () => clean(tailed.stdout).split('\n').filter(line => line !== ''))
     })
-    void $.ui.open({ id: PANE, title: 'Workers' })
+    void $.ui.open({ id: PANE, title: 'OpenCode workers' })
 
     return next(e)
   })
 
   on('command.run', { command: 'wk' }, async $ => {
-    await $.ui.open({ id: PANE, title: 'Workers' })
+    await $.ui.open({ id: PANE, title: 'OpenCode workers' })
 
-    return { text: 'Workers pane opened.' }
+    return { text: 'OpenCode workers pane opened.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const list = await read($, workers)
     const failed = await read($, error)
-    const active = list.filter(w => w.state === 'running')
-    const finished = list.filter(w => w.state !== 'running')
+    const name = await read($, selected)
+    const rows = Math.max(4, (e.viewport?.rows ?? 24) - 6)
+
+    const open = (worker: string) => async () => {
+      await update($, log, () => [])
+      await update($, selected, () => worker)
+    }
+    const back = async () => update($, selected, () => '')
+
+    const worker = list.find(w => w.name === name)
+    if (name !== '') {
+      const status = statusOf(worker?.state ?? '')
+      const lines = await read($, log)
+      return (
+        <Box flexDirection="column">
+          <Button onPress={back} hotkey="b">Back to all workers</Button>
+          <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column">
+            <Text>
+              <Text color={status.color}>{status.icon}</Text> <Text bold>{name}</Text> <Text color={status.color}>{status.label}</Text> {worker?.elapsed ?? ''}
+            </Text>
+            <Text dimColor>{worker?.model ?? ''}, {worker?.changed ?? '0'} files changed</Text>
+          </Box>
+          {lines.length === 0 && <Text dimColor>Waiting for the log…</Text>}
+          {lines.slice(-rows).map(line => (
+            <Text wrap="truncate">{line}</Text>
+          ))}
+        </Box>
+      )
+    }
 
     return (
       <Box flexDirection="column">
-        {failed !== '' && <Text color="red">{failed}</Text>}
-        {list.length === 0 && <Text dimColor>No wk workers in this repo.</Text>}
-        {active.map(w => (
-          <Box flexDirection="column" marginBottom={1}>
-            <Text>
-              <Text bold>{w.name}</Text> <Text color={stateColor(w.state)}>{w.state}</Text> {w.elapsed} · {w.changed} files
-            </Text>
-            <Text dimColor>{w.model}</Text>
-            {w.tail.map(line => (
-              <Text dimColor wrap="truncate">  {line}</Text>
-            ))}
-          </Box>
-        ))}
-        {finished.map(w => (
-          <Text>
-            <Text color={stateColor(w.state)}>{w.state === 'done rc=0' ? 'done' : w.state}</Text> {w.name} <Text dimColor>{w.model} · {w.changed} files</Text>
-          </Text>
-        ))}
+        {failed !== '' && <Text color={STATUS_FAILED.color}>{failed}</Text>}
+        {list.length === 0 && <Text dimColor>No workers in this repo. Start one with wk run.</Text>}
+        {list.map(w => {
+          const status = statusOf(w.state)
+          return (
+            <Button key={w.name} plain onPress={open(w.name)} label={`${w.name} ${status.label}`}>
+              <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column">
+                <Text>
+                  <Text color={status.color}>{status.icon}</Text> <Text bold>{w.name}</Text> <Text color={status.color}>{status.label}</Text> {w.elapsed}
+                </Text>
+                <Text dimColor>{w.model}, {w.changed} files changed</Text>
+                {w.state === 'running' && w.tail.map(line => (
+                  <Text dimColor wrap="truncate">{line}</Text>
+                ))}
+              </Box>
+            </Button>
+          )
+        })}
       </Box>
     )
   })
