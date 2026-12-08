@@ -79,6 +79,11 @@ function parse(text: string): Worker[] {
       const lines = clean(tail).split(FIELD_SEP).filter(Boolean)
       return { name, model, state, elapsed, changed, cmds, tokens: formatTokens(tokens), cost, tail: lines }
     })
+    .sort(byRunningFirst)
+}
+
+function byRunningFirst(a: Worker, b: Worker): number {
+  return Number(b.state === 'running') - Number(a.state === 'running')
 }
 
 function formatTokens(raw: string): string {
