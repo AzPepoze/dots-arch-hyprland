@@ -76,10 +76,28 @@ token_usage() {
 cmd_count() {
   clean < "$(f "$1" log)" 2>/dev/null | grep -c '^\$ '
 }
+# run_seconds: $1=name ; seconds of the current (or last) run
+run_seconds() {
+  local n=$1 s end
+  s=$(cat "$(f "$n" start)" 2>/dev/null) || { echo 0; return; }
+  end=$(date +%s); [ -f "$(f "$n" done)" ] && end=$(stat -c %Y "$(f "$n" done)")
+  echo $(( end - s ))
+}
+# bank_elapsed: $1=name $2=mode ; a resume keeps the time already spent, a new task starts at 0
+bank_elapsed() {
+  local n=$1 mode=$2 prior=0
+  if [ "$mode" = resume ]; then prior=$(( $(cat "$(f "$n" prior)" 2>/dev/null || echo 0) + $(run_seconds "$n") )); fi
+  echo "$prior" > "$(f "$n" prior)"
+}
+# total_seconds: $1=name ; all runs of the task together
+total_seconds() {
+  echo $(( $(cat "$(f "$1" prior)" 2>/dev/null || echo 0) + $(run_seconds "$1") ))
+}
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
   wt=$(wtof "$n"); eff=$(cat "$(f "$n" effort)"); tmo=$(cat "$(f "$n" tmo)")
+  bank_elapsed "$n" "$mode"
   rm -f "$(f "$n" done)" "$(f "$n" rc)"; date +%s > "$(f "$n" start)"
   local tc=""; [ "$tmo" != 0 ] && tc="timeout -s KILL $tmo"
   local cmd model v
@@ -119,7 +137,7 @@ start)
 status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
     st=running; [ -f "$(f "$n" done)" ] && st="done rc=$(cat "$(f "$n" rc)")"
-    el=$(( $(date +%s) - $(cat "$s") )); [ -f "$(f "$n" done)" ] && el=$(( $(stat -c %Y "$(f "$n" done)") - $(cat "$s") ))
+    el=$(total_seconds "$n")
     read -r tok cost <<< "$(token_usage "$n")"
     printf '%-16s %-7s %-12s %3dm%02ds  %s changed  %s cmds  %s tok  $%s\n' "$n" "$(cat "$(f "$n" backend)")" "$st" $((el/60)) $((el%60)) "$(changed_count "$n")" "$(cmd_count "$n")" "$tok" "$cost";
   done;;
