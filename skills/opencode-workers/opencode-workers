@@ -12,6 +12,8 @@
 # Works in any git repo: state is kept per repo under /tmp/opencode-workers/<repo>-<hash>.
 # Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
 # Optional per-repo rules: $OPENCODE_WORKERS_REPO/.agent-rules.md (appended to generic rules).
+# Read whole before running, so editing this file cannot break a running command.
+{
 set -u
 REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 [ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)"; exit 1; }
@@ -111,6 +113,10 @@ seed_build() {
   done
   return 0
 }
+# task_key: $1=task name ; flat name for files and folders (feat/x -> feat-x)
+task_key() { echo "${1//\//-}"; }
+# branch_of: $1=key ; the task's git branch
+branch_of() { cat "$(f "$1" branch)" 2>/dev/null || echo "$1"; }
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
@@ -131,6 +137,9 @@ launch() {
   [ "$mode" = resume ] && echo "$msg" > "$(f "$n" resume)"
   ( cd "$wt" && setsid bash -c "echo \$\$ > '$(f "$n" pid)'; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
 }
+# A task name may carry a branch type (feat/x, fix/x): the branch keeps it, files use the flat key (feat-x).
+BRANCH=${2:-}
+if [ "${1:-}" != run ] && [ $# -ge 2 ]; then set -- "$1" "$(task_key "$2")" "${@:3}"; fi
 case "${1:-}" in
 start)
   n=$2 b=$3 prompt=$4 eff=${5:-low} tmo=${6:-0}
@@ -139,15 +148,16 @@ start)
   if git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
     wt=$WT_DIR/$n; ignore_worktrees
     if [ ! -d "$wt" ]; then
-      if git -C "$REPO" rev-parse -q --verify "$n" >/dev/null; then
+      if git -C "$REPO" rev-parse -q --verify "$BRANCH" >/dev/null; then
         # resume parked work: reuse the task's existing branch (e.g. after /tmp was wiped)
-        git -C "$REPO" worktree add -q "$wt" "$n" || exit 1
+        git -C "$REPO" worktree add -q "$wt" "$BRANCH" || exit 1
       else
-        git -C "$REPO" worktree add -q -b "$n" "$wt" "${OPENCODE_WORKERS_BASE:-HEAD}" || exit 1
+        git -C "$REPO" worktree add -q -b "$BRANCH" "$wt" "${OPENCODE_WORKERS_BASE:-HEAD}" || exit 1
       fi
       seed_build "$wt"
     fi
   else wt=$REPO; echo "note: no commits yet, running in place in $wt"; fi
+  echo "$BRANCH" > "$(f "$n" branch)"
   [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
@@ -185,11 +195,15 @@ stats)
     { n[$4]++; secs[$4] += $6; if ($7 != 0) fail[$4]++; if ($8 != "-") { t[$4] += $8; tn[$4]++ } }
     END { for (b in n) printf "%-8s %5d %9.0f %9d %12s\n", b, n[b], secs[b] / n[b], fail[b], (tn[b] ? sprintf("%.0f", t[b] / tn[b]) : "-") }' "$HERE/history.tsv";;
 drop) n=$2; record "$n"; wt=$(wtof "$n" 2>/dev/null); [ "$wt" != "$REPO" ] && [ -n "$wt" ] && git -C "$REPO" worktree remove --force "$wt" 2>/dev/null
-  rm -f "$ROOT/$n".*; echo "dropped $n (branch $n kept)";;
+  br=$(branch_of "$n"); rm -f "$ROOT/$n".*; echo "dropped $n (branch $br kept)";;
 run) shift
   "$0" start "$@" || exit 1
-  "$0" wait "$1" >/dev/null
-  echo "== $1 finished: $("$0" status | grep "^$1 ")"
-  "$0" result "$1" | head -60;;
+  key=$(task_key "$1")
+  "$0" wait "$key" >/dev/null
+  echo "== $1 finished: $("$0" status | grep "^$key ")"
+  "$0" result "$key" | head -60
+  exit "$(cat "$(f "$key" rc)" 2>/dev/null || echo 1)";;
 *) sed -n 2,9p "$0";;
 esac
+exit
+}
