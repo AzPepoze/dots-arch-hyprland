@@ -93,6 +93,14 @@ bank_elapsed() {
 total_seconds() {
   echo $(( $(cat "$(f "$1" prior)" 2>/dev/null || echo 0) + $(run_seconds "$1") ))
 }
+# seed_build: $1=worktree ; copy the repo's build output so the first build is incremental (a copy, never a link: parallel builds must not share it)
+seed_build() {
+  local d
+  for d in ${WK_SEED_DIRS:-build .xmake}; do
+    [ -d "$REPO/$d" ] && [ ! -e "$1/$d" ] && cp -a "$REPO/$d" "$1/$d"
+  done
+  return 0
+}
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
@@ -127,6 +135,7 @@ start)
       else
         git -C "$REPO" worktree add -q -b "wk/$n" "$wt" "${WK_BASE:-HEAD}" || exit 1
       fi
+      seed_build "$wt"
     fi
   else wt=$REPO; echo "note: no commits yet, running in place in $wt"; fi
   [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
