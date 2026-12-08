@@ -27,6 +27,8 @@ const CMDS_COLOR = '#B48EAD'
 const TOKENS_COLOR = '#E5C07B'
 
 // One line per worker: name, model, state, elapsed, changed, last log line(s).
+const KEEP_FINISHED_SECONDS = 600
+
 const STATUS_PROBE = `
 root=/tmp/wk/$(basename "$PWD")-$(echo "$PWD" | cksum | cut -d' ' -f1)
 wk status 2>/dev/null | while read -r name backend state rest; do
@@ -36,6 +38,10 @@ wk status 2>/dev/null | while read -r name backend state rest; do
   cmds=$(echo "$rest" | awk '{print $4}')
   tokens=$(echo "$rest" | awk '{print $6}')
   cost=$(echo "$rest" | awk '{print $8}' | tr -d '$')
+  if [ -f "$root/$name.done" ]; then
+    age=$(( $(date +%s) - $(stat -c %Y "$root/$name.done") ))
+    [ "$age" -gt ${KEEP_FINISHED_SECONDS} ] && continue
+  fi
   model=$(cat "$root/$name.model" 2>/dev/null || echo "$backend")
   tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
   printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$cmds" "$tokens" "$cost" "$tail"
@@ -161,7 +167,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" width="100%">
         <Text>
-          <Text bold>{TITLE}</Text> <Text dimColor>{running} running, {list.length} total</Text>
+          <Text bold>{TITLE}</Text> <Text dimColor>{running} running, {list.length - running} finished in the last {KEEP_FINISHED_SECONDS / 60} min</Text>
         </Text>
         {failed !== '' && <Text color={STATUS_FAILED.color}>{failed}</Text>}
         {list.length === 0 && <Text dimColor>No workers in this repo. Start one with wk run.</Text>}
