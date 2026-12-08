@@ -57,6 +57,17 @@ wt_pids() {
     case "$c/" in "$1"/*) echo "$p";; esac
   done
 }
+# changed_count: $1=name ; files changed since the task's base commit, committed or not
+changed_count() {
+  local wt base; wt=$(wtof "$1" 2>/dev/null) || { echo 0; return; }
+  base=$(cat "$(f "$1" base)" 2>/dev/null)
+  if [ -z "$base" ]; then git -C "$wt" status --short 2>/dev/null | wc -l; return; fi
+  { git -C "$wt" diff --name-only "$base" 2>/dev/null; git -C "$wt" ls-files --others --exclude-standard 2>/dev/null; } | sort -u | grep -c .
+}
+# cmd_count: $1=name ; shell commands the worker ran, from its log
+cmd_count() {
+  clean < "$(f "$1" log)" 2>/dev/null | grep -c '^\$ '
+}
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
@@ -92,6 +103,7 @@ start)
       fi
     fi
   else wt=$REPO; echo "note: no commits yet, running in place in $wt"; fi
+  [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
   { cat "$HERE/common.md"; [ -f "$REPO/.wk-rules.md" ] && { echo; cat "$REPO/.wk-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
@@ -100,7 +112,7 @@ status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
     st=running; [ -f "$(f "$n" done)" ] && st="done rc=$(cat "$(f "$n" rc)")"
     el=$(( $(date +%s) - $(cat "$s") )); [ -f "$(f "$n" done)" ] && el=$(( $(stat -c %Y "$(f "$n" done)") - $(cat "$s") ))
-    printf '%-16s %-7s %-12s %4dm  %s\n' "$n" "$(cat "$(f "$n" backend)")" "$st" $((el/60)) "$(git -C "$(wtof "$n")" status --short 2>/dev/null | wc -l) changed";
+    printf '%-16s %-7s %-12s %3dm%02ds  %s changed  %s cmds\n' "$n" "$(cat "$(f "$n" backend)")" "$st" $((el/60)) $((el%60)) "$(changed_count "$n")" "$(cmd_count "$n")";
   done;;
 peek) n=${3:-25}; clean < "$(f "$2" log)" | grep -vE '^\s*$' | tail -n "$n" | cut -c1-200; echo "--- $(git -C "$(wtof "$2")" status --short | wc -l) changed files";;
 wait) shift; for n in "$@"; do until [ -f "$(f "$n" done)" ]; do sleep 5; done; echo "$n done rc=$(cat "$(f "$n" rc)")"; done;;

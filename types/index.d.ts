@@ -4,6 +4,7 @@ export type Worker = {
   state: string
   elapsed: string
   changed: string
+  cmds: string
   tail: string[]
 }
 

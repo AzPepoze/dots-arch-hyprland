@@ -30,9 +30,10 @@ wk status 2>/dev/null | while read -r name backend state rest; do
   case "$state" in done) state="$state $(echo "$rest" | awk '{print $1}')"; rest=$(echo "$rest" | cut -d' ' -f2-);; esac
   elapsed=$(echo "$rest" | awk '{print $1}')
   changed=$(echo "$rest" | awk '{print $2}')
+  cmds=$(echo "$rest" | awk '{print $4}')
   model=$(cat "$root/$name.model" 2>/dev/null || echo "$backend")
   tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
-  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$tail"
+  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$cmds" "$tail"
 done
 `
 
@@ -45,7 +46,7 @@ tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 // State
 // ============================
 
-const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-1' })
+const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-2' })
 const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
 const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
 const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
@@ -63,9 +64,9 @@ function parse(text: string): Worker[] {
     .split('\n')
     .filter(line => line.trim() !== '')
     .map(line => {
-      const [name = '', model = '', state = '', elapsed = '', changed = '', tail = ''] = line.split('\t')
+      const [name = '', model = '', state = '', elapsed = '', changed = '', cmds = '', tail = ''] = line.split('\t')
       const lines = clean(tail).split(FIELD_SEP).filter(Boolean)
-      return { name, model, state, elapsed, changed, tail: lines }
+      return { name, model, state, elapsed, changed, cmds, tail: lines }
     })
 }
 
@@ -129,7 +130,7 @@ export const register: Register = on => {
             <Text>
               <Text color={status.color}>{status.icon}</Text> <Text bold>{name}</Text> <Text color={status.color}>{status.label}</Text> {worker?.elapsed ?? ''}
             </Text>
-            <Text dimColor>{worker?.model ?? ''}, {worker?.changed ?? '0'} files changed</Text>
+            <Text dimColor>{worker?.model ?? ''}, {worker?.changed ?? '0'} files changed, {worker?.cmds ?? '0'} commands run</Text>
           </Box>
           {lines.length === 0 && <Text dimColor>Waiting for the log…</Text>}
           {lines.slice(-rows).map(line => (
@@ -156,7 +157,7 @@ export const register: Register = on => {
                 <Text>
                   <Text color={status.color}>{status.icon}</Text> <Text bold>{w.name}</Text> <Text color={status.color}>{status.label}</Text> {w.elapsed}
                 </Text>
-                <Text dimColor>{w.model}, {w.changed} files changed</Text>
+                <Text dimColor>{w.model}, {w.changed} files changed, {w.cmds} commands run</Text>
                 {w.state === 'running' && w.tail.map(line => (
                   <Text dimColor wrap="truncate">{line}</Text>
                 ))}
