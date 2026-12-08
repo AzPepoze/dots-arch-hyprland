@@ -31,7 +31,17 @@ model_of() {
 }
 HERE=$(dirname "$(readlink -f "$0")")
 clean() { sed 's/\x1b\[[0-9;]*m//g'; }
+WT_DIR=${WK_WT_DIR:-$REPO/.worktrees}
 f() { echo "$ROOT/$1.$2"; }
+# ignore_worktrees: keep the in-repo worktree folder out of git status (local exclude, not .gitignore)
+ignore_worktrees() {
+  local ex rel
+  ex=$(git -C "$REPO" rev-parse --git-path info/exclude)
+  case "$ex" in /*) ;; *) ex=$REPO/$ex;; esac
+  rel=${WT_DIR#"$REPO"/}
+  [ "$rel" = "$WT_DIR" ] && return 0
+  grep -qxF "/$rel/" "$ex" 2>/dev/null || { mkdir -p "$(dirname "$ex")"; echo "/$rel/" >> "$ex"; }
+}
 wtof() { cat "$(f "$1" wt)"; }
 # record: append one finished task to history.tsv (date, repo, name, backend, effort, seconds, rc, tokens)
 record() {
@@ -127,7 +137,7 @@ start)
   model_of "$b" >/dev/null || { echo "model must be ds, pro, tinsel, subq, subq-go or a provider/model id"; exit 1; }
   [ -f "$prompt" ] || { echo "no prompt file: $prompt"; exit 1; }
   if git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
-    wt=$ROOT/$n
+    wt=$WT_DIR/$n; ignore_worktrees
     if [ ! -d "$wt" ]; then
       if git -C "$REPO" rev-parse -q --verify "wk/$n" >/dev/null; then
         # resume parked work: reuse the task's existing branch (e.g. after /tmp was wiped)
