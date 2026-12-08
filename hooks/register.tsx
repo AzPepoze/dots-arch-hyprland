@@ -21,6 +21,7 @@ const STATUS_RUNNING: Status = { icon: '◐', color: '#E0A526', label: 'running'
 const STATUS_DONE: Status = { icon: '✔', color: '#5FB878', label: 'done' }
 const STATUS_STOPPED: Status = { icon: '■', color: '#8A8F98', label: 'stopped' }
 const STATUS_FAILED: Status = { icon: '✘', color: '#E5534B', label: 'failed' }
+const TITLE = 'OpenCode workers'
 
 // One line per worker: name, model, state, elapsed, changed, last log line(s).
 const STATUS_PROBE = `
@@ -121,9 +122,10 @@ export const register: Register = on => {
       const status = statusOf(worker?.state ?? '')
       const lines = await read($, log)
       return (
-        <Box flexDirection="column">
+        <Box flexDirection="column" width="100%">
+          <Text bold>{TITLE}</Text>
           <Button onPress={back} hotkey="b">Back to all workers</Button>
-          <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column">
+          <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column" width="100%">
             <Text>
               <Text color={status.color}>{status.icon}</Text> <Text bold>{name}</Text> <Text color={status.color}>{status.label}</Text> {worker?.elapsed ?? ''}
             </Text>
@@ -137,15 +139,20 @@ export const register: Register = on => {
       )
     }
 
+    const running = list.filter(w => w.state === 'running').length
+
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" width="100%">
+        <Text>
+          <Text bold>{TITLE}</Text> <Text dimColor>{running} running, {list.length} total</Text>
+        </Text>
         {failed !== '' && <Text color={STATUS_FAILED.color}>{failed}</Text>}
         {list.length === 0 && <Text dimColor>No workers in this repo. Start one with wk run.</Text>}
         {list.map(w => {
           const status = statusOf(w.state)
           return (
             <Button key={w.name} plain onPress={open(w.name)} label={`${w.name} ${status.label}`}>
-              <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column">
+              <Box borderStyle="round" borderColor={status.color} paddingX={1} flexDirection="column" width="100%">
                 <Text>
                   <Text color={status.color}>{status.icon}</Text> <Text bold>{w.name}</Text> <Text color={status.color}>{status.label}</Text> {w.elapsed}
                 </Text>
