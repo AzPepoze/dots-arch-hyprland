@@ -130,9 +130,9 @@ launch() {
   # resume reuses the model the task started with, not whatever OPENCODE_WORKERS_DS_MODEL is set to now
   if [ "$mode" = new ]; then echo "$model" > "$(f "$n" model)"; elif [ -s "$(f "$n" model)" ]; then model=$(cat "$(f "$n" model)"); fi
   if [ "$mode" = new ]; then
-    cmd="$tc opencode run -m '$model' --auto --title 'opencode-workers-$n' \"\$(cat '$(f "$n" prompt)')\""
+    cmd="$tc opencode run --standalone -m '$model' --auto --title 'opencode-workers-$n' \"\$(cat '$(f "$n" prompt)')\""
   else
-    cmd="$tc opencode run -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
+    cmd="$tc opencode run --standalone -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
   fi
   [ "$mode" = resume ] && echo "$msg" > "$(f "$n" resume)"
   ( cd "$wt" && setsid bash -c "echo \$\$ > '$(f "$n" pid)'; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
