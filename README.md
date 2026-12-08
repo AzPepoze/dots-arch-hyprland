@@ -22,4 +22,4 @@ Needs `opencode` on PATH and a git repository to run workers in.
 |---|---|
 | How Claude uses the workers | [skills/opencode-workers/SKILL.md](skills/opencode-workers/SKILL.md) |
 | Rules every worker gets | [skills/opencode-workers/common.md](skills/opencode-workers/common.md) |
-| Per-repo worker rules | put them in `<repo>/.opencode-rules.md` |
+| Per-repo worker rules | put them in `<repo>/.agent-rules.md` |

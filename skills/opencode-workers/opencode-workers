@@ -11,7 +11,7 @@
 #   opencode-workers stats                  measured history per backend: runs, avg seconds, failures, avg tokens
 # Works in any git repo: state is kept per repo under /tmp/opencode-workers/<repo>-<hash>.
 # Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
-# Optional per-repo rules: $OPENCODE_WORKERS_REPO/.opencode-rules.md (appended to generic rules).
+# Optional per-repo rules: $OPENCODE_WORKERS_REPO/.agent-rules.md (appended to generic rules).
 set -u
 REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 [ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)"; exit 1; }
@@ -151,7 +151,7 @@ start)
   [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
-  { cat "$HERE/common.md"; [ -f "$REPO/.opencode-rules.md" ] && { echo; cat "$REPO/.opencode-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
+  { cat "$HERE/common.md"; [ -f "$REPO/.agent-rules.md" ] && { echo; cat "$REPO/.agent-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
   launch "$n" "$b" new; echo "started $n ($b/$eff) in $wt";;
 status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
