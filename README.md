@@ -9,9 +9,9 @@ A Claude Code plugin for delegating coding tasks to [OpenCode](https://opencode.
 ## Quick start
 
 ```sh
-git clone <this repo> ~/Project/opencode
-ln -s ~/Project/opencode ~/.claude/skills/opencode
-ln -s ~/Project/opencode/skills/opencode-workers/wk ~/.local/bin/wk
+git clone <this repo> ~/Project/claudecode-opencode-plugin
+ln -s ~/Project/claudecode-opencode-plugin ~/.claude/skills/opencode
+ln -s ~/Project/claudecode-opencode-plugin/skills/opencode-workers/wk ~/.local/bin/wk
 ```
 
 Needs `opencode` on PATH and a git repository to run workers in.
