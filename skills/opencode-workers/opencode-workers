@@ -1,22 +1,22 @@
 #!/bin/bash
-# wk: run OpenCode coding workers, tracked and controllable.
-#   wk start <name> <model> <prompt-file> [low|medium|high|max] [timeout-secs|0]
+# opencode-workers: run OpenCode coding workers, tracked and controllable.
+#   opencode-workers start <name> <model> <prompt-file> [low|medium|high|max] [timeout-secs|0]
 #        model = alias (ds, pro, tinsel, subq, subq-go) or any full `opencode models` id (provider/model)
 #        effort becomes the #variant for models that have one (ds, pro); ignored otherwise
-#        runs in its own git worktree (branch wk/<name>); if the repo has no commits yet, runs in place
-#   wk run <same args as start>   start + wait + print the report: launch THIS with run_in_background so the
-#        harness notifies you the moment the worker finishes (a bare `wk start` gives no notification)
-#   wk status | wk peek <name> [n] | wk wait <name>... | wk result <name>
-#   wk diff <name> | wk stop <name> | wk resume <name> [msg] | wk drop <name> (also logs the run to history.tsv)
-#   wk stats                  measured history per backend: runs, avg seconds, failures, avg tokens
-# Works in any git repo: state is kept per repo under /tmp/wk/<repo>-<hash>.
-# Env: WK_REPO (default: git toplevel of cwd), WK_ROOT (override state dir), WK_DS_MODEL.
-# Optional per-repo rules: $WK_REPO/.wk-rules.md (appended to generic rules).
+#        runs in its own git worktree (branch opencode/<name>); if the repo has no commits yet, runs in place
+#   opencode-workers run <same args as start>   start + wait + print the report: launch THIS with run_in_background so the
+#        harness notifies you the moment the worker finishes (a bare `opencode-workers start` gives no notification)
+#   opencode-workers status | opencode-workers peek <name> [n] | opencode-workers wait <name>... | opencode-workers result <name>
+#   opencode-workers diff <name> | opencode-workers stop <name> | opencode-workers resume <name> [msg] | opencode-workers drop <name> (also logs the run to history.tsv)
+#   opencode-workers stats                  measured history per backend: runs, avg seconds, failures, avg tokens
+# Works in any git repo: state is kept per repo under /tmp/opencode-workers/<repo>-<hash>.
+# Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
+# Optional per-repo rules: $OPENCODE_WORKERS_REPO/.opencode-rules.md (appended to generic rules).
 set -u
-REPO=${WK_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
-[ -n "$REPO" ] || { echo "wk: run inside a git repo (or set WK_REPO)"; exit 1; }
-ROOT=${WK_ROOT:-/tmp/wk/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
-DS_MODEL=${WK_DS_MODEL:-opencode-go/deepseek-v4.1-flash}
+REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
+[ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)"; exit 1; }
+ROOT=${OPENCODE_WORKERS_ROOT:-/tmp/opencode-workers/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
+DS_MODEL=${OPENCODE_WORKERS_DS_MODEL:-opencode-go/deepseek-v4.1-flash}
 # alias -> "model-id variant-flag" (variant-flag 1 = accepts #low..#max)
 model_of() {
   case "$1" in
@@ -31,7 +31,7 @@ model_of() {
 }
 HERE=$(dirname "$(readlink -f "$0")")
 clean() { sed 's/\x1b\[[0-9;]*m//g'; }
-WT_DIR=${WK_WT_DIR:-$REPO/.worktrees}
+WT_DIR=${OPENCODE_WORKERS_WT_DIR:-$REPO/.worktrees}
 f() { echo "$ROOT/$1.$2"; }
 # ignore_worktrees: keep the in-repo worktree folder out of git status (local exclude, not .gitignore)
 ignore_worktrees() {
@@ -106,7 +106,7 @@ total_seconds() {
 # seed_build: $1=worktree ; copy the repo's build output so the first build is incremental (a copy, never a link: parallel builds must not share it)
 seed_build() {
   local d
-  for d in ${WK_SEED_DIRS:-build .xmake}; do
+  for d in ${OPENCODE_WORKERS_SEED_DIRS:-build .xmake}; do
     [ -d "$REPO/$d" ] && [ ! -e "$1/$d" ] && cp -a "$REPO/$d" "$1/$d"
   done
   return 0
@@ -121,10 +121,10 @@ launch() {
   local cmd model v
   set -- $(model_of "$b"); model=$1
   if [ "$2" = 1 ]; then v=$eff; [ "$v" = medium ] && v=high; model="$model#$v"; fi
-  # resume reuses the model the task started with, not whatever WK_DS_MODEL is set to now
+  # resume reuses the model the task started with, not whatever OPENCODE_WORKERS_DS_MODEL is set to now
   if [ "$mode" = new ]; then echo "$model" > "$(f "$n" model)"; elif [ -s "$(f "$n" model)" ]; then model=$(cat "$(f "$n" model)"); fi
   if [ "$mode" = new ]; then
-    cmd="$tc opencode run -m '$model' --auto --title 'wk-$n' \"\$(cat '$(f "$n" prompt)')\""
+    cmd="$tc opencode run -m '$model' --auto --title 'opencode-workers-$n' \"\$(cat '$(f "$n" prompt)')\""
   else
     cmd="$tc opencode run -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
   fi
@@ -139,11 +139,11 @@ start)
   if git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
     wt=$WT_DIR/$n; ignore_worktrees
     if [ ! -d "$wt" ]; then
-      if git -C "$REPO" rev-parse -q --verify "wk/$n" >/dev/null; then
+      if git -C "$REPO" rev-parse -q --verify "opencode/$n" >/dev/null; then
         # resume parked work: reuse the task's existing branch (e.g. after /tmp was wiped)
-        git -C "$REPO" worktree add -q "$wt" "wk/$n" || exit 1
+        git -C "$REPO" worktree add -q "$wt" "opencode/$n" || exit 1
       else
-        git -C "$REPO" worktree add -q -b "wk/$n" "$wt" "${WK_BASE:-HEAD}" || exit 1
+        git -C "$REPO" worktree add -q -b "opencode/$n" "$wt" "${OPENCODE_WORKERS_BASE:-HEAD}" || exit 1
       fi
       seed_build "$wt"
     fi
@@ -151,7 +151,7 @@ start)
   [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
-  { cat "$HERE/common.md"; [ -f "$REPO/.wk-rules.md" ] && { echo; cat "$REPO/.wk-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
+  { cat "$HERE/common.md"; [ -f "$REPO/.opencode-rules.md" ] && { echo; cat "$REPO/.opencode-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
   launch "$n" "$b" new; echo "started $n ($b/$eff) in $wt";;
 status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
@@ -180,12 +180,12 @@ stop) pid=$(cat "$(f "$2" pid)" 2>/dev/null)
   echo 143 > "$(f "$2" rc)"; touch "$(f "$2" done)"; echo "stopped $2";;
 resume) n=$2; launch "$n" "$(cat "$(f "$n" backend)")" resume "${3:-Continue where you stopped, finish the task, then give the full final report (files changed, commands run with results, what you could not verify).}"; echo "resumed $n";;
 stats)
-  [ -s "$HERE/history.tsv" ] || { echo "no history yet (finished tasks are logged when you run: wk drop <name>)"; exit 0; }
+  [ -s "$HERE/history.tsv" ] || { echo "no history yet (finished tasks are logged when you run: opencode-workers drop <name>)"; exit 0; }
   awk -F'\t' 'BEGIN { printf "%-8s %5s %9s %9s %12s\n", "backend", "runs", "avg sec", "failures", "avg tokens" }
     { n[$4]++; secs[$4] += $6; if ($7 != 0) fail[$4]++; if ($8 != "-") { t[$4] += $8; tn[$4]++ } }
     END { for (b in n) printf "%-8s %5d %9.0f %9d %12s\n", b, n[b], secs[b] / n[b], fail[b], (tn[b] ? sprintf("%.0f", t[b] / tn[b]) : "-") }' "$HERE/history.tsv";;
 drop) n=$2; record "$n"; wt=$(wtof "$n" 2>/dev/null); [ "$wt" != "$REPO" ] && [ -n "$wt" ] && git -C "$REPO" worktree remove --force "$wt" 2>/dev/null
-  rm -f "$ROOT/$n".*; echo "dropped $n (branch wk/$n kept)";;
+  rm -f "$ROOT/$n".*; echo "dropped $n (branch opencode/$n kept)";;
 run) shift
   "$0" start "$@" || exit 1
   "$0" wait "$1" >/dev/null
