@@ -45,10 +45,10 @@ tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 // State
 // ============================
 
-const workers = atom({ plugin: 'claudecode-opencode-plugin', key: 'workers' } as const, [], { shape: 'workers-1' })
-const error = atom({ plugin: 'claudecode-opencode-plugin', key: 'error' } as const, '')
-const selected = atom({ plugin: 'claudecode-opencode-plugin', key: 'selected' } as const, '')
-const log = atom({ plugin: 'claudecode-opencode-plugin', key: 'log' } as const, [])
+const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-1' })
+const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
+const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
+const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
 
 // ============================
 // Helpers
@@ -82,7 +82,7 @@ function statusOf(state: string): Status {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'wk', description: 'Show OpenCode workers in a pane' })
+    await $.command.register({ name: 'opencode', description: 'Show OpenCode workers in a pane' })
     const cwd = await $.session.cwd()
     $.clock.every(POLL_MS, async () => {
       const ran = await $.process.run(['bash', '-c', STATUS_PROBE], { cwd })
@@ -98,7 +98,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'wk' }, async $ => {
+  on('command.run', { command: 'opencode' }, async $ => {
     await $.ui.open({ id: PANE, title: 'OpenCode workers' })
 
     return { text: 'OpenCode workers pane opened.' }

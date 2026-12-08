@@ -4,13 +4,13 @@ A Claude Code plugin for delegating coding tasks to [OpenCode](https://opencode.
 
 - **Skill `opencode-workers`**: how Claude starts, watches, stops, resumes and reviews workers with the `wk` tool.
 - **`wk`**: runs each task with `opencode run` in its own git worktree, tracked and stoppable.
-- **Workers pane**: a live pane beside the chat with each worker's model, state, elapsed time, changed files and last log lines. Open it with `/wk`.
+- **Workers pane**: a live pane beside the chat with each worker's model, state, elapsed time, changed files and last log lines. Open it with `/opencode`.
 
 ## Quick start
 
 ```sh
 git clone <this repo> ~/Project/claudecode-opencode-plugin
-ln -s ~/Project/claudecode-opencode-plugin ~/.claude/skills/claudecode-opencode-plugin
+ln -s ~/Project/claudecode-opencode-plugin ~/.claude/skills/opencode
 ln -s ~/Project/claudecode-opencode-plugin/skills/opencode-workers/wk ~/.local/bin/wk
 ```
 

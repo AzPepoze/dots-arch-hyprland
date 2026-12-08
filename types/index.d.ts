@@ -9,6 +9,6 @@ export type Worker = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'claudecode-opencode-plugin': { workers: Shaped<Worker[]>; error: string; selected: string; log: string[] }
+    'opencode': { workers: Shaped<Worker[]>; error: string; selected: string; log: string[] }
   }
 }
