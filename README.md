@@ -1,4 +1,4 @@
-# opencode
+# claudecode-opencode-plugin
 
 A Claude Code plugin for delegating coding tasks to [OpenCode](https://opencode.ai) workers.
 
@@ -10,7 +10,7 @@ A Claude Code plugin for delegating coding tasks to [OpenCode](https://opencode.
 
 ```sh
 git clone <this repo> ~/Project/claudecode-opencode-plugin
-ln -s ~/Project/claudecode-opencode-plugin ~/.claude/skills/opencode
+ln -s ~/Project/claudecode-opencode-plugin ~/.claude/skills/claudecode-opencode-plugin
 ln -s ~/Project/claudecode-opencode-plugin/skills/opencode-workers/wk ~/.local/bin/wk
 ```
 

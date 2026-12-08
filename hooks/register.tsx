@@ -45,10 +45,10 @@ tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 // State
 // ============================
 
-const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-1' })
-const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
-const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
-const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
+const workers = atom({ plugin: 'claudecode-opencode-plugin', key: 'workers' } as const, [], { shape: 'workers-1' })
+const error = atom({ plugin: 'claudecode-opencode-plugin', key: 'error' } as const, '')
+const selected = atom({ plugin: 'claudecode-opencode-plugin', key: 'selected' } as const, '')
+const log = atom({ plugin: 'claudecode-opencode-plugin', key: 'log' } as const, [])
 
 // ============================
 // Helpers
