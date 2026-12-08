@@ -22,6 +22,8 @@ const STATUS_DONE: Status = { icon: '✔', color: '#5FB878', label: 'done' }
 const STATUS_STOPPED: Status = { icon: '■', color: '#8A8F98', label: 'stopped' }
 const STATUS_FAILED: Status = { icon: '✘', color: '#E5534B', label: 'failed' }
 const TITLE = 'OpenCode workers'
+const FILES_COLOR = '#5DADE2'
+const CMDS_COLOR = '#B48EAD'
 
 // One line per worker: name, model, state, elapsed, changed, last log line(s).
 const STATUS_PROBE = `
@@ -130,7 +132,10 @@ export const register: Register = on => {
             <Text>
               <Text color={status.color}>{status.icon}</Text> <Text bold>{name}</Text> <Text color={status.color}>{status.label}</Text> {worker?.elapsed ?? ''}
             </Text>
-            <Text dimColor>{worker?.model ?? ''}, {worker?.changed ?? '0'} files changed, {worker?.cmds ?? '0'} commands run</Text>
+            <Text dimColor>{worker?.model ?? ''}</Text>
+            <Text>
+              <Text color={FILES_COLOR}>{worker?.changed ?? '0'}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{worker?.cmds ?? '0'}</Text> <Text dimColor>commands run</Text>
+            </Text>
           </Box>
           {lines.length === 0 && <Text dimColor>Waiting for the log…</Text>}
           {lines.slice(-rows).map(line => (
@@ -157,7 +162,10 @@ export const register: Register = on => {
                 <Text>
                   <Text color={status.color}>{status.icon}</Text> <Text bold>{w.name}</Text> <Text color={status.color}>{status.label}</Text> {w.elapsed}
                 </Text>
-                <Text dimColor>{w.model}, {w.changed} files changed, {w.cmds} commands run</Text>
+                <Text dimColor>{w.model}</Text>
+                <Text>
+                  <Text color={FILES_COLOR}>{w.changed}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{w.cmds}</Text> <Text dimColor>commands run</Text>
+                </Text>
                 {w.state === 'running' && w.tail.map(line => (
                   <Text dimColor wrap="truncate">{line}</Text>
                 ))}
