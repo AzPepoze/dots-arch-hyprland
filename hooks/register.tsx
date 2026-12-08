@@ -24,6 +24,7 @@ const STATUS_FAILED: Status = { icon: '✘', color: '#E5534B', label: 'failed' }
 const TITLE = 'OpenCode workers'
 const FILES_COLOR = '#5DADE2'
 const CMDS_COLOR = '#B48EAD'
+const TOKENS_COLOR = '#E5C07B'
 
 // One line per worker: name, model, state, elapsed, changed, last log line(s).
 const STATUS_PROBE = `
@@ -33,9 +34,11 @@ wk status 2>/dev/null | while read -r name backend state rest; do
   elapsed=$(echo "$rest" | awk '{print $1}')
   changed=$(echo "$rest" | awk '{print $2}')
   cmds=$(echo "$rest" | awk '{print $4}')
+  tokens=$(echo "$rest" | awk '{print $6}')
+  cost=$(echo "$rest" | awk '{print $8}' | tr -d '$')
   model=$(cat "$root/$name.model" 2>/dev/null || echo "$backend")
   tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
-  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$cmds" "$tail"
+  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$name" "$model" "$state" "$elapsed" "$changed" "$cmds" "$tokens" "$cost" "$tail"
 done
 `
 
@@ -48,7 +51,7 @@ tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 // State
 // ============================
 
-const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-2' })
+const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-3' })
 const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
 const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
 const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
@@ -66,10 +69,18 @@ function parse(text: string): Worker[] {
     .split('\n')
     .filter(line => line.trim() !== '')
     .map(line => {
-      const [name = '', model = '', state = '', elapsed = '', changed = '', cmds = '', tail = ''] = line.split('\t')
+      const [name = '', model = '', state = '', elapsed = '', changed = '', cmds = '', tokens = '', cost = '', tail = ''] = line.split('\t')
       const lines = clean(tail).split(FIELD_SEP).filter(Boolean)
-      return { name, model, state, elapsed, changed, cmds, tail: lines }
+      return { name, model, state, elapsed, changed, cmds, tokens: formatTokens(tokens), cost, tail: lines }
     })
+}
+
+function formatTokens(raw: string): string {
+  const count = Number(raw)
+  if (!Number.isFinite(count) || raw === '' || raw === '-') return '-'
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
+  if (count >= 1_000) return `${Math.round(count / 1_000)}k`
+  return String(count)
 }
 
 function statusOf(state: string): Status {
@@ -134,7 +145,7 @@ export const register: Register = on => {
             </Text>
             <Text dimColor>{worker?.model ?? ''}</Text>
             <Text>
-              <Text color={FILES_COLOR}>{worker?.changed ?? '0'}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{worker?.cmds ?? '0'}</Text> <Text dimColor>commands run</Text>
+              <Text color={FILES_COLOR}>{worker?.changed ?? '0'}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{worker?.cmds ?? '0'}</Text> <Text dimColor>commands run</Text>   <Text color={TOKENS_COLOR}>{worker?.tokens ?? '-'}</Text> <Text dimColor>tokens</Text>
             </Text>
           </Box>
           {lines.length === 0 && <Text dimColor>Waiting for the log…</Text>}
@@ -164,7 +175,7 @@ export const register: Register = on => {
                 </Text>
                 <Text dimColor>{w.model}</Text>
                 <Text>
-                  <Text color={FILES_COLOR}>{w.changed}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{w.cmds}</Text> <Text dimColor>commands run</Text>
+                  <Text color={FILES_COLOR}>{w.changed}</Text> <Text dimColor>files changed</Text>   <Text color={CMDS_COLOR}>{w.cmds}</Text> <Text dimColor>commands run</Text>   <Text color={TOKENS_COLOR}>{w.tokens}</Text> <Text dimColor>tokens</Text>{w.cost !== '' && w.cost !== '0.0000' && <Text dimColor> (${w.cost})</Text>}
                 </Text>
                 {w.state === 'running' && w.tail.map(line => (
                   <Text dimColor wrap="truncate">{line}</Text>

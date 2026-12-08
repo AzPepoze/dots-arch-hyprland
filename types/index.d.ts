@@ -5,6 +5,8 @@ export type Worker = {
   elapsed: string
   changed: string
   cmds: string
+  tokens: string
+  cost: string
   tail: string[]
 }
 
