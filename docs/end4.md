@@ -17,7 +17,7 @@
 | Name | Upstream | Pinned | Maps to |
 |------|----------|--------|---------|
 | `end4-pC` | [pctrade/end4-pC](https://github.com/pctrade/end4-pC) | `fdbcc08` | `shell/`. Skips `screenshots`, `tests`, `.github` and `README*`. |
-| `dots-hyprland` | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | `21733c3` | `dots/.config` to `dots/base/home/config`, `dots/.local` to `dots/base/home/local`. Skips `dots/.config/quickshell`. |
+| `dots-hyprland` | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | `cbd6bd0` | `dots/.config` to `dots/base/home/config`, `dots/.local` to `dots/base/home/local`. Skips `dots/.config/quickshell`. |
 
 ## Update notice
 
