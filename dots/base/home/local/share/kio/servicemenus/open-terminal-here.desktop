@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=KonqPopupMenu/Plugin
+MimeType=inode/directory;
+X-KDE-Protocols=file
+X-KDE-Priority=TopLevel
+Actions=openTerminalHere;
+
+[Desktop Action openTerminalHere]
+Name=Open Terminal Here
+Icon=kitty
+TryExec=kitty
+Exec=kitty --working-directory %f
