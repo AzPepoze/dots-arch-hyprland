@@ -13,11 +13,12 @@ Tool: `opencode-workers` (on PATH, works in any git repo; run `opencode-workers`
 |---|---|---|---|
 | `ds` (default) | `opencode-go/deepseek-v4.1-flash` | yes (`#low`..`#max`) | normal implementation |
 | `pro` | `opencode-go/deepseek-v4-pro` | yes | hard work: concurrency, protocols, security, big refactors |
+| `ember` | `opencode-go/muse-ember-1.1-free` | yes (`#low`..`#max`, checked 2026-12-10) | free (OpenCode Go) |
 | `subq-go` | `opencode-go/subq-savant-1.4-free` | no | second choice, mechanical edits |
 | `subq` | `opencode/subq-savant-1.4-free` | no | same model on the free Zen route (had a 126 s stall) |
 | `tinsel` | `opencode/tinsel-alpha-free` | no | free fallback; chatty, ignores strict output formats |
 
-Any full id from `opencode models` also works as the model argument. Override `ds` with `OPENCODE_WORKERS_DS_MODEL`.
+Any full id from `opencode models` also works as the model argument. Effort shows as `<model>/<effort>` in `status`, `result` and `stats`; a model with no variants shows `none` and `start` warns if you passed one. Override `ds` with `OPENCODE_WORKERS_DS_MODEL`.
 
 ## Workflow
 0. **Ask which model to use** before the first worker of a task (AskUserQuestion; `ds` recommended, listed first). Use the answer for the whole task; ask again for a new task. If the owner already picked one, don't re-ask; choose the effort yourself: `max` for hard work, `high` for normal implementation, `low`/`medium` for mechanical edits.

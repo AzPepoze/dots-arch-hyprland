@@ -1,14 +1,17 @@
 #!/bin/bash
 # opencode-workers: run OpenCode coding workers, tracked and controllable.
 #   opencode-workers start <name> <model> <prompt-file> [low|medium|high|max] [timeout-secs|0]
-#        model = alias (ds, pro, tinsel, subq, subq-go) or any full `opencode models` id (provider/model)
-#        effort becomes the #variant for models that have one (ds, pro); ignored otherwise
+#        model = alias (ds, pro, ember, tinsel, subq, subq-go) or any full `opencode models` id (provider/model)
+#        effort becomes the #variant for models that have one (ds, pro, ember); ignored otherwise (warned, shown as "none")
 #        runs in its own git worktree (branch <name>); if the repo has no commits yet, runs in place
 #   opencode-workers run <same args as start>   start + wait + print the report: launch THIS with run_in_background so the
 #        harness notifies you the moment the worker finishes (a bare `opencode-workers start` gives no notification)
 #   opencode-workers status | opencode-workers peek <name> [n] | opencode-workers wait <name>... | opencode-workers result <name>
 #   opencode-workers diff <name> | opencode-workers stop <name> | opencode-workers resume <name> [msg] | opencode-workers drop <name> (also logs the run to history.tsv)
 #   opencode-workers stats                  measured history per backend: runs, avg seconds, failures, avg tokens
+#   opencode-workers root                   the state dir for this repo (the panel reads it)
+#   opencode-workers stats-json <name>      one tab line of measured fields per worker (the panel reads it)
+#   opencode-workers today                  count of history.tsv runs logged today
 # Works in any git repo: state is kept per repo under /tmp/opencode-workers/<repo>-<hash>.
 # Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
 # Optional per-repo rules: $OPENCODE_WORKERS_REPO/.agent-rules.md (appended to generic rules).
@@ -16,14 +19,17 @@
 {
 set -u
 REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
-[ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)"; exit 1; }
+[ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)" >&2; exit 1; }
 ROOT=${OPENCODE_WORKERS_ROOT:-/tmp/opencode-workers/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
+DB=${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db
 DS_MODEL=${OPENCODE_WORKERS_DS_MODEL:-opencode-go/deepseek-v4.1-flash}
 # alias -> "model-id variant-flag" (variant-flag 1 = accepts #low..#max)
 model_of() {
   case "$1" in
     ds) echo "$DS_MODEL 1";;
     pro) echo "opencode-go/deepseek-v4-pro 1";;
+    ember) echo "opencode-go/muse-ember-1.1-free 1";;
+    opencode-go/muse-ember-1.1-free) echo "$1 1";;
     tinsel) echo "opencode/tinsel-alpha-free 0";;
     subq) echo "opencode/subq-savant-1.4-free 0";;
     subq-go) echo "opencode-go/subq-savant-1.4-free 0";;
@@ -78,11 +84,67 @@ changed_count() {
 }
 # token_usage: $1=name ; "<tokens> <cost>" summed over the worker's OpenCode sessions (needs sqlite3)
 token_usage() {
-  local db=${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db wt
+  local wt
   wt=$(wtof "$1" 2>/dev/null) || { echo "- -"; return; }
-  command -v sqlite3 >/dev/null && [ -f "$db" ] || { echo "- -"; return; }
-  sqlite3 -readonly -separator ' ' "$db" \
+  command -v sqlite3 >/dev/null && [ -f "$DB" ] || { echo "- -"; return; }
+  sqlite3 -readonly -separator ' ' "$DB" \
     "select coalesce(sum(tokens_input + tokens_output + tokens_reasoning), 0), printf('%.4f', coalesce(sum(cost), 0)) from session_v2 where directory = '$wt'" 2>/dev/null || echo "- -"
+}
+# state_of: $1=name ; running, or "done rc=N"
+state_of() {
+  if [ -f "$(f "$1" done)" ]; then echo "done rc=$(cat "$(f "$1" rc)" 2>/dev/null || echo ?)"; else echo running; fi
+}
+# session_of: $1=worktree ; id of the newest OpenCode session there (empty when no DB, no sqlite3 or no session)
+session_of() {
+  local wt=${1//\'/\'\'}
+  command -v sqlite3 >/dev/null && [ -f "$DB" ] || return 0
+  sqlite3 -readonly "$DB" "select id from session_v2 where directory = '$wt' order by time_created desc limit 1" 2>/dev/null
+}
+# db_sums: $1=session id ; "<output tokens> <think ms> <wait ms> <timed turns> <tool ms>" (- when unknown)
+db_sums() {
+  local s=$1 out
+  [ -n "$s" ] && [ -f "$DB" ] && command -v sqlite3 >/dev/null || { echo "- - - - -"; return; }
+  out=$(sqlite3 -readonly -separator ' ' "$DB" "
+    select coalesce(sum(json_extract(data,'\$.tokens.output')),0),
+           coalesce(sum(json_extract(data,'\$.time.completed') - json_extract(data,'\$.time.firstToken')),0),
+           coalesce(sum(json_extract(data,'\$.time.firstToken') - json_extract(data,'\$.time.created')),0),
+           count(*)
+      from session_message
+     where session_id = '$s' and type = 'assistant'
+       and json_extract(data,'\$.time.firstToken') is not null and json_extract(data,'\$.time.completed') is not null;
+    select coalesce(sum(time_updated - time_created),0) from session_part where session_id = '$s' and type = 'tool';" 2>/dev/null | tr '\n' ' ')
+  [ -n "${out// /}" ] && echo $out || echo "- - - - -"
+}
+# tool_counts: $1=session id ; "name=count;..." of tool calls (- when none)
+tool_counts() {
+  local s=$1
+  [ -n "$s" ] && [ -f "$DB" ] && command -v sqlite3 >/dev/null || { echo -; return; }
+  sqlite3 -readonly -separator '=' "$DB" \
+    "select json_extract(data,'\$.name'), count(*) from session_part where session_id = '$s' and type = 'tool' group by 1" 2>/dev/null \
+    | paste -sd';' - | grep . || echo -
+}
+# diff_stat: $1=name ; "<files> <insertions> <deletions>" since the task's base commit (- when no worktree)
+diff_stat() {
+  local wt base s files ins del
+  wt=$(wtof "$1" 2>/dev/null) && [ -d "$wt" ] || { echo "- - -"; return; }
+  base=$(cat "$(f "$1" base)" 2>/dev/null); base=${base:-HEAD}
+  s=$(git -C "$wt" diff --shortstat "$base" 2>/dev/null)
+  files=$(echo "$s" | grep -oE '[0-9]+ file' | grep -oE '[0-9]+')
+  ins=$(echo "$s" | grep -oE '[0-9]+ insertion' | grep -oE '[0-9]+')
+  del=$(echo "$s" | grep -oE '[0-9]+ deletion' | grep -oE '[0-9]+')
+  echo "${files:-0} ${ins:-0} ${del:-0}"
+}
+# stats_json: $1=name ; one tab line: name backend model state elapsed_s idle_s effort tools files ins del tokens cost out think_ms wait_ms turns tool_ms
+stats_json() {
+  local n=$1 wt sid sums tools dstat idle tok cost model row
+  wt=$(wtof "$n" 2>/dev/null) || wt=""
+  sid=$(session_of "$wt"); sums=$(db_sums "$sid"); tools=$(tool_counts "$sid"); dstat=$(diff_stat "$n")
+  read -r tok cost <<< "$(token_usage "$n")"
+  idle=-; [ -f "$(f "$n" log)" ] && idle=$(( $(date +%s) - $(stat -c %Y "$(f "$n" log)") ))
+  model=$(cat "$(f "$n" model)" 2>/dev/null || cat "$(f "$n" backend)")
+  row=("$n" "$(cat "$(f "$n" backend)")" "$model" "$(state_of "$n")" "$(total_seconds "$n")" "$idle" \
+    "$(cat "$(f "$n" effort)" 2>/dev/null || echo low)" "$tools" $dstat "$tok" "$cost" $sums)
+  (IFS=$'\t'; echo "${row[*]}")
 }
 # cmd_count: $1=name ; shell commands the worker ran, from its log
 cmd_count() {
@@ -143,8 +205,13 @@ if [ "${1:-}" != run ] && [ $# -ge 2 ]; then set -- "$1" "$(task_key "$2")" "${@
 case "${1:-}" in
 start)
   n=$2 b=$3 prompt=$4 eff=${5:-low} tmo=${6:-0}
-  model_of "$b" >/dev/null || { echo "model must be ds, pro, tinsel, subq, subq-go or a provider/model id"; exit 1; }
-  [ -f "$prompt" ] || { echo "no prompt file: $prompt"; exit 1; }
+  model_of "$b" >/dev/null || { echo "model must be ds, pro, ember, tinsel, subq, subq-go or a provider/model id" >&2; exit 1; }
+  set -- "$@" ""; vflag=$(model_of "$b" | cut -d' ' -f2)
+  if [ "$vflag" != 1 ]; then
+    [ -n "${5:-}" ] && echo "warning: effort '$5' ignored: $b has no effort variants"
+    eff=none
+  fi
+  [ -f "$prompt" ] || { echo "no prompt file: $prompt" >&2; exit 1; }
   if git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
     wt=$WT_DIR/$n; ignore_worktrees
     if [ ! -d "$wt" ]; then
@@ -168,11 +235,12 @@ status)
     st=running; [ -f "$(f "$n" done)" ] && st="done rc=$(cat "$(f "$n" rc)")"
     el=$(total_seconds "$n")
     read -r tok cost <<< "$(token_usage "$n")"
-    printf '%-16s %-7s %-12s %3dm%02ds  %s changed  %s cmds  %s tok  $%s\n' "$n" "$(cat "$(f "$n" backend)")" "$st" $((el/60)) $((el%60)) "$(changed_count "$n")" "$(cmd_count "$n")" "$tok" "$cost";
+    printf '%-16s %-22s %-12s %3dm%02ds  %s changed  %s cmds  %s tok  $%s\n' "$n" "$(cat "$(f "$n" backend)")/$(cat "$(f "$n" effort)")" "$st" $((el/60)) $((el%60)) "$(changed_count "$n")" "$(cmd_count "$n")" "$tok" "$cost";
   done;;
 peek) n=${3:-25}; clean < "$(f "$2" log)" | grep -vE '^\s*$' | tail -n "$n" | cut -c1-200; echo "--- $(git -C "$(wtof "$2")" status --short | wc -l) changed files";;
 wait) shift; for n in "$@"; do until [ -f "$(f "$n" done)" ]; do sleep 5; done; echo "$n done rc=$(cat "$(f "$n" rc)")"; done;;
 result)
+  echo "== $2 ($(cat "$(f "$2" backend)")/$(cat "$(f "$2" effort)"))"
   if [ -s "$(f "$2" final)" ]; then cat "$(f "$2" final)"; else echo "(no final report written; last log lines:)"; clean < "$(f "$2" log)" | tail -40; fi;;
 diff) git -C "$(wtof "$2")" add -N . 2>/dev/null; git -C "$(wtof "$2")" diff --stat; git -C "$(wtof "$2")" status --short;;
 stop) pid=$(cat "$(f "$2" pid)" 2>/dev/null)
@@ -188,12 +256,15 @@ stop) pid=$(cat "$(f "$2" pid)" 2>/dev/null)
     strays=$(wt_pids "$wt"); [ -n "$strays" ] && kill -KILL $strays 2>/dev/null
   fi
   echo 143 > "$(f "$2" rc)"; touch "$(f "$2" done)"; echo "stopped $2";;
+root) echo "$ROOT";;
+stats-json) stats_json "$2";;
+today) awk -F'\t' -v d="$(LC_ALL=C date +%F)" '$1 == d { n++ } END { print n + 0 }' "$HERE/history.tsv" 2>/dev/null || echo 0;;
 resume) n=$2; launch "$n" "$(cat "$(f "$n" backend)")" resume "${3:-Continue where you stopped, finish the task, then give the full final report (files changed, commands run with results, what you could not verify).}"; echo "resumed $n";;
 stats)
   [ -s "$HERE/history.tsv" ] || { echo "no history yet (finished tasks are logged when you run: opencode-workers drop <name>)"; exit 0; }
-  awk -F'\t' 'BEGIN { printf "%-8s %5s %9s %9s %12s\n", "backend", "runs", "avg sec", "failures", "avg tokens" }
-    { n[$4]++; secs[$4] += $6; if ($7 != 0) fail[$4]++; if ($8 != "-") { t[$4] += $8; tn[$4]++ } }
-    END { for (b in n) printf "%-8s %5d %9.0f %9d %12s\n", b, n[b], secs[b] / n[b], fail[b], (tn[b] ? sprintf("%.0f", t[b] / tn[b]) : "-") }' "$HERE/history.tsv";;
+  awk -F'\t' 'BEGIN { printf "%-34s %5s %9s %9s %12s\n", "backend/effort", "runs", "avg sec", "failures", "avg tokens" }
+    { k = $4 "/" $5; n[k]++; secs[k] += $6; if ($7 != 0) fail[k]++; if ($8 != "-") { t[k] += $8; tn[k]++ } }
+    END { for (b in n) printf "%-34s %5d %9.0f %9d %12s\n", b, n[b], secs[b] / n[b], fail[b], (tn[b] ? sprintf("%.0f", t[b] / tn[b]) : "-") }' "$HERE/history.tsv";;
 drop) n=$2; record "$n"; wt=$(wtof "$n" 2>/dev/null); [ "$wt" != "$REPO" ] && [ -n "$wt" ] && git -C "$REPO" worktree remove --force "$wt" 2>/dev/null
   br=$(branch_of "$n"); rm -f "$ROOT/$n".*; echo "dropped $n (branch $br kept)";;
 run) shift
@@ -203,7 +274,7 @@ run) shift
   echo "== $1 finished: $("$0" status | grep "^$key ")"
   "$0" result "$key" | head -60
   exit "$(cat "$(f "$key" rc)" 2>/dev/null || echo 1)";;
-*) sed -n 2,9p "$0";;
+*) sed -n 2,14p "$0";;
 esac
 exit
 }
