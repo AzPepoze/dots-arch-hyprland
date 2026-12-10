@@ -9,6 +9,7 @@ import qs
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.models.gCloud
+import qs.modules.common.models.local
 import qs.modules.common.utils
 import qs.modules.common.widgets
 import qs.services
@@ -23,6 +24,10 @@ Item {
 
     readonly property string wikiLink: "https://ii.clsty.link/en/ii-qs/02usage/#setting-it-up" // TODO: write a page for this
     readonly property string textColorDetectionScriptPath: Quickshell.shellPath("scripts/images/text-color-venv.sh")
+
+    readonly property bool localBackend: Config.options.screenTranslator.backend !== "gcloud"
+    readonly property var ocrModel: localBackend ? localVision : cloudVision
+    readonly property var translateModel: localBackend ? localTrans : cloudTrans
 
     property bool loading: true
     property var visionParagraphs: []
@@ -40,13 +45,14 @@ Item {
     }
 
     Component.onCompleted: {
-        if (GoogleCloud.tokenReady && GoogleCloud.tokenError) {
+        if (!root.localBackend && GoogleCloud.tokenReady && GoogleCloud.tokenError) {
             root.showError();
         }
-        cloudVision.annotateImage(screenshotPath);
+        root.ocrModel.annotateImage(screenshotPath);
     }
 
     function reattemptAsNeeded() {
+        if (root.localBackend) return;
         if (root.visionParagraphs == [] && GoogleCloud.tokenReady && !GoogleCloud.tokenError) {
             root.error = false;
             cloudVision.annotateImage(root.screenshotPath);
@@ -81,15 +87,15 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: {
-                    if (cloudVision.state == GCloudApi.State.Preparing)
+                    if (root.ocrModel.state == GCloudApi.State.Preparing)
                         return Translation.tr("Uploading image");
-                    else if (cloudVision.state == GCloudApi.State.Processing)
+                    else if (root.ocrModel.state == GCloudApi.State.Processing)
                         return Translation.tr("Reading image");
-                    else if (cloudVision.state == GCloudApi.State.Error)
+                    else if (root.ocrModel.state == GCloudApi.State.Error)
                         return Translation.tr("Error");
-                    else if (cloudTrans.state == GCloudApi.State.Preparing)
+                    else if (root.translateModel.state == GCloudApi.State.Preparing)
                         return Translation.tr("Getting ready to translate");
-                    else if (cloudTrans.state == GCloudApi.State.Processing)
+                    else if (root.translateModel.state == GCloudApi.State.Processing)
                         return Translation.tr("Translating");
                     else
                         return " ";
@@ -139,6 +145,7 @@ Item {
 
     function handleError(msg) {
         if (msg?.length > 0) root.errorMessage = msg;
+        else if (root.localBackend) root.errorMessage = Translation.tr("Local OCR or translation failed");
         else root.errorMessage = Translation.tr("Set your Google Cloud service account key");
         root.showError();
     }
@@ -158,23 +165,45 @@ Item {
         }
     }
 
+    LocalVision {
+        id: localVision
+        onError: (msg) => {
+            root.handleError(msg);
+        }
+        onFinished: {
+            root.visionParagraphs = outputData;
+            root.translationKeys = outputData.map(p => p.text);
+            localTrans.translateStrings(root.translationKeys);
+        }
+    }
+
     GCloudTranslate {
         id: cloudTrans
         onError: (msg) => {
             root.handleError(msg);
         }
-        onFinished: {
-            var values = outputData.translations.map(translation => translation.translatedText);
-            const keys = root.translationKeys;
-            root.translation = ({});
-            for (var i = 0; i < keys.length; i++) {
-                Object.assign(root.translation, {
-                    [keys[i]]: values[i]
-                });
-            }
-            // print("TRANSLATION:", JSON.stringify(root.translation));
-            root.loading = false;
+        onFinished: root.applyTranslation(outputData)
+    }
+
+    LocalTranslate {
+        id: localTrans
+        onError: (msg) => {
+            root.handleError(msg);
         }
+        onFinished: root.applyTranslation(outputData)
+    }
+
+    function applyTranslation(data) {
+        var values = data.translations.map(translation => translation.translatedText);
+        const keys = root.translationKeys;
+        root.translation = ({});
+        for (var i = 0; i < keys.length; i++) {
+            Object.assign(root.translation, {
+                [keys[i]]: values[i]
+            });
+        }
+        // print("TRANSLATION:", JSON.stringify(root.translation));
+        root.loading = false;
     }
 
     property real windowWidth: QsWindow.window.screen.width
