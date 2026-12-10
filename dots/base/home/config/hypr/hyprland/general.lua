@@ -3,7 +3,9 @@ hl.monitor({
     output = "",
     mode = "preferred",
     position = "auto",
-    scale = 1
+    scale = 1,
+    cm = "srgb",
+    supports_hdr = -1
 })
 
 hl.gesture({

@@ -83,7 +83,8 @@ NestableObject {
             else resetKeys.push("bitdepth")
         }
         if (changedKeys.has("cm")) {
-            if (m.cm && m.cm !== "auto") setPairs["cm"] = m.cm
+            const cm = (m.cm === "hdr" || m.cm === "hdredid") ? "srgb" : m.cm
+            if (cm && cm !== "auto") setPairs["cm"] = cm
             else resetKeys.push("cm")
         }
         if (changedKeys.has("sdrBrightness")) setPairs["sdrbrightness"] = m.sdrBrightness

@@ -286,6 +286,9 @@ if __name__ == "__main__":
             if v == "[[EMPTY]]":
                 reset_keys.append(k)
             else:
+                if k == "cm" and v in ("hdr", "hdredid"):
+                    print(f"Warning: cm={v} is disabled, coercing to srgb")
+                    v = "srgb"
                 set_pairs.append((k, v))
 
         if set_pairs or reset_keys:
