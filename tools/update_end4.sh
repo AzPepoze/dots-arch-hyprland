@@ -33,10 +33,12 @@ list_map() {
     local from to role exclude log total
     IFS='|' read -r from to role < <(jq -r ".sources[$index].map[$map_index] | \"\(.from)|\(.to)|\(.role)\"" "$UPSTREAM_FILE")
 
+    # An exclude that contains this entry's path does not apply to it; a more specific entry owns its own path.
     local pathspec=("${from:-.}")
     while IFS= read -r exclude; do
+        [[ -n "$from" && "$from/" == "$exclude/"* ]] && continue
         pathspec+=(":(exclude)$exclude")
-    done < <(jq -r ".sources[$index].exclude[]?" "$UPSTREAM_FILE")
+    done < <(jq -r --arg from "$from" ".sources[$index] | (.exclude[]?), (.map[].from | select(. != \$from and startswith(\$from + \"/\")))" "$UPSTREAM_FILE")
 
     log=$(git -C "$dir" log --no-merges --oneline "$pinned..$head" -- "${pathspec[@]}")
     total=$(grep -c . <<<"$log")

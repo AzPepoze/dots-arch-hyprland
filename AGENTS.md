@@ -22,7 +22,7 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
 ## Applying an upstream update (manual, per docs/end4.md)
 
 1. Review each new commit by hand.
-2. Copy only the mapped paths (see UPSTREAM.json `map`/`exclude`). In `shell/`,
+2. Copy only the mapped paths (see UPSTREAM.json `map`/`exclude`; an exclude never hides a more specific map entry, so end-4 `quickshell/ii` still maps to `shell/`). In `shell/`,
    keep the pctrade file when both have it; take end-4's file only if `shell/` lacks it.
 3. Adapt paths: upstream `quickshell/ii/...` becomes `shell/...` here
    (e.g. `~/.config/quickshell/shell/scripts/images/...`).
