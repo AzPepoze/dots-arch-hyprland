@@ -2,7 +2,7 @@
 
 # Quickshell
 
-Quickshell is a toolkit for building desktop shells, such as bars, panels and menus, on Wayland. This repo ships its own QuickShell UI in `shell/`, based on the [end4-pC](https://github.com/pctrade/end4-pC) project. The shell name is `shell`, so it runs with `quickshell -c shell`.
+Quickshell is a toolkit for building desktop shells, such as bars, panels and menus, on Wayland. This repo ships its own QuickShell UI in `shell/`, based on the [end4-pC](https://github.com/pctrade/end4-pC) project. End-4's `quickshell/ii` adds the files that `shell/` lacks. The shell name is `shell`, so it runs with `quickshell -c shell`.
 
 > [!NOTE]
 > Terms used here:
@@ -10,7 +10,7 @@ Quickshell is a toolkit for building desktop shells, such as bars, panels and me
 > | Term | Meaning |
 > |------|---------|
 > | Shell | The bar, panels and menus drawn on top of the desktop |
-> | `ii` | The upstream end-4 shell. It is not in this repo |
+> | `ii` | The upstream end-4 shell. Only the files `shell/` lacks come from it |
 > | Patch | A script that edits upstream files after an update |
 
 ## Default shell

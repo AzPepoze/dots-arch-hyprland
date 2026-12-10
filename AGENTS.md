@@ -6,8 +6,8 @@ Dotfiles repo for Arch + Hyprland. Read `README.md` and `docs/` first.
 
 | Ref repo | Maps to here |
 |---|---|
-| `pctrade/end4-pC` | `shell/` (QuickShell UI) |
-| `end-4/dots-hyprland` | `dots/base/home/` (non-shell configs; its `quickshell/` is excluded) |
+| `pctrade/end4-pC` | `shell/` (QuickShell UI), primary: wins on shared files |
+| `end-4/dots-hyprland` | `dots/base/home/` (primary), and `shell/` from `quickshell/ii` (secondary: only files `shell/` lacks) |
 
 Source of truth for pins and path maps: `upstream/UPSTREAM.json`.
 Do not copy pinned hashes into docs or this file — they go stale.
@@ -22,7 +22,8 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
 ## Applying an upstream update (manual, per docs/end4.md)
 
 1. Review each new commit by hand.
-2. Copy only the mapped paths (see UPSTREAM.json `map`/`exclude`).
+2. Copy only the mapped paths (see UPSTREAM.json `map`/`exclude`; an exclude never hides a more specific map entry, so end-4 `quickshell/ii` still maps to `shell/`). In `shell/`,
+   keep the pctrade file when both have it; take end-4's file only if `shell/` lacks it.
 3. Adapt paths: upstream `quickshell/ii/...` becomes `shell/...` here
    (e.g. `~/.config/quickshell/shell/scripts/images/...`).
 4. Move `pinned` in `UPSTREAM.json` to the reviewed commit; update the
