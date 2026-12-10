@@ -745,7 +745,7 @@
         "ai": {
             "textFadeIn": false
         },
-        "banner": true,
+        "banner": false,
         "bannerFocusX": 0.5,
         "bannerFocusY": 0.5,
         "bannerImage": "",
