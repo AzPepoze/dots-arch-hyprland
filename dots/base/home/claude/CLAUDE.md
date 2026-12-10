@@ -159,7 +159,11 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 
 Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit (ASCII, Mermaid, charts, artifact pages, images). No filler or emoji. Define jargon.
 
-**Replies:** no walls of text. Simple sentences, bullets with sub-bullets, tables or diagrams. Clean and short.
+**Replies:** no walls of text. Short and clean, picked by content:
+- Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
+- Steps and results: bold short headline bullet, one indented detail line under it.
+
+**Visual choices:** the question tool shows no previews. Put the samples (ASCII, tables) in the reply first, then ask with short labels (A, B, C).
 
 **End of task:** always split what's left into separate lists:
 - **You do:** steps only you can run (sudo, logins), each with the exact command.
