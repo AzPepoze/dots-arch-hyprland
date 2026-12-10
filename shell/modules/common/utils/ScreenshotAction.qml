@@ -78,7 +78,7 @@ Singleton {
                 return ["bash", "-c", `${cropInPlace} && xdg-open "${root.imageSearchEngineBaseUrl}$(${uploadAndGetUrl(screenshotPath)})" && ${cleanup}`]
                 break;
             case ScreenshotAction.Action.CharRecognition:
-                return ["bash", "-c", `${cropInPlace} && tesseract '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && ${cleanup}`]
+                return ["bash", "-c", `${cropInPlace} && bash '${StringUtils.shellSingleQuoteEscape(Directories.ocrScriptPath)}' '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' && ${cleanup}`]
                 break;
             case ScreenshotAction.Action.QrCode:
                 // NOTE: zxing-cpp handles 1px/module and inverted codes that zbar misses

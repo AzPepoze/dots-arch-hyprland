@@ -52,6 +52,7 @@ swappy
 systemsettings
 tesseract
 tesseract-data-eng
+tesseract-data-tha
 translate-shell
 ttf-jetbrains-mono-nerd
 upower
