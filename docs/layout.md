@@ -15,7 +15,7 @@
 | `tools/load_configs.sh` | Links dotfiles into place. Files in `copy_paths` are copied instead. |
 | `tools/update_end4.sh` | Lists new upstream commits. Changes nothing. See [end4 sources](end4.md). |
 | `hypr/` | Hyprland startup script and keybind files. |
-| `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. |
+| `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. Two upstream sources: pctrade (primary) and end-4 `quickshell/ii` (files `shell/` lacks). See [end4 sources](end4.md). |
 | `upstream/` | `UPSTREAM.json`: the pinned end-4 and end4-pC commits and the path map. See [end4 sources](end4.md). |
 | `data/` | Assets: cowsay, cursors, images and package lists. |
 | `data/packages/` | Package lists per machine type. See [packages](../data/packages/README.md). |
