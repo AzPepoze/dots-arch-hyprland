@@ -86,11 +86,11 @@ hl.bind(mod .. " + SHIFT + Down", hl.dsp.window.move({ direction = "d" }))
 -------------------------------------------------------
 hl.bind(mod .. " + W", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), { description = "Window: Toggle Maximized" })
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), { description = "Window: Toggle Fullscreen" })
+hl.bind(mod .. " + SHIFT + Z", function()
+    hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+    hl.dispatch(hl.dsp.window.pin())
+end, { description = "Window: Toggle Float + Pin" })
 -- Disabled: float toggle crashes Hyprland 0.57.2 (dwindle movedTarget assert, 2026-12-08). Uncomment after the fix lands.
--- hl.bind(mod .. " + SHIFT + Z", function()
---     hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
---     hl.dispatch(hl.dsp.window.pin())
--- end, { description = "Window: Toggle Float + Pin" })
 -- hl.bind(mod .. " + SHIFT + CTRL + Z", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Toggle Float" })
 
 -------------------------------------------------------
