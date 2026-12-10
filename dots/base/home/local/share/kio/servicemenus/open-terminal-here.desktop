@@ -4,9 +4,9 @@ ServiceTypes=KonqPopupMenu/Plugin
 MimeType=inode/directory;
 X-KDE-Protocols=file
 X-KDE-Priority=TopLevel
-Actions=openTerminalHere;
+Actions=aTerminalHere;
 
-[Desktop Action openTerminalHere]
+[Desktop Action aTerminalHere]
 Name=Open Terminal Here
 Icon=kitty
 TryExec=kitty
