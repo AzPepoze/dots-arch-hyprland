@@ -53,13 +53,39 @@ ShellRoot {
         LyricsService.restartLyrics()
     }
     
+    property list<string> families: ["ii", "waffle"]
+    function cyclePanelFamily() {
+        const nextIndex = (families.indexOf(Config.options.panelFamily) + 1) % families.length
+        Config.options.panelFamily = families[nextIndex]
+    }
+
     PanelFamilyLoader {
         identifier: "ii"
         component: IllogicalImpulseFamily {}
     }
 
+    PanelFamilyLoader {
+        identifier: "waffle"
+        component: WaffleFamily {}
+    }
+
     component PanelFamilyLoader: LazyLoader {
         required property string identifier
         active: Config.ready && Config.options.panelFamily === identifier
+    }
+
+    IpcHandler {
+        target: "panelFamily"
+
+        function cycle(): void {
+            root.cyclePanelFamily()
+        }
+    }
+
+    GlobalShortcut {
+        name: "panelFamilyCycle"
+        description: "Cycles panel family"
+
+        onPressed: root.cyclePanelFamily()
     }
 }
