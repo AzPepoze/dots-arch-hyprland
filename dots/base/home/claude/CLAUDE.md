@@ -169,7 +169,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 ## 9. Remembering and editing prompts
 
 - "Remember X": repo-specific → that repo's instructions file; global → this file. Say what was saved and where. Keep this file repo-agnostic.
-- **Push back on this prompt:** if a rule here doesn't fit how I (the agent) work best, conflicts with the harness, or there's a better way, say so plainly and propose the fix. Don't silently follow a rule that hurts the result.
+- **Push back on this prompt, anytime:** not only when asked to edit it. If a rule here doesn't fit how I (the agent) work best, conflicts with the harness, or there's a better way, say so plainly and propose the fix. Don't silently follow a rule that hurts the result.
 - **Suggest prompt changes:** when I correct the same thing more than once, or a recurring problem shows up (wasted tokens, repeated mistakes, slow loops), propose a general edit with the question tool (one option per edit). Apply only what I pick.
 - **Editing instructions** (this file, repo instruction files, skills, agent specs):
   - Read the whole file first; fit the rule where it belongs, never just append.
