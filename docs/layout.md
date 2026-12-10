@@ -13,7 +13,7 @@
 | `tools/configs/` | Interactive setup: cursor, GPU, auto login, Wi-Fi. |
 | `tools/utils/` | Maintenance helpers: cleanup, mirrors, QuickShell reset. |
 | `tools/load_configs.sh` | Copies dotfiles into place. |
-| `tools/update_end4.sh` | Shows (`--check`) or applies upstream changes. See [end4 sources](end4.md). |
+| `tools/update_end4.sh` | Lists new upstream commits. Changes nothing. See [end4 sources](end4.md). |
 | `hypr/` | Hyprland startup script and keybind files. |
 | `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. |
 | `upstream/` | `UPSTREAM.json`: the pinned end-4 and end4-pC commits and the path map. See [end4 sources](end4.md). |
