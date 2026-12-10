@@ -147,6 +147,8 @@ sync_one_file() {
 		append_config_content "$source_file" "$actual_dest_file" "$config_name"
 	elif is_linked_home_file "$source_file" "$dest_file"; then
 		link_file "$source_file" "$dest_file"
+	elif is_copy_path "$dest_file" && [ -f "$dest_file" ] && [ ! -L "$dest_file" ] && [ "$FORCE_CONFIG" != true ]; then
+		_log INFO "Keeping live '$dest_file' (copy_paths; use --force-config to reset)."
 	else
 		copy_file "$source_file" "$dest_file"
 	fi

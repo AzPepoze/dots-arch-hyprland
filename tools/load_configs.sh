@@ -100,7 +100,9 @@ link_extra_repo_paths() {
 }
 
 main() {
-	sudo -v
+	if find "$REPO_DIR"/dots* -mindepth 2 -maxdepth 2 -type d -name etc 2>/dev/null | grep -q .; then
+		sudo -v
+	fi
 
 	local skip_gpu=false
 	local skip_cursor=false
