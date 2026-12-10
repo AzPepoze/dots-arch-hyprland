@@ -201,6 +201,33 @@ MouseArea {
             }
         }
 
+        // Keyboard layout (Xkb)
+        Loader {
+            Layout.rightMargin: 8
+            Layout.fillHeight: true
+
+            sourceComponent: Row {
+                spacing: 8
+
+                MaterialSymbol {
+                    id: keyboardIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    fill: 1
+                    text: "keyboard_alt"
+                    iconSize: Appearance.font.pixelSize.huge
+                    color: Appearance.colors.colOnSurfaceVariant
+                }
+                Loader {
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: StyledText {
+                        text: HyprlandXkb.currentLayoutCode
+                        color: Appearance.colors.colOnSurfaceVariant
+                        animateChange: true
+                    }
+                }
+            }
+        }
+
         ToolbarTextField {
             id: passwordBox
             Layout.rightMargin: -Layout.leftMargin
@@ -451,34 +478,6 @@ MouseArea {
                                 color: Appearance.colors.colOnSurfaceVariant
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        // Keyboard layout (Xkb)
-        Loader {
-            Layout.rightMargin: 8
-            Layout.fillHeight: true
-            visible: !Config.options.lock.showMedia || MprisController.activePlayer === null
-
-            sourceComponent: Row {
-                spacing: 8
-
-                MaterialSymbol {
-                    id: keyboardIcon
-                    anchors.verticalCenter: parent.verticalCenter
-                    fill: 1
-                    text: "keyboard_alt"
-                    iconSize: Appearance.font.pixelSize.huge
-                    color: Appearance.colors.colOnSurfaceVariant
-                }
-                Loader {
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: StyledText {
-                        text: HyprlandXkb.currentLayoutCode
-                        color: Appearance.colors.colOnSurfaceVariant
-                        animateChange: true
                     }
                 }
             }
