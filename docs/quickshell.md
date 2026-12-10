@@ -43,7 +43,7 @@ To turn this off, set this in `config.json`:
 
 The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 handling, live wallpaper auto-hide) are plain commits in this repo, not patches. The Hyprland shadow setting is the only patch toggle.
 
--    **Widget config:** the live `~/.config/illogical-impulse/config.json` (bar/topbar, widgets, theme) is saved at `dots/base/home/config/illogical-impulse/` and deployed like any other dotfile. After tweaking widgets, copy it back and commit.
+-    **Widget config:** the live `~/.config/illogical-impulse/config.json` (bar/topbar, widgets, theme) is saved at `dots/base/home/config/illogical-impulse/` and deployed like any other dotfile. After tweaking widgets, copy it back and commit. `load_configs.sh` preserves the live file (and `pinned.json`) on update, with a backup in `~/.local/state/dots-config-backups/`; `--force-config` overwrites it.
 -    **Hyprland shadow:** `patch_hypr_shadow_render_power` sets `render_power` to `4` in the upstream `~/.config/hypr/hyprland/general.lua`. Upstream ships `10`, which Hyprland rejects (the maximum is 4). Set `patch_hypr_shadow_render_power` to `false` in `config.json` to turn it off.
 -    **Thai layout:** `us,th` plus Shift+Alt switching lives in `custom/general.lua` and `custom/keybinds.lua`.
 -    **Live wallpaper engine:** when `linux-wallpaperengine` puts its own layer on the screen, the shell detects it and hides its background image and blur so the live wallpaper shows through. There is no setting; it follows the engine layer automatically. Desktop widgets stay visible.

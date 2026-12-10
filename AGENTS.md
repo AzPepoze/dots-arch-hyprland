@@ -33,6 +33,10 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
 
 - `shell/` local changes are plain commits, not patches.
   Only patch toggle: Hyprland shadow `render_power` (`patch_hypr_shadow_render_power`).
+- `load_configs.sh` preserves live `~/.config/illogical-impulse/config.json`
+  and `pinned.json` when they differ from the repo (backup in
+  `~/.local/state/dots-config-backups/`). Overwrite only on first install
+  (no live file) or with `--force-config` / `--full`.
 - Local-only Hyprland settings go in `dots/.../hypr/custom/`.
   `hyprland/*` is upstream-owned — a sync overwrites it.
 - Keep `require("hyprland.shellOverrides.main")` commented out in the

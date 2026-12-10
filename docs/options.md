@@ -70,7 +70,11 @@ bash tools/load_configs.sh [flags]
 |------|--------------|
 | `--skip-gpu` | Does not ask to set up the GPU when `hypr/gpu.lua` is missing. |
 | `--skip-cursor` | Does not ask to set up the cursor when `hypr/cursor.lua` is missing. |
-| `--full` | Runs the full upstream dots-hyprland install instead of the quick update. |
+| `--full` | Forced load. Also overwrites the preserved configs below. |
+| `--force-config` | Overwrite preserved live configs even when they differ from the repo. |
 | `--post` | Also loads `dots/post-install`. |
+
+> [!NOTE]
+> `~/.config/illogical-impulse/config.json` and `pinned.json` (topbar/sidebar widget config) are live state the shell edits in place. A normal load preserves them when they differ from the repo copy, keeping a backup in `~/.local/state/dots-config-backups/`. On first install the live file does not exist yet, so the repo copy is installed. `--force-config` (or `--full`) overwrites them.
 
 Without flags, the script may ask about the GPU and cursor setup if those files are missing.

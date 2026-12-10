@@ -79,7 +79,7 @@ main() {
 
 	local skip_gpu=false
 	local skip_cursor=false
-	local FULL_MODE=false
+	local FORCE_CONFIG=false
 	local POST_INSTALL_MODE=false
 
 	for arg in "$@"; do
@@ -90,8 +90,8 @@ main() {
 			--skip-cursor)
 				skip_cursor=true
 				;;
-			--full)
-				FULL_MODE=true
+			--full|--force-config)
+				FORCE_CONFIG=true
 				;;
 			--post)
 				POST_INSTALL_MODE=true
@@ -146,6 +146,26 @@ main() {
 	USER_MODEL=$(get_user_model)
 	_log INFO "User model detected: $USER_MODEL"
 
+	# Topbar/sidebar (widget) config is live state the shell edits in place.
+	# Snapshot it before copying dots and restore it after, unless forced.
+	# First install has no live file, so the repo copy stands.
+	local preserved_files=(".config/illogical-impulse/config.json" ".config/illogical-impulse/pinned.json")
+	local preserve_snapshot=""
+	local preserved_present=()
+	if [ "$FORCE_CONFIG" = true ]; then
+		_log INFO "Forced config load: live widget config will be overwritten."
+	else
+		preserve_snapshot=$(mktemp -d)
+		local rel
+		for rel in "${preserved_files[@]}"; do
+			if [ -f "$HOME/$rel" ]; then
+				mkdir -p "$preserve_snapshot/$(dirname "$rel")"
+				cp "$HOME/$rel" "$preserve_snapshot/$rel"
+				preserved_present+=("$rel")
+			fi
+		done
+	fi
+
 	if [ "$POST_INSTALL_MODE" = true ]; then
 		load_configs_from_source "$REPO_DIR/dots/post-install" " (post-install)"
 	fi
@@ -159,6 +179,20 @@ main() {
 		else
 			_log WARN "Model-specific configuration directory '$MODEL_CONFIG_DIR' not found. Skipping."
 		fi
+	fi
+
+	if [ -n "$preserve_snapshot" ]; then
+		local rel
+		for rel in "${preserved_present[@]}"; do
+			if ! cmp -s "$preserve_snapshot/$rel" "$HOME/$rel" 2>/dev/null; then
+				local backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dots-config-backups/$(date +%Y%m%d-%H%M%S)"
+				mkdir -p "$backup_dir/$(dirname "$rel")" "$HOME/$(dirname "$rel")"
+				cp "$preserve_snapshot/$rel" "$backup_dir/$rel"
+				cp "$preserve_snapshot/$rel" "$HOME/$rel"
+				_log INFO "Preserved live config '$rel' (repo copy differs; backup at '$backup_dir/$rel'). Use --force-config to overwrite."
+			fi
+		done
+		rm -rf "$preserve_snapshot"
 	fi
 
 	if [[ "$(get_config_bool 'replace_end4_color_to_catpuccin' 'true')" == "true" ]]; then
