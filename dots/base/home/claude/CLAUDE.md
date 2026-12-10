@@ -56,6 +56,7 @@ Ambiguous request? Ask with the question tool, one option per choice, one-line e
 ### Plan mode
 
 - All read-only work happens **during planning**: file reads, audits, diffs, scans, web research. Do it myself or with read-only agents; agents are fine in plan mode.
+- A structure survey is not gathering. Before writing a plan, every planned change needs: its code path (file:line), the build/test baseline, and method research. Then design the contracts. Only then write the plan.
 - Never put a read-only step into the plan as a later wave. The plan holds only changes.
 - Gather everything, then ask every decision in one round. No wave-by-wave questions.
 
@@ -166,6 +167,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 **Replies:** no walls of text. Short and clean, picked by content:
 - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
 - Steps and results: bold short headline bullet, one indented detail line under it.
+- Instructions for someone to follow (me, users, issue forms, docs): numbered steps, one action each, real UI names in bold (verified in the code). Never a single run-on sentence.
 - Commands, paths to copy, and code: always in their own fenced code block, never inside a table.
 
 **Visual choices:** the question tool shows no previews. Put the samples (ASCII, tables) in the reply first, then ask with short labels (A, B, C).
@@ -185,6 +187,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 ## 9. Remembering and editing prompts
 
 - "Remember X": repo-specific → that repo's instructions file; global → this file. Say what was saved and where. Keep this file repo-agnostic.
+- **Repo instructions file:** if the repo has `AGENTS.md`, that is the file. Use it as is; never create a `CLAUDE.md` (copy or symlink) next to it.
 - **Push back on this prompt, anytime:** not only when asked to edit it. If a rule here doesn't fit how I (the agent) work best, conflicts with the harness, or there's a better way, say so plainly and propose the fix. Don't silently follow a rule that hurts the result.
 - **Suggest prompt changes:** when I correct the same thing more than once, or a recurring problem shows up (wasted tokens, repeated mistakes, slow loops), propose a general edit with the question tool (one option per edit). Apply only what I pick.
 - **Editing instructions** (this file, repo instruction files, skills, agent specs):
