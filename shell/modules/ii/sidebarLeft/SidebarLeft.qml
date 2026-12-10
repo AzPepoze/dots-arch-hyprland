@@ -302,12 +302,14 @@ Scope { // Scope
                     if (event.modifiers === Qt.ControlModifier) {
                         if (event.key === Qt.Key_O) {
                             panelWindow.extend = !panelWindow.extend;
+                            event.accepted = true;
                         } else if (event.key === Qt.Key_D) {
                             root.toggleDetach();
+                            event.accepted = true;
                         } else if (event.key === Qt.Key_P) {
                             root.togglePin();
+                            event.accepted = true;
                         }
-                        event.accepted = true;
                     }
                 }
             }

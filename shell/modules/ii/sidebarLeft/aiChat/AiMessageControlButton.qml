@@ -8,6 +8,7 @@ GroupButton {
     property string buttonIcon
     property bool activated: false
     toggled: activated
+    baseHeight: 24
     baseWidth: height
     colBackgroundHover: Appearance.colors.colSecondaryContainerHover
     colBackgroundActive: Appearance.colors.colSecondaryContainerActive

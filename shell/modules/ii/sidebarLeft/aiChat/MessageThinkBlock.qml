@@ -15,6 +15,8 @@ Item {
     property bool renderMarkdown: true
     property bool enableMouseSelection: false
     property var segmentContent: ({})
+
+    signal saveRequested()
     property var messageData: {}
     property bool done: true
     property bool completed: false
@@ -165,6 +167,8 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     segmentContent: root.segmentContent
+                    onSegmentContentChanged: root.segmentContent = segmentContent
+                    onSaveRequested: root.saveRequested()
                 }
             }
         }

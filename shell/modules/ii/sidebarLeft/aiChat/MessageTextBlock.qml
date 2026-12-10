@@ -24,6 +24,9 @@ ColumnLayout {
     property list<string> renderedLatexHashes: []
     property string renderedSegmentContent: ""
     property string shownText: ""
+    property string editSource: ""
+
+    signal saveRequested()
     property bool fadeChunkSplitting: !forceDisableChunkSplitting && !editing && !/\n\|/.test(shownText) && Config.options.sidebar.ai.textFadeIn
 
     Layout.fillWidth: true
@@ -72,12 +75,14 @@ ColumnLayout {
         renderTimer.restart();
     }
     onEditingChanged: {
-        if (!editing) {
-            renderLatex()
-        } else {
-            // console.log("Editing mode enabled", segmentContent)
-            root.shownText = segmentContent
+        if (editing) {
+            root.editSource = root.segmentContent;
+            return;
         }
+        root.segmentContent = root.editSource;
+        root.renderedSegmentContent = root.segmentContent;
+        root.shownText = root.segmentContent;
+        renderLatex();
     }
 
     onSegmentContentChanged: {
@@ -89,8 +94,7 @@ ColumnLayout {
     }
 
     onRenderedSegmentContentChanged: {
-        // console.log("Rendered segment content changed: " + renderedSegmentContent);
-        if (renderedSegmentContent) {
+        if (renderedSegmentContent && !root.editing) {
             root.shownText = renderedSegmentContent;
         }
     }
@@ -148,9 +152,18 @@ ColumnLayout {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
 
+            readonly property bool showHtml: false // TEMP: HTML path disabled after a freeze; was root.renderMarkdown && !root.editing
+
+            MarkdownHtml {
+                id: markdownHtml
+                source: textArea.modelData
+                bodyFont: textArea.font
+            }
+
             Layout.fillWidth: true
-            readOnly: !editing
-            selectByMouse: enableMouseSelection || editing
+            readOnly: !root.editing
+            selectByMouse: root.enableMouseSelection || root.editing
+            focus: root.editing
             renderType: Text.NativeRendering
             font.family: Appearance.font.family.reading
             font.hintingPreference: Font.PreferNoHinting // Prevent weird bold text
@@ -159,12 +172,20 @@ ColumnLayout {
             selectionColor: Appearance.colors.colSecondaryContainer
             wrapMode: TextEdit.Wrap
             color: root.messageData?.thinking ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
-            textFormat: renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
-            text: modelData
+            textFormat: showHtml ? TextEdit.RichText : (root.editing ? TextEdit.PlainText : TextEdit.MarkdownText)
+            text: showHtml ? markdownHtml.html : (root.editing ? root.editSource : modelData)
 
             onTextChanged: {
                 if (!root.editing) return
-                segmentContent = text
+                root.segmentContent = text
+            }
+
+            Keys.onPressed: event => {
+                const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                if (root.editing && isEnter && !(event.modifiers & Qt.ShiftModifier)) {
+                    root.saveRequested();
+                    event.accepted = true;
+                }
             }
 
             onLinkActivated: (link) => {
