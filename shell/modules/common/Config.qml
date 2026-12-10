@@ -103,6 +103,7 @@ Singleton {
                         "requires_key": true
                     }
                 ]
+                property list<var> providers: []
             }
 
             property JsonObject appearance: JsonObject {
@@ -733,6 +734,10 @@ Singleton {
                 }
             }
 
+            property JsonObject screenTranslator: JsonObject {
+                property string backend: "local" // "local": Tesseract + translate-shell, no key. "gcloud": Google Cloud Vision + Translate
+            }
+
             property JsonObject launcher: JsonObject {
                 property list<string> pinnedApps: [ "org.kde.dolphin", "kitty", "cmake-gui"]
             }
@@ -888,7 +893,7 @@ Singleton {
 
             property JsonObject sidebar: JsonObject {
                 property list<string> sectionOrder: ["banner", "quickToggles", "sliders", "media", "notifications", "bottom"]
-                property bool banner: true
+                property bool banner: false
                 property bool bottomGroup: true
                 property bool mediaPlayer: false
                 property string bannerImage: ""

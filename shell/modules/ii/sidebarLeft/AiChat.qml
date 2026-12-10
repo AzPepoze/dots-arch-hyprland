@@ -19,6 +19,7 @@ Item {
 
     property var suggestionQuery: ""
     property var suggestionList: []
+    property bool suggestionsDismissed: false
 
     Component.onCompleted: {
         Ai.refreshLocalModels();
@@ -31,7 +32,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        messageInputField.forceActiveFocus();
+        if (Window.activeFocusItem?.selectByMouse === undefined) messageInputField.forceActiveFocus();
         if (event.modifiers === Qt.NoModifier) {
             if (event.key === Qt.Key_PageUp) {
                 messageListView.contentY = Math.max(0, messageListView.contentY - messageListView.height / 2);
@@ -49,6 +50,7 @@ Item {
     property var allCommands: [
         {
             name: "attach",
+            takesArgs: true,
             description: Translation.tr("Attach an image / file"),
             execute: args => {
                 Ai.attachFile(args.join(" ").trim());
@@ -56,6 +58,7 @@ Item {
         },
         {
             name: "model",
+            takesArgs: true,
             description: Translation.tr("Choose model"),
             execute: args => {
                 Ai.setModel(args[0]);
@@ -63,6 +66,7 @@ Item {
         },
         {
             name: "tool",
+            takesArgs: true,
             description: Translation.tr("Set the tool to use for the model."),
             execute: args => {
                 // console.log(args)
@@ -79,6 +83,7 @@ Item {
         },
         {
             name: "prompt",
+            takesArgs: true,
             description: Translation.tr("Set the system prompt for the model."),
             execute: args => {
                 if (args.length === 0 || args[0] === "get") {
@@ -90,6 +95,7 @@ Item {
         },
         {
             name: "key",
+            takesArgs: true,
             description: Translation.tr("Set API key"),
             execute: args => {
                 if (args[0] == "get") {
@@ -101,6 +107,7 @@ Item {
         },
         {
             name: "save",
+            takesArgs: true,
             description: Translation.tr("Save chat"),
             execute: args => {
                 const joinedArgs = args.join(" ");
@@ -113,6 +120,7 @@ Item {
         },
         {
             name: "load",
+            takesArgs: true,
             description: Translation.tr("Load chat"),
             execute: args => {
                 const joinedArgs = args.join(" ");
@@ -140,6 +148,7 @@ Item {
         },
         {
             name: "temp",
+            takesArgs: true,
             description: Translation.tr("Set temperature (randomness) of the model. Values range between 0 to 2 for Gemini, 0 to 1 for other models. Default is 0.5."),
             execute: args => {
                 // console.log(args)
@@ -208,6 +217,29 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
             }
         },
     ]
+
+    function composeText(word) {
+        const words = messageInputField.text.trim().split(/\s+/);
+        words[words.length - 1] = word;
+        return words.join(" ");
+    }
+
+    function acceptSuggestion(word) {
+        messageInputField.text = root.composeText(word) + " ";
+        messageInputField.cursorPosition = messageInputField.text.length;
+        messageInputField.forceActiveFocus();
+    }
+
+    function acceptItem(item) {
+        if (item.takesArgs) {
+            root.acceptSuggestion(item.name);
+        } else {
+            const commandText = root.composeText(item.name);
+            messageInputField.clear();
+            root.handleInput(commandText);
+        }
+        messageInputField.forceActiveFocus();
+    }
 
     function handleInput(inputText) {
         if (inputText.startsWith(root.commandPrefix)) {
@@ -420,63 +452,49 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
             }
         }
 
-        DescriptionBox {
-            text: root.suggestionList[suggestions.selectedIndex]?.description ?? ""
-            showArrows: root.suggestionList.length > 1
+        DescriptionBox { // Suggestion header
+            text: suggestions.visible ? (root.suggestionList[suggestions.currentIndex]?.description ?? "") : ""
+            showArrows: false
+            showTab: false
+            hint: Translation.tr("↑↓ to move · Enter to pick")
         }
 
-        FlowButtonGroup { // Suggestions
+        StyledListView { // Suggestions
             id: suggestions
-            visible: root.suggestionList.length > 0 && messageInputField.text.length > 0
-            property int selectedIndex: 0
+            visible: root.suggestionList.length > 0 && messageInputField.text.length > 0 && !root.suggestionsDismissed
             Layout.fillWidth: true
-            spacing: 5
+            Layout.preferredHeight: Math.min(count, suggestions.maxVisibleRows) * suggestions.rowHeight
+            property int rowHeight: 32
+            property int maxVisibleRows: 6
+            spacing: 0
+            clip: true
+            popin: false
+            animateAppearance: false
+            model: root.suggestionList
+            currentIndex: 0
+            onModelChanged: currentIndex = 0
+            onVisibleChanged: if (visible) currentIndex = 0
 
-            Repeater {
-                id: suggestionRepeater
-                model: {
-                    suggestions.selectedIndex = 0;
-                    return root.suggestionList.slice(0, 10);
-                }
-                delegate: ApiCommandButton {
-                    id: commandButton
-                    colBackground: suggestions.selectedIndex === index ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colSecondaryContainer
-                    bounce: false
-                    contentItem: StyledText {
-                        font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.m3colors.m3onSurface
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.displayName ?? modelData.name
-                    }
-
-                    onHoveredChanged: {
-                        if (commandButton.hovered) {
-                            suggestions.selectedIndex = index;
-                        }
-                    }
-                    onClicked: {
-                        suggestions.acceptSuggestion(modelData.name);
-                    }
-                }
+            delegate: SuggestionRow {
+                required property var modelData
+                required property int index
+                item: modelData
+                rowIndex: index
+                highlighted: index === suggestions.currentIndex
+                onHovered: idx => suggestions.currentIndex = idx
+                onPicked: item => root.acceptItem(item)
             }
 
-            function acceptSuggestion(word) {
-                const words = messageInputField.text.trim().split(/\s+/);
-                if (words.length > 0) {
-                    words[words.length - 1] = word;
-                } else {
-                    words.push(word);
-                }
-                const updatedText = words.join(" ") + " ";
-                messageInputField.text = updatedText;
-                messageInputField.cursorPosition = messageInputField.text.length;
-                messageInputField.forceActiveFocus();
+            function moveSelection(step) {
+                const count = root.suggestionList.length;
+                currentIndex = (currentIndex + step + count) % count;
+                positionViewAtIndex(currentIndex, ListView.Contain);
             }
 
-            function acceptSelectedWord() {
-                if (suggestions.selectedIndex >= 0 && suggestions.selectedIndex < suggestionRepeater.count) {
-                    const word = root.suggestionList[suggestions.selectedIndex].name;
-                    suggestions.acceptSuggestion(word);
+            function acceptCurrent() {
+                const item = root.suggestionList[currentIndex];
+                if (item) {
+                    root.acceptItem(item);
                 }
             }
         }
@@ -536,6 +554,7 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
 
                         onTextChanged: {
                             // Handle suggestions
+                            root.suggestionsDismissed = false;
                             if (messageInputField.text.length === 0) {
                                 root.suggestionQuery = "";
                                 root.suggestionList = [];
@@ -638,7 +657,8 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                                 root.suggestionList = root.allCommands.filter(cmd => cmd.name.startsWith(messageInputField.text.substring(1))).map(cmd => {
                                     return {
                                         name: `${root.commandPrefix}${cmd.name}`,
-                                        description: `${cmd.description}`
+                                        description: `${cmd.description}`,
+                                        takesArgs: cmd.takesArgs ?? false
                                     };
                                 });
                             }
@@ -650,14 +670,19 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                         }
 
                         Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Tab) {
-                                suggestions.acceptSelectedWord();
+                            if (suggestions.visible && event.key === Qt.Key_Up) {
+                                suggestions.moveSelection(-1);
                                 event.accepted = true;
-                            } else if (event.key === Qt.Key_Up && suggestions.visible) {
-                                suggestions.selectedIndex = Math.max(0, suggestions.selectedIndex - 1);
+                            } else if (suggestions.visible && event.key === Qt.Key_Down) {
+                                suggestions.moveSelection(1);
                                 event.accepted = true;
-                            } else if (event.key === Qt.Key_Down && suggestions.visible) {
-                                suggestions.selectedIndex = Math.min(root.suggestionList.length - 1, suggestions.selectedIndex + 1);
+                            } else if (suggestions.visible && (event.key === Qt.Key_Tab || ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return) && !(event.modifiers & Qt.ShiftModifier)))) {
+                                suggestions.acceptCurrent();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Escape && suggestions.visible) {
+                                root.suggestionsDismissed = true;
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Tab) {
                                 event.accepted = true;
                             } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return)) {
                                 if (event.modifiers & Qt.ShiftModifier) {
@@ -802,7 +827,42 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                         }
                     }
                 }
+
+                RippleButton { // Providers settings
+                    id: providersButton
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    buttonRadius: Appearance.rounding.small
+                    colBackground: Appearance.colors.colLayer2
+                    colBackgroundHover: Appearance.colors.colLayer2Hover
+                    colRipple: Appearance.colors.colLayer2Active
+                    onClicked: root.showProvidersDialog = true
+
+                    contentItem: MaterialSymbol {
+                        anchors.centerIn: parent
+                        horizontalAlignment: Text.AlignHCenter
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.m3colors.m3onSurface
+                        text: "settings"
+                    }
+                }
             }
+        }
+    }
+
+    property bool showProvidersDialog: false
+
+    Loader {
+        id: providersDialogLoader
+        anchors.fill: parent
+        z: 100
+        active: root.showProvidersDialog
+        onLoaded: {
+            item.show = true;
+            item.forceActiveFocus();
+        }
+        sourceComponent: AiProvidersDialog {
+            onDismiss: root.showProvidersDialog = false
         }
     }
 }

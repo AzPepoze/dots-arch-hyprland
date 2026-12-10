@@ -328,6 +328,43 @@ Singleton {
             const safeModelName = root.safeModelName(model["model"]);
             root.addModel(safeModelName, model)
         });
+        root.reloadProviderModels();
+    }
+
+    function providerKeyId(providerName) {
+        return `provider-${providerName.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+    }
+
+    function providerModel(provider, modelId) {
+        return aiModelComponent.createObject(root, {
+            "name": `${provider.name}: ${modelId}`,
+            "icon": root.guessModelLogo(modelId),
+            "description": Translation.tr("Custom provider | %1").arg(provider.baseUrl),
+            "endpoint": `${provider.baseUrl.replace(/\/+$/, "")}/chat/completions`,
+            "model": modelId,
+            "requires_key": !!root.apiKeys[provider.keyId],
+            "key_id": provider.keyId,
+            "api_format": "openai",
+        });
+    }
+
+    property var providerModelKeys: []
+
+    function reloadProviderModels() {
+        const kept = {};
+        Object.keys(root.models).forEach(key => {
+            if (!root.providerModelKeys.includes(key)) kept[key] = root.models[key];
+        });
+        const providerModels = {};
+        (Config?.options.ai?.providers ?? []).forEach(provider => {
+            (provider.models ?? []).forEach(modelId => {
+                const key = root.safeModelName(`${provider.keyId}-${modelId}`);
+                providerModels[key] = root.providerModel(provider, modelId);
+            });
+        });
+        root.providerModelKeys = Object.keys(providerModels);
+        root.models = Object.assign(kept, providerModels);
+        root.modelList = Object.keys(root.models);
     }
 
     Connections {
@@ -336,6 +373,16 @@ Singleton {
             if (!Config.ready) return;
             root.addUserModels()
         }
+    }
+
+    Connections {
+        target: Config.options.ai
+        function onProvidersChanged() { root.reloadProviderModels() }
+    }
+
+    Connections {
+        target: KeyringStorage
+        function onKeyringDataChanged() { root.reloadProviderModels() }
     }
 
     property string requestScriptFilePath: "/tmp/quickshell/ai/request.sh"
@@ -416,16 +463,17 @@ Singleton {
         }
     }
 
+    readonly property string vllmBase: (Config?.options?.ai?.vllmEndpoint ?? "http://localhost:8000").replace(/\/+$/, '')
+
     Process {
         id: getVllmModels
         running: true
-        command: ["bash", "-c", `${Directories.scriptPath}/ai/show-running-vllm-models.sh "${Config?.options?.ai?.vllmEndpoint ?? "http://localhost:8000"}"`.replace(/file:\/\//, "")]
+        command: ["bash", "-c", `${Directories.scriptPath}/ai/list-models.sh "${root.vllmBase}/v1"`.replace(/file:\/\//, "")]
         stdout: SplitParser {
             onRead: data => {
                 try {
                     if (data.length === 0) return;
                     const dataJson = JSON.parse(data);
-                    const vllmBase = (Config?.options?.ai?.vllmEndpoint ?? "http://localhost:8000").replace(/\/+$/, '');
                     dataJson.forEach(model => {
                         const safeModelName = root.safeModelName("vllm-" + model);
                         const cleanModel = model.includes('/') ? model.split('/').pop() : model;
@@ -434,7 +482,7 @@ Singleton {
                             "icon": guessModelLogo(model),
                             "description": Translation.tr("Local vLLM model | %1").arg(model),
                             "homepage": "https://docs.vllm.ai",
-                            "endpoint": `${vllmBase}/v1/chat/completions`,
+                            "endpoint": `${root.vllmBase}/v1/chat/completions`,
                             "model": model,
                             "requires_key": false,
                         });

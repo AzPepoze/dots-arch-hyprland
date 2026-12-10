@@ -9,6 +9,7 @@ Item { // Tag suggestion description
     property alias text: tagDescriptionText.text
     property bool showArrows: true
     property bool showTab: true
+    property string hint: ""
 
     visible: tagDescriptionText.text.length > 0
     Layout.fillWidth: true
@@ -36,6 +37,11 @@ Item { // Tag suggestion description
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colOnLayer2
                 wrapMode: Text.Wrap
+            }
+            StyledText {
+                visible: root.hint.length > 0
+                text: root.hint
+                font.pixelSize: Appearance.font.pixelSize.smaller
             }
             KeyboardKey {
                 visible: root.showArrows
