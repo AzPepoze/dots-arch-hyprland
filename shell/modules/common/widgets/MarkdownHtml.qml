@@ -25,6 +25,8 @@ Item {
     // State
     // ============================
     property string html: ""
+    property string lastSource: ""
+    property bool converting: false
 
     // ============================
     // Helpers
@@ -112,11 +114,25 @@ Item {
         textFormat: TextEdit.MarkdownText
     }
 
+    Timer {
+        id: throttle
+        interval: 100
+        onTriggered: root.convert()
+    }
+
     function convert() {
+        if (root.converting || root.source === root.lastSource) return;
+        root.converting = true;
+        root.lastSource = root.source;
         converter.textFormat = TextEdit.MarkdownText;
         converter.text = root.source;
         converter.textFormat = TextEdit.RichText;
+        root.converting = false;
         Qt.callLater(exportHtml);
+    }
+
+    function scheduleConvert() {
+        if (!throttle.running) throttle.start();
     }
 
     function exportHtml() {
@@ -124,6 +140,9 @@ Item {
     }
 
     Component.onCompleted: convert()
-    onSourceChanged: convert()
-    onBodyFontChanged: convert()
+    onSourceChanged: scheduleConvert()
+    onBodyFontChanged: {
+        root.lastSource = "";
+        scheduleConvert();
+    }
 }

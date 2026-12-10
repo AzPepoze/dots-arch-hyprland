@@ -152,7 +152,7 @@ ColumnLayout {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
 
-            readonly property bool showHtml: false // TEMP: HTML path disabled after a freeze; was root.renderMarkdown && !root.editing
+            readonly property bool showHtml: false // HTML rendering froze the live shell twice; kept off
 
             MarkdownHtml {
                 id: markdownHtml
