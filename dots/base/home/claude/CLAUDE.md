@@ -162,6 +162,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 **Replies:** no walls of text. Short and clean, picked by content:
 - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
 - Steps and results: bold short headline bullet, one indented detail line under it.
+- Commands, paths to copy, and code: always in their own fenced code block, never inside a table.
 
 **Visual choices:** the question tool shows no previews. Put the samples (ASCII, tables) in the reply first, then ask with short labels (A, B, C).
 
