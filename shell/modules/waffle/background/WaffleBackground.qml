@@ -26,6 +26,8 @@ Variants {
         required property var modelData
 
         screen: modelData
+        // linux-wallpaperengine draws on its own layer; don't cover it.
+        visible: !HyprlandData.hasLinuxWallpaperEngineOn(modelData.name)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "quickshell:background"
