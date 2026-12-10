@@ -13,7 +13,9 @@ MouseArea {
     id: root
 
     required property var notification
-    property bool expanded: notification.actions.length > 0
+    // "default" is the click-the-notification action, not a button.
+    readonly property var buttonActions: notification.actions.filter(action => action.identifier !== "default" && action.text !== "")
+    property bool expanded: buttonActions.length > 0
     property string groupExpandControlMessage: ""
 
     readonly property bool isPopup: notification?.popup ?? false
@@ -166,11 +168,11 @@ MouseArea {
     }
 
     component ActionsRow: RowLayout {
-        visible: root.expanded && root.notification.actions.length > 0
+        visible: root.expanded && root.buttonActions.length > 0
         uniformCellSizes: true
         Repeater {
             id: actionRepeater
-            model: root.notification.actions
+            model: root.buttonActions
             delegate: WBorderedButton {
                 id: actionButton
                 Layout.fillHeight: true
