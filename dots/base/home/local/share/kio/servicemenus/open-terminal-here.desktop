@@ -3,7 +3,6 @@ Type=Service
 ServiceTypes=KonqPopupMenu/Plugin
 MimeType=inode/directory;
 X-KDE-Protocols=file
-X-KDE-Priority=TopLevel
 Actions=aTerminalHere;
 
 [Desktop Action aTerminalHere]
