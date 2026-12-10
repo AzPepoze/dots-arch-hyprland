@@ -146,10 +146,11 @@ main() {
 	USER_MODEL=$(get_user_model)
 	_log INFO "User model detected: $USER_MODEL"
 
-	# Topbar/sidebar (widget) config is live state the shell edits in place.
-	# Snapshot it before copying dots and restore it after, unless forced.
+	# Topbar/sidebar (widget) config and the generated video-wallpaper
+	# restore script are live state the shell edits in place.
+	# Snapshot them before copying dots and restore after, unless forced.
 	# First install has no live file, so the repo copy stands.
-	local preserved_files=(".config/illogical-impulse/config.json" ".config/illogical-impulse/pinned.json")
+	local preserved_files=(".config/illogical-impulse/config.json" ".config/illogical-impulse/pinned.json" ".config/hypr/custom/scripts/__restore_video_wallpaper.sh")
 	local preserve_snapshot=""
 	local preserved_present=()
 	if [ "$FORCE_CONFIG" = true ]; then
