@@ -1,5 +1,15 @@
 #!/bin/bash
 
+# ============================
+# Config
+# ============================
+
+: "${DOTS_BACKUP_DIR:=$HOME/.local/state/dots-config-backups/$(date +%Y%m%d-%H%M%S)}"
+
+# ============================
+# Helpers
+# ============================
+
 get_user_model() {
 	if [ ! -f "$CONFIG_FILE" ]; then
 		_log WARN "$CONFIG_FILE not found. Defaulting to 'pc'." >&2
@@ -60,6 +70,102 @@ append_config_content() {
 	fi
 }
 
+link_file() {
+	local src=$1
+	local dest=$2
+	local src_abs
+	src_abs=$(readlink -f "$src")
+
+	if [ -L "$dest" ] && [ "$(readlink -f "$dest")" == "$src_abs" ]; then
+		_log INFO "'$dest' already links to the repo."
+		return
+	fi
+
+	if [ -e "$dest" ] || [ -L "$dest" ]; then
+		local backup="$DOTS_BACKUP_DIR/${dest#$HOME/}"
+		mkdir -p "$(dirname "$backup")"
+		mv "$dest" "$backup"
+		_log WARN "Backed up '$dest' to '$backup'."
+	fi
+
+	mkdir -p "$(dirname "$dest")"
+	ln -sfn "$src_abs" "$dest"
+	_log SUCCESS "Linked '$dest' to '$src_abs'."
+}
+
+is_copy_path() {
+	local rel="${1#$HOME/}"
+	local path
+	for path in "${COPY_PATHS[@]}"; do
+		[[ "$path" == "$rel" ]] && return 0
+	done
+	return 1
+}
+
+is_merge_target() {
+	local src=$1
+	local name
+	name=$(basename "$src")
+	local sibling
+	while IFS= read -r -d '' sibling; do
+		[[ "$(basename "${sibling/<add>/}")" == "$name" ]] && return 0
+	done < <(find "$(dirname "$src")" -maxdepth 1 -name '*<add>*' -print0)
+	return 1
+}
+
+is_linked_home_file() {
+	local src=$1
+	local dest=$2
+	[[ "$dest" == "$HOME/"* ]] || return 1
+	is_copy_path "$dest" && return 1
+	is_merge_target "$src" && return 1
+	return 0
+}
+
+copy_file() {
+	local src=$1
+	local dest=$2
+	local use_sudo=""
+	if [[ "$dest" == "/etc"* ]]; then
+		use_sudo="sudo"
+	fi
+
+	$use_sudo mkdir -p "$(dirname "$dest")"
+	if [ -L "$dest" ]; then
+		$use_sudo rm -f "$dest"
+	fi
+	$use_sudo cp "$src" "$dest"
+}
+
+sync_one_file() {
+	local source_file=$1
+	local dest_file=$2
+	local config_name=$3
+
+	if [[ "$source_file" == *"<add>"* ]]; then
+		local actual_dest_file="${dest_file/<add>/}"
+		append_config_content "$source_file" "$actual_dest_file" "$config_name"
+	elif is_linked_home_file "$source_file" "$dest_file"; then
+		link_file "$source_file" "$dest_file"
+	else
+		copy_file "$source_file" "$dest_file"
+	fi
+}
+
+sync_home_dir() {
+	local source_path=$1
+	local dest_path=$2
+	local config_name=$3
+	local source_file
+
+	while IFS= read -r -d '' source_file; do
+		sync_one_file "$source_file" "$dest_path/${source_file#$source_path/}" "$config_name"
+	done < <(find "$source_path" -type f ! -name '*<add>*' -print0)
+	while IFS= read -r -d '' source_file; do
+		sync_one_file "$source_file" "$dest_path/${source_file#$source_path/}" "$config_name"
+	done < <(find "$source_path" -type f -name '*<add>*' -print0)
+}
+
 sync_files() {
 	local source_path=$1
 	local dest_path=$2
@@ -78,7 +184,9 @@ sync_files() {
 		_log INFO "Using sudo for operations in $dest_path"
 	fi
 
-	if [ -d "$source_path" ]; then
+	if [ -d "$source_path" ] && [[ "$dest_path" == "$HOME/"* ]]; then
+		sync_home_dir "$source_path" "$dest_path" "$config_name"
+	elif [ -d "$source_path" ]; then
 		$use_sudo mkdir -p "$dest_path"
 
 		local rsync_args=("-av")
@@ -89,13 +197,7 @@ sync_files() {
 
 		$use_sudo rsync "${rsync_args[@]}" "$source_path/" "$dest_path/"
 	elif [ -f "$source_path" ]; then
-		if [[ "$source_path" == *"<add>"* ]]; then
-			local actual_dest_file="${dest_path/<add>/}"
-			append_config_content "$source_path" "$actual_dest_file" "$config_name"
-		else
-			$use_sudo mkdir -p "$(dirname "$dest_path")"
-			$use_sudo cp "$source_path" "$dest_path"
-		fi
+		sync_one_file "$source_path" "$dest_path" "$config_name"
 	fi
 	echo "---------------------------"
 }
@@ -185,18 +287,23 @@ patch_hypr_shadow_render_power() {
 
 ensure_shell_link() {
 	echo "--- Ensuring QuickShell link ---"
-	local shell_dir="$HOME/.config/quickshell/shell"
-
-	if [ -L "$shell_dir" ] && [ "$(readlink -f "$shell_dir")" == "$(readlink -f "$SHELL_DIR")" ]; then
-		_log INFO "QuickShell shell is linked to the repo."
-	elif [ ! -e "$shell_dir" ]; then
-		mkdir -p "$(dirname "$shell_dir")"
-		ln -s "$SHELL_DIR" "$shell_dir"
-		_log SUCCESS "Linked $shell_dir to the repo copy."
-	else
-		_log WARN "$shell_dir exists and is not our link. Move it aside, then re-run. Skipping."
-	fi
+	link_file "$SHELL_DIR" "$HOME/.config/quickshell/shell"
 	echo "------------------------------------"
+}
+
+get_config_list() {
+	local key=$1
+
+	if [ ! -f "$CONFIG_FILE" ] || ! command -v jq &> /dev/null; then
+		return
+	fi
+
+	local example_file="$REPO_DIR/config.example.json"
+	if jq -e --arg key "$key" 'has($key)' "$CONFIG_FILE" > /dev/null || [ ! -f "$example_file" ]; then
+		jq -r --arg key "$key" '.[$key] // [] | .[]' "$CONFIG_FILE"
+	else
+		jq -r --arg key "$key" '.[$key] // [] | .[]' "$example_file"
+	fi
 }
 
 get_config_bool() {

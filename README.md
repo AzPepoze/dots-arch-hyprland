@@ -79,6 +79,8 @@ changed. See
 
 `~/.config/quickshell/shell` is a symlink to `shell/`, made by `ensure_shell_link`.
 
+Dotfiles are symlinks into the repo, one per file, so editing a live file edits the repo. Files listed in `copy_paths` (in `config.json`) stay copies, because apps rewrite them. Any file that is replaced is moved to `~/.local/state/dots-config-backups/`.
+
 ## Acknowledgements
 
 The foundation of this setup, especially the Hyprland configuration and overall structure, is heavily inspired by and built upon the excellent work from [end-4's dotfiles](https://github.com/end-4/dots-hyprland).

@@ -10,9 +10,23 @@ done
 CURRENT_SCRIPT_DIR=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1 && pwd )
 
 source "$CURRENT_SCRIPT_DIR/../lib/init.sh"
+
+# ============================
+# Config
+# ============================
+
 CONFIGS_DIR_SYSTEM="$HOME"
+EXTRA_LINKS=(
+	"$REPO_DIR/ai/opencode-plugin|$HOME/.claude/skills/opencode"
+	"$REPO_DIR/ai/opencode-plugin|$HOME/Project/claudecode-opencode-plugin"
+)
 
 source "$CURRENT_SCRIPT_DIR/utils/load_helpers.sh"
+mapfile -t COPY_PATHS < <(get_config_list copy_paths)
+
+# ============================
+# Main logic
+# ============================
 
 load_configs_from_source() {
 	local source_dir=$1
@@ -51,26 +65,37 @@ load_configs_from_source() {
 				;;
 		esac
 
-		find "$base_type_dir" -mindepth 1 -print0 | while IFS= read -r -d $'\0' item; do
+		# Home folders are walked by sync_files; /etc keeps its recursive rsync + <add> find.
+		local find_args=(-mindepth 1 -maxdepth 1)
+		if [ "$base_type_name" == "etc" ]; then
+			find_args=(-mindepth 1)
+		fi
+
+		find "$base_type_dir" "${find_args[@]}" -print0 | while IFS= read -r -d $'\0' item; do
 			local relative_path="${item#$base_type_dir/}"
 			local system_dest_path=""
 
 			echo "$relative_path"
 
 			if [ "$base_type_name" == "home" ]; then
-				if [[ "$relative_path" == "config/"* ]]; then
-					system_dest_path="$system_base_path/.$relative_path"
-				elif [[ "$relative_path" == "local/"* ]]; then
-					system_dest_path="$system_base_path/.$relative_path"
-				else
-					system_dest_path="$system_base_path/$relative_path"
-				fi
+				system_dest_path="$system_base_path/.$relative_path"
 			elif [ "$base_type_name" == "etc" ]; then
 				system_dest_path="$system_base_path/$relative_path"
 			fi
 
 			sync_files "$item" "$system_dest_path" "$(basename "$item")$label_suffix" ""
 		done
+	done
+}
+
+link_extra_repo_paths() {
+	local pair src dest
+	for pair in "${EXTRA_LINKS[@]}"; do
+		src=${pair%%|*}
+		dest=${pair#*|}
+		if [ -e "$src" ]; then
+			link_file "$src" "$dest"
+		fi
 	done
 }
 
@@ -182,15 +207,17 @@ main() {
 		fi
 	fi
 
+	link_extra_repo_paths
+
 	if [ -n "$preserve_snapshot" ]; then
 		local rel
 		for rel in "${preserved_present[@]}"; do
 			if ! cmp -s "$preserve_snapshot/$rel" "$HOME/$rel" 2>/dev/null; then
-				local backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dots-config-backups/$(date +%Y%m%d-%H%M%S)"
-				mkdir -p "$backup_dir/$(dirname "$rel")" "$HOME/$(dirname "$rel")"
-				cp "$preserve_snapshot/$rel" "$backup_dir/$rel"
+				mkdir -p "$DOTS_BACKUP_DIR/$(dirname "$rel")" "$HOME/$(dirname "$rel")"
+				cp "$preserve_snapshot/$rel" "$DOTS_BACKUP_DIR/$rel"
+				rm -f "$HOME/$rel"
 				cp "$preserve_snapshot/$rel" "$HOME/$rel"
-				_log INFO "Preserved live config '$rel' (repo copy differs; backup at '$backup_dir/$rel'). Use --force-config to overwrite."
+				_log INFO "Preserved live config '$rel' (repo copy differs; backup at '$DOTS_BACKUP_DIR/$rel'). Use --force-config to overwrite."
 			fi
 		done
 		rm -rf "$preserve_snapshot"
@@ -210,5 +237,9 @@ main() {
 	_log SUCCESS "Configuration loading finished successfully."
 	echo "============================================================"
 }
+
+# ============================
+# Entry point
+# ============================
 
 main "$@"

@@ -43,8 +43,11 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
 - Keep `require("hyprland.shellOverrides.main")` commented out in the
   deployed `~/.config/hypr/hyprland.lua` (docs/quickshell.md).
 - `~/.config/quickshell/shell` is a symlink to `shell/` — shell edits are
-  live on reload, no deploy step. Dotfile changes deploy only via
-  `tools/load_configs.sh`.
+  live on reload, no deploy step.
+- Dotfiles are per-file symlinks into the repo, so editing a live file edits
+  the repo. Run `tools/load_configs.sh` to link new files. Files in
+  `copy_paths` (`config.json`) stay copies, because apps rewrite them.
+  `dots/base/home/claude/` maps to `~/.claude/`.
 
 ## Verify after an update
 

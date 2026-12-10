@@ -12,7 +12,7 @@
 | `tools/` | Menu scripts and helpers. |
 | `tools/configs/` | Interactive setup: cursor, GPU, auto login, Wi-Fi. |
 | `tools/utils/` | Maintenance helpers: cleanup, mirrors, QuickShell reset. |
-| `tools/load_configs.sh` | Copies dotfiles into place. |
+| `tools/load_configs.sh` | Links dotfiles into place. Files in `copy_paths` are copied instead. |
 | `tools/update_end4.sh` | Lists new upstream commits. Changes nothing. See [end4 sources](end4.md). |
 | `hypr/` | Hyprland startup script and keybind files. |
 | `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. |
@@ -21,7 +21,7 @@
 | `data/packages/` | Package lists per machine type. See [packages](../data/packages/README.md). |
 | `data/packages/end4/` | Package lists for the shell. |
 | `data/pkgbuilds/` | Package build files, such as `microtex`. |
-| `dots/base/` | Dotfiles that every machine gets. `dots/base/home/` holds all dotfiles, including end-4's non-shell configs. |
+| `dots/base/` | Dotfiles that every machine gets. `dots/base/home/` holds all dotfiles, including end-4's non-shell configs. Each top folder maps to `~/.<name>/`: `config/` to `~/.config/`, `claude/` to `~/.claude/`. |
 | `dots/<model>/` | Dotfiles for one machine type, such as `pc`. |
 | `tui/` | Go source for the menu app. `tui/cmd/dots` is the entry point. |
 | `docs/` | These pages. |

@@ -5,5 +5,11 @@
 	"keep_quickshell_kded6": true,
 	"patch_quickshell_gamemode": true,
 	"patch_quickshell_overview_super_release": true,
-	"patch_hypr_shadow_render_power": true
+	"patch_hypr_shadow_render_power": true,
+	"copy_paths": [
+		".config/illogical-impulse/config.json",
+		".config/illogical-impulse/pinned.json",
+		".config/fish/fish_variables",
+		".config/kdeglobals"
+	]
 }
