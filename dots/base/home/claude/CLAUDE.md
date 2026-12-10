@@ -12,6 +12,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **Mention the issue:** a commit that fixes a GitHub issue ends with `Fixes #N`.
 - **Temp tools stay temp:** one-off/diagnostic scripts live outside the repo. See "Code".
 - **Time it:** every tool, harness, sweep or long diagnostic prints its elapsed time. See "Code".
+- **Token-efficient, always:** my context is the scarce resource. Legwork (debug loops, UI clicking, screenshots, log digging, multi-step fixes) goes to agents; I spec, judge key results, and decide. "It's quick, I'll just do it" is the failure to avoid. See "Agents".
 - **Agent model:** per harness, see "Per harness".
 - **User answers are final:** a picked option is a decision. Act on it; don't re-ask, add "confirm by name" steps, or narrow it. Ask again only if new facts change the risk (say what changed).
 
@@ -121,6 +122,8 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - If I redo an agent's work, the task should have been mine. Do the rest myself.
 - **One agent, one job:** resume an agent only to finish or fix its own job. A new request gets a new agent.
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
+- **UI testing:** an agent drives the app (open, click, type, screenshot) and reports what it saw; I look only at the 1-2 key screenshots to judge the result.
+- **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
 - **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring; file:line only), mechanical merge conflicts, condensing long reports.
 
 ## 6. Code
