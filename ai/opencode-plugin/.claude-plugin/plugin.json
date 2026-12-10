@@ -1,0 +1,1 @@
+{ "name": "opencode", "version": "0.1.0", "description": "Delegate coding tasks to OpenCode workers (opencode-workers) and watch their progress in a pane", "types": "./types/index.d.ts" }
