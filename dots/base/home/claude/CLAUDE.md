@@ -159,6 +159,13 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 
 Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit (ASCII, Mermaid, charts, artifact pages, images). No filler or emoji. Define jargon.
 
+**Replies:** no walls of text. Simple sentences, bullets with sub-bullets, tables or diagrams. Clean and short.
+
+**End of task:** always split what's left into separate lists:
+- **You do:** steps only you can run (sudo, logins), each with the exact command.
+- **Not verified:** what I could not check, and why.
+- **Waiting on you:** decisions or approvals (push, etc.).
+
 **Shapes:**
 - **Explain** ("how/why/what"): big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
 - **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed (same diagram style) → changes table (file, what, why) → impact → check.
