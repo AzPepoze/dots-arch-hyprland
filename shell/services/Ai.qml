@@ -696,6 +696,8 @@ Singleton {
 
     FileView {
         id: requesterScriptFile
+        onSaved: requester.running = true
+        onSaveFailed: root.addMessage(Translation.tr("Could not write the request file, so nothing was sent."), root.interfaceRole)
     }
 
     Process {
@@ -785,9 +787,8 @@ Singleton {
             const scriptContent = requester.currentStrategy.finalizeScriptContent(scriptShebang + scriptFileSetupContent + scriptRequestContent)
             const shellScriptPath = CF.FileUtils.trimFileProtocol(root.requestScriptFilePath)
             requesterScriptFile.path = Qt.resolvedUrl(shellScriptPath)
-            requesterScriptFile.setText(scriptContent)
             requester.command = baseCommand.concat([shellScriptPath]);
-            requester.running = true
+            requesterScriptFile.setText(scriptContent)
         }
 
         stdout: SplitParser {

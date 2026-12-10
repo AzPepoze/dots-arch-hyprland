@@ -20,6 +20,8 @@ ApiStrategy {
 
         for (let i = 0; i < messages.length; i++) {
             const message = messages[i];
+            const content = message.role === "assistant" ? stripThinkBlocks(message.rawContent ?? "") : message.rawContent;
+            if (message.role === "assistant" && content.length === 0) continue;
             const isLastMessage = (i === messages.length - 1);
 
             let imagePath = "";
@@ -35,7 +37,7 @@ ApiStrategy {
                     "content": [
                         {
                             "type": "text",
-                            "text": message.rawContent
+                            "text": content
                         },
                         {
                             "type": "image_url",
@@ -48,7 +50,7 @@ ApiStrategy {
             } else {
                 formattedMessages.push({
                     "role": message.role,
-                    "content": message.rawContent
+                    "content": content
                 });
             }
         }
@@ -61,6 +63,10 @@ ApiStrategy {
             "temperature": temperature,
         };
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;
+    }
+
+    function stripThinkBlocks(text: string): string {
+        return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
     }
 
     function buildAuthorizationHeader(apiKeyEnvVarName: string): string {
