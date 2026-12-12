@@ -53,6 +53,7 @@ Scope {
             anchors.topMargin: 4
             anchors.bottomMargin: 4
             width: Appearance.sizes.notificationPopupWidth
+            height: Math.min(contentHeight, root.height - anchors.topMargin - anchors.bottomMargin)
             popup: true
             verticalLayoutDirection: root.isBottom ? ListView.BottomToTop : ListView.TopToBottom
 
