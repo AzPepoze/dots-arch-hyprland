@@ -43,7 +43,8 @@ Variants {
 
         property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
         property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-        visible: true
+        property bool remappingAboveEngine: false
+        visible: !remappingAboveEngine
 
         readonly property bool hiddenForFullscreen: !GlobalStates.screenLocked
             && (activeWorkspaceWithFullscreen != undefined)
@@ -53,6 +54,18 @@ Variants {
         // Hide the shell wallpaper on this monitor while it runs so its layer
         // is not covered. Other monitors keep their shell wallpaper.
         readonly property bool externalWallpaperActive: HyprlandData.hasLinuxWallpaperEngineOn(modelData.name)
+
+        // Same-layer surfaces stack by map order; remap so widgets sit above the engine.
+        onExternalWallpaperActiveChanged: {
+            if (!externalWallpaperActive) return;
+            remappingAboveEngine = true;
+            remapTimer.restart();
+        }
+        Timer {
+            id: remapTimer
+            interval: 100
+            onTriggered: bgRoot.remappingAboveEngine = false
+        }
 
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
