@@ -788,6 +788,7 @@ Singleton {
                 property int timeout: 7000
                 property string position: "top_right"
                 property int historyHours: 24
+                property int stackCount: 5
                 property list<var> keepRules: []
             }
 

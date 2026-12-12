@@ -487,6 +487,17 @@ ContentPage {
                         Config.options.notifications.historyHours = value;
                     }
                 }
+                ConfigSpinBox {
+                    icon: "stacks"
+                    text: Translation.tr("Popups shown per app")
+                    value: Config.options.notifications.stackCount
+                    from: 1
+                    to: 20
+                    stepSize: 1
+                    onValueChanged: {
+                        Config.options.notifications.stackCount = value;
+                    }
+                }
                 StyledText {
                     Layout.fillWidth: true
                     Layout.leftMargin: 8

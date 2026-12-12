@@ -39,6 +39,7 @@ MouseArea { // Notification group area
         destroyAnimation.running = true;
     }
 
+    readonly property int stackCount: Config.options.notifications.stackCount
     hoverEnabled: true
     onContainsMouseChanged: {
         if (!root.popup) return;
@@ -141,9 +142,7 @@ MouseArea { // Notification group area
         }
         
         clip: true
-        implicitHeight: root.expanded ? 
-            row.implicitHeight + padding * 2 :
-            Math.min(80, row.implicitHeight + padding * 2)
+        implicitHeight: row.implicitHeight + padding * 2
 
         Behavior on implicitHeight {
             id: implicitHeightAnim
@@ -244,7 +243,7 @@ MouseArea { // Notification group area
                     }
                     model: ScriptModel {
                         values: root.expanded ? root.notifications.slice().reverse() : 
-                            root.notifications.slice().reverse().slice(0, 2)
+                            root.notifications.slice().reverse().slice(0, root.stackCount)
                     }
                     delegate: NotificationItem {
                         required property int index
@@ -252,8 +251,8 @@ MouseArea { // Notification group area
                         notificationObject: modelData
                         expanded: root.expanded
                         onlyNotification: (root.notificationCount === 1)
-                        opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1
-                        visible: root.expanded || (index < 2)
+                        opacity: (!root.expanded && index == root.stackCount - 1 && root.notificationCount > root.stackCount) ? 0.5 : 1
+                        visible: root.expanded || (index < root.stackCount)
                         anchors.left: parent?.left
                         anchors.right: parent?.right
                     }

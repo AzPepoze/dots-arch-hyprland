@@ -326,6 +326,7 @@ Singleton {
         "bar:Frame thickness": root.optionSpin("bar.frameThickness", 2, 10, 1),
         "bar:Timeout duration (if not defined by notification) (ms)": root.optionSpin("notifications.timeout", 1000, 60000, 1000),
         "bar:History kept (hours)": root.optionSpin("notifications.historyHours", 1, 720, 1),
+        "bar:Popups shown per app": root.optionSpin("notifications.stackCount", 1, 20, 1),
         "bar:Space width (px)": root.optionSpin("bar.divider.spacing", 4, 400, 2),
         "bar:Workspaces shown": root.optionSpin("bar.workspaces.shown", 1, 30, 1),
         "bar:Polling interval (ms)": root.optionSpin("resources.updateInterval", 100, 10000, 100),

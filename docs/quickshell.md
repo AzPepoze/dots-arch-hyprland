@@ -63,6 +63,7 @@ The right sidebar's Notifications section has a **History** button. It opens a f
 - **IPC:** `qs -p ~/.config/quickshell/shell ipc call notificationHistory toggle` (also `open` and `close`)
 - **Retention:** notifications older than `notifications.historyHours` are removed (default 24). Set it in Bar > Notifications > History kept (hours).
 - **Keep on screen:** right-click a notification to keep it on screen. A kept notification matches by app and title, never times out, and stays until dismissed. Right-click again to undo it, or remove the rule in Bar > Notifications.
+- **Popup stack:** each app shows up to `notifications.stackCount` popups (default 5), and several apps show at once. Set it in Bar > Notifications > Popups shown per app.
 
 ## Crash log
 
