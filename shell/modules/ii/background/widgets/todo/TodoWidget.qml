@@ -23,6 +23,13 @@ AbstractBackgroundWidget {
 
     property string mode: "list" // "list" | "edit"
     property string editingText: ""
+    readonly property var sortedTasks: {
+        const entries = Todo.list.map((task, sourceIndex) => ({ task, sourceIndex }))
+        const open = entries.filter(entry => !entry.task.done)
+        const done = entries.filter(entry => entry.task.done)
+        return open.concat(done)
+    }
+    readonly property bool hasDoneTasks: Todo.list.some(task => task.done)
     onModeChanged: GlobalStates.desktopWidgetKeyboardFocus = (mode === "edit")
 
     function toggleFlip() { cardWrapper.flip() }
@@ -71,6 +78,14 @@ AbstractBackgroundWidget {
                     Item { Layout.fillWidth: true }
 
                     ToolbarPairedFab {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: root.hasDoneTasks
+                        baseSize: 38
+                        iconText: "clear_all"
+                        onClicked: Todo.clearDone()
+                    }
+
+                    ToolbarPairedFab {
                         Layout.rightMargin: 4
                         Layout.alignment: Qt.AlignVCenter
                         baseSize: 38
@@ -85,12 +100,14 @@ AbstractBackgroundWidget {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 6
-                    model: Todo.list
+                    model: root.sortedTasks
 
                     delegate: SwipeDelegate {
                         id: taskCard
                         required property var modelData
                         required property int index
+                        readonly property var task: modelData.task
+                        readonly property int sourceIndex: modelData.sourceIndex
 
                         width: todoListView.width
                         implicitHeight: 55
@@ -115,7 +132,7 @@ AbstractBackgroundWidget {
                             radius: Appearance.rounding.normal
                             color: taskCard.bg
                             width: parent.width - Math.abs(taskCard.swipe.position) * 6
-                            opacity: taskCard.modelData.done ? 0.6 : 1
+                            opacity: taskCard.task.done ? 0.6 : 1
 
                             RowLayout {
                                 anchors {
@@ -130,7 +147,7 @@ AbstractBackgroundWidget {
                                     Layout.preferredWidth: 26
                                     Layout.preferredHeight: 26
                                     radius: Appearance.rounding.full
-                                    color: taskCard.modelData.done
+                                    color: taskCard.task.done
                                         ? ColorUtils.transparentize(taskCard.fg, 0.8)
                                         : "transparent"
                                     border.width: 2
@@ -138,7 +155,7 @@ AbstractBackgroundWidget {
 
                                     MaterialSymbol {
                                         anchors.centerIn: parent
-                                        visible: taskCard.modelData.done
+                                        visible: taskCard.task.done
                                         text: "check"
                                         iconSize: Appearance.font.pixelSize.normal
                                         color: taskCard.fg
@@ -148,10 +165,10 @@ AbstractBackgroundWidget {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            if (taskCard.modelData.done)
-                                                Todo.markUnfinished(taskCard.index)
+                                            if (taskCard.task.done)
+                                                Todo.markUnfinished(taskCard.sourceIndex)
                                             else
-                                                Todo.markDone(taskCard.index)
+                                                Todo.markDone(taskCard.sourceIndex)
                                         }
                                     }
                                 }
@@ -159,10 +176,10 @@ AbstractBackgroundWidget {
                                 StyledText {
                                     Layout.fillWidth: true
                                     color: taskCard.fg
-                                    text: taskCard.modelData.content
+                                    text: taskCard.task.content
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
-                                    font.strikeout: taskCard.modelData.done
+                                    font.strikeout: taskCard.task.done
                                 }
                             }
                         }
@@ -181,7 +198,7 @@ AbstractBackgroundWidget {
                                 color: Appearance.colors.colOnError
                             }
 
-                            SwipeDelegate.onClicked: Todo.deleteItem(taskCard.index)
+                            SwipeDelegate.onClicked: Todo.deleteItem(taskCard.sourceIndex)
                         }
                     }
                 }
