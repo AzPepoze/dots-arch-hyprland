@@ -290,8 +290,10 @@ Singleton {
 
     function timeoutNotification(id) {
         const index = root.list.findIndex((notif) => notif.notificationId === id);
-        if (root.list[index] != null)
-            root.list[index].popup = false;
+        const notif = root.list[index];
+        if (notif != null && root.isKept(notif.appName, notif.summary)) return;
+        if (notif != null)
+            notif.popup = false;
         root.timeout(id);
     }
 
