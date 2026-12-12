@@ -19,3 +19,7 @@ hl.window_rule({match = {class = "^(pavucontrol-qt)$"}, move = {"(monitor_w*0.63
 hl.window_rule({match = {class = "(?i).*missioncenter.*"}, float = true})
 hl.window_rule({match = {class = "(?i).*missioncenter.*"}, size = {"(monitor_w*0.55)", "(monitor_h*0.60)"}})
 hl.window_rule({match = {class = "(?i).*missioncenter.*"}, center = true})
+
+-- Blur the full-screen notification history behind its see-through scrim
+hl.layer_rule({ match = { namespace = "quickshell:notificationHistory" }, ignore_alpha = 0 })
+hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
