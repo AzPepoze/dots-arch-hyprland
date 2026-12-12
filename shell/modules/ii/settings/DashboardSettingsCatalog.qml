@@ -262,6 +262,7 @@ QtObject {
             page: Translation.tr("Bar"), title: Translation.tr("Notifications"), icon: "notifications", cards: [
                 { type: "toggle", key: "bar:Unread indicator: show count", title: Translation.tr("Unread count"), icon: "counter_1" },
                 { type: "spin", key: "bar:Timeout duration (if not defined by notification) (ms)", title: Translation.tr("Popup timeout (ms)"), icon: "timer" },
+                { type: "spin", key: "bar:History kept (hours)", title: Translation.tr("History kept (hours)"), icon: "history" },
                 { type: "combo", key: "bar:Notification position", title: Translation.tr("Popup position"), icon: "my_location" }
             ]
         },

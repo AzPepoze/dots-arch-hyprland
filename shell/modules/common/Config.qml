@@ -787,6 +787,8 @@ Singleton {
             property JsonObject notifications: JsonObject {
                 property int timeout: 7000
                 property string position: "top_right"
+                property int historyHours: 24
+                property list<var> keepRules: []
             }
 
             property JsonObject osd: JsonObject {

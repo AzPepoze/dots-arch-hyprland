@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
@@ -70,6 +71,17 @@ Item {
             enabled: false
             Layout.fillWidth: true
             buttonText: Translation.tr("%1 notifications").arg(Notifications.list.length)
+        }
+        NotificationStatusButton {
+            Layout.fillWidth: false
+            buttonIcon: "history"
+            StyledToolTip {
+                text: Translation.tr("History")
+            }
+            onClicked: () => {
+                GlobalStates.sidebarRightOpen = false;
+                GlobalStates.notificationHistoryOpen = true;
+            }
         }
         NotificationStatusButton {
             Layout.fillWidth: false

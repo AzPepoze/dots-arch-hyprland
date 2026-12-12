@@ -56,6 +56,14 @@ The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 h
 | `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |
 
+## Notification history
+
+The right sidebar's Notifications section has a **History** button. It opens a full-screen panel with one column per app. Each column scrolls up and down, and the row of columns scrolls left and right with the mouse wheel. Escape or a click outside the columns closes it.
+
+- **IPC:** `qs -p ~/.config/quickshell/shell ipc call notificationHistory toggle` (also `open` and `close`)
+- **Retention:** notifications older than `notifications.historyHours` are removed (default 24). Set it in Bar > Notifications > History kept (hours).
+- **Keep on screen:** right-click a notification to keep it on screen. A kept notification matches by app and title, never times out, and stays until dismissed. Right-click again to undo it, or remove the rule in Bar > Notifications.
+
 ## Crash log
 
 Hyprland starts the shell through `hyprland/scripts/qs-run.sh`, and so does `CTRL + SUPER + R`. The wrapper runs `qs -c <config>` in the foreground, saves its output and records how it exited.

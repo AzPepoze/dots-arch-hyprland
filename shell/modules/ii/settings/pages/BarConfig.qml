@@ -476,6 +476,61 @@ ContentPage {
                         Config.options.notifications.timeout = value;
                     }
                 }
+                ConfigSpinBox {
+                    icon: "history"
+                    text: Translation.tr("History kept (hours)")
+                    value: Config.options.notifications.historyHours
+                    from: 1
+                    to: 720
+                    stepSize: 1
+                    onValueChanged: {
+                        Config.options.notifications.historyHours = value;
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    text: Translation.tr("Right-click a notification to keep it on screen")
+                    wrapMode: Text.Wrap
+                    color: Appearance.colors.colSubtext
+                }
+                Repeater {
+                    model: Config.options.notifications.keepRules
+                    delegate: RowLayout {
+                        id: keepRow
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        spacing: 10
+
+                        MaterialSymbol {
+                            text: "keep"
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colOnSecondaryContainer
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: keepRow.modelData.appName + " — " + keepRow.modelData.summary
+                            elide: Text.ElideRight
+                            color: Appearance.colors.colOnSecondaryContainer
+                        }
+                        RippleButton {
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            buttonRadius: Appearance.rounding.full
+                            onClicked: Notifications.unkeep(keepRow.modelData)
+
+                            contentItem: MaterialSymbol {
+                                anchors.centerIn: parent
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "close"
+                                color: Appearance.colors.colOnSecondaryContainer
+                            }
+                        }
+                    }
+                }
             }
         }
 

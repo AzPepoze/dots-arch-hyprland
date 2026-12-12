@@ -80,6 +80,7 @@ Singleton {
 
     property bool silent: false
     property int unread: 0
+    readonly property int pruneIntervalMs: 600000
     property var filePath: Directories.notificationsPath
     property list<Notif> list: []
     property var popupList: list.filter((notif) => notif.popup);
@@ -176,16 +177,14 @@ Singleton {
             // Popup
             if (!root.popupInhibited) {
                 newNotifObject.popup = true;
-                if (notification.expireTimeout != 0) {
-                    newNotifObject.timer = notifTimerComponent.createObject(root, {
-                        "notificationId": newNotifObject.notificationId,
-                        "interval": notification.expireTimeout < 0 ? (Config?.options.notifications.timeout ?? 7000) : notification.expireTimeout,
-                    });
+                if (notification.expireTimeout != 0 && !root.isKept(newNotifObject.appName, newNotifObject.summary)) {
+                    root.startNotifTimer(newNotifObject, notification.expireTimeout);
                 }
                 root.unread++;
             }
             root.notify(newNotifObject);
             // console.log(notifToString(newNotifObject));
+            root.pruneHistory();
             notifFileView.setText(stringifyList(root.list));
         }
     }
@@ -225,6 +224,64 @@ Singleton {
         root.discardAll();
     }
 
+    function expireIntervalFor(expireTimeout) {
+        return expireTimeout < 0 ? (Config?.options.notifications.timeout ?? 7000) : expireTimeout;
+    }
+
+    function startNotifTimer(notif, expireTimeout) {
+        notif.timer = notifTimerComponent.createObject(root, {
+            "notificationId": notif.notificationId,
+            "interval": expireIntervalFor(expireTimeout),
+        });
+    }
+
+    function stopNotifTimer(notif) {
+        notif.timer?.destroy();
+        notif.timer = null;
+    }
+
+    function isKept(appName, summary) {
+        return Config.options.notifications.keepRules.some((rule) => rule.appName === appName && rule.summary === summary);
+    }
+
+    function keptNotifsFor(appName, summary) {
+        return root.list.filter((notif) => notif.appName === appName && notif.summary === summary);
+    }
+
+    function toggleKeep(notif) {
+        if (root.isKept(notif.appName, notif.summary)) {
+            root.unkeep(notif);
+        } else {
+            root.keep(notif);
+        }
+    }
+
+    function keep(notif) {
+        const rules = Config.options.notifications.keepRules;
+        Config.options.notifications.keepRules = [...rules, { "appName": notif.appName, "summary": notif.summary }];
+        root.keptNotifsFor(notif.appName, notif.summary).forEach((match) => root.stopNotifTimer(match));
+    }
+
+    function unkeep(notif) {
+        const rules = Config.options.notifications.keepRules;
+        Config.options.notifications.keepRules = rules.filter((rule) => !(rule.appName === notif.appName && rule.summary === notif.summary));
+        root.keptNotifsFor(notif.appName, notif.summary).forEach((match) => {
+            if (match.popup && !match.timer && match.notification?.expireTimeout !== 0) {
+                root.startNotifTimer(match, match.notification?.expireTimeout ?? -1);
+            }
+        });
+    }
+
+    function pruneHistory() {
+        const msPerHour = 3600000;
+        const cutoff = Date.now() - Config.options.notifications.historyHours * msPerHour;
+        const remaining = root.list.filter((notif) => notif.time >= cutoff);
+        if (remaining.length === root.list.length) return;
+        console.log("[Notifications] Pruned " + (root.list.length - remaining.length) + " notifications older than history limit");
+        root.list = remaining;
+        notifFileView.setText(stringifyList(root.list));
+    }
+
     function cancelTimeout(id) {
         const index = root.list.findIndex((notif) => notif.notificationId === id);
         if (root.list[index] != null && root.list[index].timer != null)
@@ -239,10 +296,11 @@ Singleton {
     }
 
     function timeoutAll() {
-        root.popupList.forEach((notif) => {
+        const timeoutList = root.popupList.filter((notif) => !root.isKept(notif.appName, notif.summary));
+        timeoutList.forEach((notif) => {
             root.timeout(notif.notificationId);
         })
-        root.popupList.forEach((notif) => {
+        timeoutList.forEach((notif) => {
             notif.popup = false;
         });
     }
@@ -279,6 +337,13 @@ Singleton {
         refresh()
     }
 
+    Timer {
+        interval: root.pruneIntervalMs
+        running: true
+        repeat: true
+        onTriggered: root.pruneHistory()
+    }
+
     FileView {
         id: notifFileView
         path: Qt.resolvedUrl(filePath)
@@ -305,6 +370,7 @@ Singleton {
                 })
 
                 root.idOffset = maxId
+                root.pruneHistory()
                 root.initDone()
             } catch (e) {
                 console.error("[Notifications] Failed to parse notifications file, resetting:", e)
