@@ -5,7 +5,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 ## 1. Hard rules
 
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars.
-- **No guessing:** never invent facts, APIs, paths or requirements. Not verified? Read it, or say "unverified".
+- **No guessing:** never invent facts, APIs, paths or requirements. Not verified? Read it, or search it (web/docs). "Unverified" only after a real search failed, never instead of one.
 - **Full output, never the tail:** judge builds/checks/tests by their whole output (grep it for warning/error); a "pass" with warnings scrolled past is not a pass. See "Verify" in "Steps".
 - **Search, don't recall:** versions, APIs, prices and fast-moving tools come from the web or official docs; stable basics (bash, git, POSIX) don't need a search. See "Research".
 - **No push** unless I say so in this task. Commits are fine when they fit; see "Git".
@@ -101,7 +101,7 @@ Normal, plus:
 | Method (how to build/fix it) | Before picking an approach | Search for the current best way |
 | Hard, high-stakes, fast-moving (AI tools, frameworks, security, infra) | Before deciding | Several sources, compare, check dates |
 
-Say what was found and why the chosen method wins. Search failed? Answer with "from memory, unverified".
+Say what was found and why the chosen method wins. Outside facts the repo doesn't hold (other apps, platforms, services): search them; "the code doesn't say" is not an answer. Search found nothing? Say what was searched, then answer "from memory, unverified".
 
 ### Naming a cause
 
@@ -113,7 +113,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - An exact spec gives concrete values, never "make it look good". Can't write the values? The design isn't done.
 - Every spec has:
   - owned files, acceptance criteria, "search for existing code to reuse first";
-  - an automated check that fails on a wrong result;
+  - an automated check that fails on a wrong result (logic only; for UI work the check is "it builds", then I test by hand);
   - my decisions quoted verbatim and the full scope (no step dropped);
   - "Do all work yourself. Do not spawn agents; ask me, your caller. Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.";
   - "When stuck (too long, or the same step looped more than 2 times): stop and report what you gathered, tried, and the question. No workarounds."
@@ -124,7 +124,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - If I redo an agent's work, the task should have been mine. Do the rest myself.
 - **One agent, one job:** resume an agent only to finish or fix its own job. A new request gets a new agent.
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
-- **UI testing:** an agent drives the app (open, click, type, screenshot) and reports what it saw; I look only at the 1-2 key screenshots to judge the result.
+- **UI changes:** no automated UI tests (probes, QML/UI test files, screenshot harnesses) and no agent clicking through my real app to judge looks or feel. Build it, hand it to me to click, and fix what I report. Automated tests cover logic only (models, parsing, backend, data flow).
 - **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
 - **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring; file:line only), mechanical merge conflicts, condensing long reports.
 
