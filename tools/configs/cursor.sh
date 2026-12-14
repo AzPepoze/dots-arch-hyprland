@@ -18,6 +18,53 @@ SECONDS=0
 #-------------------------------------------------------
 # Helper Functions
 #-------------------------------------------------------
+# Usage: _set_ini_key FILE KEY VALUE   (replace "KEY=..." or append under [Settings])
+_set_ini_key() {
+    local file=$1 key=$2 value=$3
+    if grep -q "^$key=" "$file"; then
+        sed -i "s|^$key=.*|$key=$value|" "$file"
+    else
+        printf '%s=%s\n' "$key" "$value" >> "$file"
+    fi
+}
+
+# Usage: _set_xres_key KEY VALUE   (replace "KEY: ..." or append in ~/.Xresources)
+_set_xres_key() {
+    local file="$CONFIGS_DIR_SYSTEM/.Xresources" key=$1 value=$2
+    touch "$file"
+    if grep -q "^$key:" "$file"; then
+        sed -i "s|^$key:.*|$key: $value|" "$file"
+    else
+        printf '%s: %s\n' "$key" "$value" >> "$file"
+    fi
+}
+
+# X11/XWayland, Wine and GTK fall back to these when they ignore XCURSOR_*
+_write_legacy_cursor_sinks() {
+    local theme=$1 size=$2
+    local default_dir="$CONFIGS_DIR_SYSTEM/.icons/default"
+    mkdir -p "$default_dir"
+    printf '[Icon Theme]\nName=Default\nInherits=%s\n' "$theme" > "$default_dir/index.theme"
+
+    local gtk_ini
+    for gtk_ini in "$CONFIGS_DIR_SYSTEM/.config/gtk-3.0/settings.ini" "$CONFIGS_DIR_SYSTEM/.config/gtk-4.0/settings.ini"; do
+        [ -f "$gtk_ini" ] || continue
+        _set_ini_key "$gtk_ini" gtk-cursor-theme-name "$theme"
+        _set_ini_key "$gtk_ini" gtk-cursor-theme-size "$size"
+    done
+
+    _set_xres_key Xcursor.theme "$theme"
+    _set_xres_key Xcursor.size "$size"
+    if command -v xrdb &> /dev/null && [ -n "$DISPLAY" ]; then
+        xrdb -merge "$CONFIGS_DIR_SYSTEM/.Xresources" || _log WARN "xrdb merge failed"
+    fi
+
+    if command -v kwriteconfig6 &> /dev/null; then
+        kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "$theme"
+        kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize "$size"
+    fi
+}
+
 update_cursor_conf() {
     local theme=$1
     local size=$2
@@ -53,6 +100,8 @@ EOL
         gsettings set org.gnome.desktop.interface cursor-theme "$theme"
         gsettings set org.gnome.desktop.interface cursor-size "$size"
     fi
+
+    _write_legacy_cursor_sinks "$theme" "$size"
 
     # Allow Flatpaks to read local icons
     if command -v flatpak &> /dev/null; then
