@@ -154,7 +154,7 @@ func TestEnterOnScriptEntryRunsBash(t *testing.T) {
 	if c.Args[0] != "bash" {
 		t.Errorf("Args[0] = %q, want bash", c.Args[0])
 	}
-	want := filepath.Join(testRoot, "tools", "configs", "cursor.sh")
+	want := filepath.Join(testRoot, "tools", "configs", "gpu.sh")
 	if !slices.Contains(c.Args, want) {
 		t.Errorf("args %v do not include %s", c.Args, want)
 	}

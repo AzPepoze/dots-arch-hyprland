@@ -69,6 +69,7 @@ func Entries(r repo.Repo) []Entry {
 		{Group: groupSetup, Title: "Install packages", Summary: "Pick the packages to install with a guided setup.", Effect: EffectSystem, Opens: opensInstaller},
 		{Group: groupSetup, Title: "Apply dotfiles", Summary: "Copy the dotfile configs into place.", Script: r.Tool("load_configs.sh"), Effect: EffectSystem, Confirm: true},
 		{Group: groupSetup, Title: "Settings", Summary: "Change the theme color and the model.", Effect: EffectNone, Opens: opensSettings},
+		{Group: groupSetup, Title: "Cursor theme", Summary: "Pick the cursor theme and size. Builds missing sizes.", Script: r.Tool("configs/cursor.sh"), Effect: EffectSystem},
 
 		{Group: groupMaintain, Title: "Update system", Summary: "Update packages and skip the cursor and GPU steps.", Script: r.UpdateScript(), Args: []string{"--skip-cursor", "--skip-gpu"}, Effect: EffectSystem, Confirm: true},
 		{Group: groupMaintain, Title: "Update system, full", Summary: "Update packages and run every update step.", Script: r.UpdateScript(), Args: []string{"--full"}, Effect: EffectSystem, Confirm: true},
@@ -82,7 +83,6 @@ func Entries(r repo.Repo) []Entry {
 		{Group: groupMaintain, Title: "SSH key manager", Summary: "Create and manage SSH keys.", Script: r.Tool("ssh_key_manager.sh"), Effect: EffectNone},
 		{Group: groupMaintain, Title: "List end4 updates", Summary: "List new upstream commits for the end4 shell and dots. Changes nothing.", Script: r.Tool("update_end4.sh"), Effect: EffectNone},
 
-		{Group: groupHardware, Title: "Cursor theme", Summary: "Pick the cursor theme and size. Builds missing sizes.", Script: r.Tool("configs/cursor.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "GPU devices", Summary: "Configure the GPU devices.", Script: r.Tool("configs/gpu.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "Wi-Fi stability", Summary: "Apply the Wi-Fi stability workarounds.", Script: r.Tool("configs/wifi_stability.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "Drives (auto-mount)", Summary: "Set which drives mount at boot through fstab.", Script: r.Tool("mount_drive_manager.sh"), Effect: EffectSystem, Confirm: true},
