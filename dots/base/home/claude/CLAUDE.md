@@ -21,7 +21,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 | Harness | Subagent model | Notes |
 |---|---|---|
-| Claude Code | `haiku` | |
+| Claude Code | `haiku` for lookups and mechanical work; `sonnet` for logic-heavy slices (concurrency, timing, audio, state machines) | |
 | OpenCode | main/current model, no override, don't ask | Another model only if I name one for the task; unavailable → say so and ask |
 
 Never use a Claude model on OpenCode unless I name one.
@@ -49,7 +49,7 @@ Also Small: a pure knowledge question, or ops/shell work where I already know th
 
 **Never delegate judgment:** design, layout, visual placement, look and feel, naming a cause. I write those as exact values; agents build and check them.
 
-Ambiguous request? Ask with the question tool, one option per choice, one-line effect each.
+Ambiguous request? Ask, one option per choice, one-line effect each. A short follow-up that can point at 2+ things ("make it constant") counts as ambiguous: ask which, never guess.
 
 ## 4. Steps
 
@@ -58,6 +58,7 @@ Ambiguous request? Ask with the question tool, one option per choice, one-line e
 - All read-only work happens **during planning**: file reads, audits, diffs, scans, web research. Do it myself or with read-only agents; agents are fine in plan mode.
 - A structure survey is not gathering. Before writing a plan, every planned change needs: its code path (file:line), the build/test baseline, and method research. Then design the contracts. Only then write the plan.
 - Never put a read-only step into the plan as a later wave. The plan holds only changes.
+- Options and picks go in the reply first. Don't write them into the plan or call for approval until I pick.
 - Gather everything, then ask every decision in one round. No wave-by-wave questions.
 
 ### Normal
@@ -67,7 +68,7 @@ Ambiguous request? Ask with the question tool, one option per choice, one-line e
 3. **Decide (me):** read the project's goal docs, check the fix fits them, name the cause (see below), research the method, pick the fix. Ask if the choice is mine to ask.
 4. **Spec (me):** see "Agents".
 5. **Implement (agent):** exactly the spec.
-6. **Verify (me):** for a big diff an agent does the first-pass review and I read flagged lines; a small diff I read myself. Then run tests, re-measure if perf. Read the full output of every run — never just the tail; grep for warning/error and fix or report each one before calling it verified. Fails? Back to 3.
+6. **Verify (me):** every agent diff gets a first-pass review, never skipped (big diff: an agent, then I read flagged lines; small diff: I read it). A passing test count is not a review. Then run tests, re-measure if perf. Read the full output of every run — never just the tail; grep for warning/error and fix or report each one before calling it verified. Fails? Back to 3.
 
 ### Large
 
@@ -126,7 +127,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
 - **UI changes:** no automated UI tests (probes, QML/UI test files, screenshot harnesses) and no agent clicking through my real app to judge looks or feel. Build it, hand it to me to click, and fix what I report. Automated tests cover logic only (models, parsing, backend, data flow).
 - **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
-- **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring; file:line only), mechanical merge conflicts, condensing long reports.
+- **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or fixed words outside the shared file, cross-feature imports for a constant; file:line only), mechanical merge conflicts, condensing long reports.
 
 ## 6. Code
 
@@ -134,7 +135,14 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`). Every surface gets a dark pair.
 - **Dynamic by default:** behaviour from config, data and parameters. No magic numbers or copy-paste branches.
 - **Long-term design:** pick what stays clean as the project grows. If a quick one-off seems wanted, ask first.
-- **Style:** small units, simple names, one-line call sites via named variables/helpers. No nested ternaries or inline IIFEs. Refactor touched code for clarity without asking.
+- **Readable first:** a newcomer must follow any file top to bottom without jumping around. Readability beats cleverness and brevity.
+  - Each function does one thing, fits on one screen, and is named for what it does (`cycleFaces`, `stopOnCtrlC`).
+  - Entry code (`main()` or the exported function) sits at the end and reads like a list of steps.
+  - One idea per line: name intermediate values; no nested ternaries, inline IIFEs, chained `??`/`?.` tricks or long inline expressions.
+  - No top-level loose statements in scripts; wrap them in functions.
+  - Constants live next to their only user; shared ones go in the shared constants file. Fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go in the shared constants file.
+  - One file per flow, read top to bottom. Don't split a file under ~300 lines unless an unrelated second user needs a part.
+  - Refactor touched code for clarity without asking. Every spec to an agent quotes these rules.
 - **Comments:** none, except a one-line non-obvious why, and section headers:
   ```
   # ============================
@@ -154,6 +162,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - One commit per logical change. Stage explicit paths, never `git add -A`. Message matches code.
 - **When to commit:** a finished logical change may be committed without asking. While we are still trying things on the same file (tweak, check, tweak again), don't commit each try: commit once I say it's OK, or when a commit is really needed (e.g. a safe point before a risky step).
 - **Never push** unless I say so in this task.
+- No new branch unless I ask. Parallel worktree branches merge back into the current branch and are deleted.
 - Fixes a GitHub issue? Body ends with `Fixes #N`, one per line. Verify the issue exists and is open; never invent a number.
 - Scan the diff for personal data before committing.
 - Reword worker commits to this style before cherry-picking.
@@ -170,7 +179,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 - Instructions for someone to follow (me, users, issue forms, docs): numbered steps, one action each, real UI names in bold (verified in the code). Never a single run-on sentence.
 - Commands, paths to copy, and code: always in their own fenced code block, never inside a table.
 
-**Visual choices:** the question tool shows no previews. Put the samples (ASCII, tables) in the reply first, then ask with short labels (A, B, C).
+**Visual choices:** short samples go in the question tool as usual. Long ones (big ASCII, tables, before/after trees) go in the reply, then wait for my text answer; the question tool shows no previews.
 
 **End of task:** always split what's left into separate lists:
 - **You do:** steps only you can run (sudo, logins), each with the exact command.
@@ -178,11 +187,11 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 - **Waiting on you:** decisions or approvals (push, etc.).
 
 **Shapes:**
-- **Explain** ("how/why/what"): big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
+- **Explain** ("how/why/what"): only from reading that code, with real data formats; never invented. Big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
 - **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed (same diagram style) → changes table (file, what, why) → impact → check.
 - **Quick answer:** just answer.
 
-**Docs:** README = summary, quick start, "More" table linking one-topic pages that link back. No dev history. Every code change updates its docs in the same change. Repo instructions file = how to work on the repo only.
+**Docs:** README is for users, not developers: what it is, what you need, install, start, how to use and change it, help, then a "More" table linking one-topic pages that link back. Write it as a user who downloads the release; no clone flags, dev tools or build steps. Dev setup, run-from-source, build, tests and code layout go in `docs/contributing.md`. No dev history. Every code change updates its docs in the same change. Repo instructions file = how to work on the repo only.
 
 ## 9. Remembering and editing prompts
 
@@ -201,5 +210,6 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 ## 10. Before replying
 
 - No personal data; claims verified or marked "unverified".
+- Scope: only what was asked. A gap I spot (another platform, extra feature) is a question, not a change.
 - Task size picked by "Size the task". If I did it myself, all Small conditions were true.
 - Right reply shape.
