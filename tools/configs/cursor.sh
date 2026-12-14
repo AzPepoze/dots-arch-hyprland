@@ -13,6 +13,7 @@ set -e
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
 source "$SCRIPT_DIR/../../lib/init.sh"
 CONFIGS_DIR_SYSTEM="$HOME"
+SECONDS=0
 
 #-------------------------------------------------------
 # Helper Functions
@@ -22,10 +23,7 @@ update_cursor_conf() {
     local size=$2
 
     local cursor_lua_file="$CONFIGS_DIR_SYSTEM/.config/hypr/cursor.lua"
-    local custom_execs_file="$CONFIGS_DIR_SYSTEM/.config/hypr/custom/execs.lua"
     local legacy_cursor_conf="$CONFIGS_DIR_SYSTEM/.config/hypr/cursor.conf"
-    local marker_start="-- [cursor-loader:start]"
-    local marker_end="-- [cursor-loader:end]"
     mkdir -p "$(dirname "$cursor_lua_file")"
 
     # Clean up legacy configuration file if present
@@ -34,11 +32,10 @@ update_cursor_conf() {
     if [ -z "$theme" ]; then
         _log INFO "No cursor theme provided. Creating blank cursor.lua."
         cat /dev/null > "$cursor_lua_file"
-        _inject_setcursor_to_execs "" "" "$custom_execs_file" "$marker_start" "$marker_end"
         _log SUCCESS "Successfully created blank '$cursor_lua_file'."
         return
     fi
-    
+
     _log INFO "Updating cursor configuration..."
 
     # Generate custom Lua configuration file
@@ -49,8 +46,6 @@ hl.env("XCURSOR_SIZE", "$size")
 hl.env("HYPRCURSOR_THEME", "$theme")
 hl.env("HYPRCURSOR_SIZE", "$size")
 EOL
-
-    _inject_setcursor_to_execs "$theme" "$size" "$custom_execs_file" "$marker_start" "$marker_end"
 
     # Apply GTK cursor preferences
     if command -v gsettings &> /dev/null; then
@@ -74,39 +69,98 @@ EOL
     _log SUCCESS "Successfully generated '$cursor_lua_file' and applied system settings for theme '$theme' with size $size."
 }
 
-_inject_setcursor_to_execs() {
-    local theme=$1
+# Usage: _extract_cursor CURSOR_FILE OUT_DIR   (writes PNGs and OUT_DIR/conf)
+_extract_cursor() {
+    local file=$1
+    local dir=$2
+
+    mkdir -p "$dir"
+    xcur2png -q -d "$dir" -c "$dir/conf" "$file" >/dev/null
+}
+
+# Usage: _cursor_sizes CONF_FILE   (prints unique sizes, ascending)
+_cursor_sizes() {
+    awk '!/^#/ && NF {print $1}' "$1" | sort -un
+}
+
+# Usage: _ensure_cursor_tools   (installs xcur2png, xcursorgen, magick if missing)
+_ensure_cursor_tools() {
+    local pair cmd pkg
+
+    for pair in xcur2png:xcur2png xcursorgen:xorg-xcursorgen magick:imagemagick; do
+        cmd=${pair%%:*}
+        pkg=${pair#*:}
+        if ! command -v "$cmd" &>/dev/null; then
+            install_pacman_package "$pkg" "$pkg"
+        fi
+    done
+}
+
+# Usage: _add_cursor_size CURSOR_FILE SIZE BASE
+# Adds SIZE frames, scaled from the BASE frames, and rebuilds CURSOR_FILE.
+_add_cursor_size() {
+    local file=$1
     local size=$2
-    local execs_file=$3
-    local marker_start=$4
-    local marker_end=$5
+    local base=$3
+    local dir="$_cursor_work_dir/$(basename "$file")"
+    local conf="$dir/conf"
+    local pct=$(( size * 100 / base ))
+    local base_lines added="" s xhot yhot png delay name new_png
 
-    if [ ! -f "$execs_file" ]; then
-        _log INFO "custom/execs.lua not found, skipping setcursor injection."
-        return
+    _extract_cursor "$file" "$dir"
+    base_lines=$(awk '!/^#/ && NF' "$conf")
+
+    while read -r s xhot yhot png delay; do
+        [ "$s" = "$base" ] || continue
+        name=$(basename "$png")
+        new_png="${name%.png}_${size}.png"
+        magick "$dir/$name" -filter Lanczos -resize "${pct}%" "$dir/$new_png"
+        added+="$size $(( xhot * size / base )) $(( yhot * size / base )) $new_png $delay"$'\n'
+    done <<< "$base_lines"
+
+    printf '%s\n%s' "$base_lines" "$added" > "$conf"
+    (cd "$dir" && xcursorgen conf "$file")
+}
+
+# Usage: ensure_cursor_size THEME_DIR SIZE
+ensure_cursor_size() {
+    local theme_dir=$1
+    local size=$2
+    local cursors_dir="$theme_dir/cursors"
+    local sizes base file
+
+    _cursor_work_dir=$(mktemp -d)
+    trap 'rm -rf "$_cursor_work_dir"' EXIT
+
+    _extract_cursor "$cursors_dir/left_ptr" "$_cursor_work_dir/probe"
+    sizes=$(_cursor_sizes "$_cursor_work_dir/probe/conf")
+    if grep -qx -- "$size" <<< "$sizes"; then
+        return 0
     fi
 
-    # Remove previous managed block
-    local tmp
-    tmp=$(mktemp)
-    sed '/-- \[cursor-loader:start\]/,/-- \[cursor-loader:end\]/d' "$execs_file" > "$tmp"
-    mv "$tmp" "$execs_file"
+    _log INFO "Theme has no ${size}px images, building them..."
+    _ensure_cursor_tools
 
-    if [ -z "$theme" ]; then
-        return
-    fi
+    base=$(tail -n 1 <<< "$sizes")
+    while IFS= read -r file; do
+        _add_cursor_size "$file" "$size" "$base"
+    done < <(find "$cursors_dir" -mindepth 1 -maxdepth 1 -type f)
 
-    # Inject setcursor right after the first hyprland.start line using sed
-    local inject_lines="    $marker_start\n    hl.exec_cmd(\\\"hyprctl setcursor $theme $size\\\")\n    $marker_end"
-    sed "/hl\.on(\"hyprland\.start\"/a\\$inject_lines" "$execs_file" > "$tmp"
+    _log SUCCESS "Built ${size}px cursor images for '$(basename "$theme_dir")'."
+}
 
-    if grep -qF -- "$marker_start" "$tmp"; then
-        mv "$tmp" "$execs_file"
-        _log INFO "Injected 'hyprctl setcursor $theme $size' into custom/execs.lua"
-    else
-        rm -f "$tmp"
-        _log INFO "No hyprland.start block found in custom/execs.lua — skipping injection."
-    fi
+# Prints theme names from the built dir and from the user icon dir (dirs with cursors/).
+_list_cursor_themes() {
+    local dir
+
+    {
+        find "$BUILT_THEMES_DIR" -maxdepth 1 -mindepth 1 -type d -exec basename {} \; 2>/dev/null
+        for dir in "$USER_ICON_DIR"/*/; do
+            if [ -d "$dir/cursors" ]; then
+                basename "$dir"
+            fi
+        done
+    } | sort -u
 }
 
 configure_cursor_theme() {
@@ -114,15 +168,10 @@ configure_cursor_theme() {
     echo "" >&2
     echo "Starting Cursor Theme Installation..." >&2
 
-    if [ ! -d "$BUILT_THEMES_DIR" ] || [ -z "$(ls -A "$BUILT_THEMES_DIR")" ]; then
-        _log ERROR "Built cursor themes not found in '$BUILT_THEMES_DIR'."
-        echo "Please run the 'tools/utils/build_cursors.sh' script from the project root first." >&2
-        return 1
-    fi
-
-    mapfile -t themes < <(find "$BUILT_THEMES_DIR" -maxdepth 1 -mindepth 1 -type d -exec basename {} \;)
+    mapfile -t themes < <(_list_cursor_themes)
     if [ ${#themes[@]} -eq 0 ]; then
-        _log ERROR "No themes found in '$BUILT_THEMES_DIR'."
+        _log ERROR "No cursor themes found in '$BUILT_THEMES_DIR' or '$USER_ICON_DIR'."
+        echo "Please run the 'tools/utils/build_cursors.sh' script from the project root first." >&2
         return 1
     fi
 
@@ -145,14 +194,17 @@ configure_cursor_theme() {
                 if [[ " ${themes[*]} " =~ " ${theme_name} " ]]; then
                     echo "Installing theme: $theme_name" >&2
 
-                    mkdir -p "$USER_ICON_DIR"
-                    echo "Ensured icon directory exists at '$USER_ICON_DIR'" >&2
+                    # Only built themes are copied; user-dir themes are used in place
+                    if [ -d "$BUILT_THEMES_DIR/$theme_name" ]; then
+                        mkdir -p "$USER_ICON_DIR"
+                        echo "Ensured icon directory exists at '$USER_ICON_DIR'" >&2
 
-                    cp -r "$BUILT_THEMES_DIR/$theme_name" "$USER_ICON_DIR/"
+                        cp -r "$BUILT_THEMES_DIR/$theme_name" "$USER_ICON_DIR/"
 
-                    # Redirect log output to stderr to keep stdout reserved for the return value
-                    _log SUCCESS "Copied '$theme_name' to '$USER_ICON_DIR'" >&2
-                    
+                        # Redirect log output to stderr to keep stdout reserved for the return value
+                        _log SUCCESS "Copied '$theme_name' to '$USER_ICON_DIR'" >&2
+                    fi
+
                     # Return the selected theme name to the caller via stdout
                     echo "$theme_name"
                     break
@@ -167,21 +219,42 @@ configure_cursor_theme() {
 #-------------------------------------------------------
 # Cursor Size Selector
 #-------------------------------------------------------
-configure_cursor_size() {
-    local sizes=("20" "24" "28" "32" "36" "48")
-    local default_idx=3
+# Usage: _read_custom_cursor_size   (re-asks until a positive integer is given)
+_read_custom_cursor_size() {
+    local input
 
-    echo "" >&2
-    echo "Select cursor size (current recommendation for 1.2x scale: 32):" >&2
-    select size in "${sizes[@]}"; do
-        if [[ -n "$size" ]]; then
-            echo "$size"
-            return 0
-        else
-            echo "Invalid option. Using default (32)." >&2
-            echo "${sizes[$default_idx]}"
+    while true; do
+        read -r -p "Enter cursor size in pixels: " input
+        if [[ "$input" =~ ^[1-9][0-9]*$ ]]; then
+            echo "$input"
             return 0
         fi
+        _log ERROR "'$input' is not a positive integer. Try again."
+    done
+}
+
+configure_cursor_size() {
+    local sizes=("24" "32" "40" "48" "64" "Custom")
+    local default_size=32
+
+    echo "" >&2
+    echo "Select cursor size (bigger = easier to see):" >&2
+    select size in "${sizes[@]}"; do
+        case "$size" in
+            "Custom")
+                _read_custom_cursor_size
+                return 0
+                ;;
+            "")
+                echo "Invalid option. Using default ($default_size)." >&2
+                echo "$default_size"
+                return 0
+                ;;
+            *)
+                echo "$size"
+                return 0
+                ;;
+        esac
     done
 }
 
@@ -197,6 +270,9 @@ main() {
     if [ "$configure_status" -eq 0 ]; then
         local selected_size
         selected_size=$(configure_cursor_size)
+        if [ -n "$selected_cursor_theme" ]; then
+            ensure_cursor_size "$USER_ICON_DIR/$selected_cursor_theme" "$selected_size"
+        fi
         update_cursor_conf "$selected_cursor_theme" "$selected_size"
     else
         _log INFO "Cursor configuration was exited. No changes made."
@@ -207,3 +283,4 @@ main() {
 # Script Execution
 #-------------------------------------------------------
 main "$@"
+_log INFO "Finished in ${SECONDS}s."

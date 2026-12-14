@@ -82,7 +82,7 @@ func Entries(r repo.Repo) []Entry {
 		{Group: groupMaintain, Title: "SSH key manager", Summary: "Create and manage SSH keys.", Script: r.Tool("ssh_key_manager.sh"), Effect: EffectNone},
 		{Group: groupMaintain, Title: "List end4 updates", Summary: "List new upstream commits for the end4 shell and dots. Changes nothing.", Script: r.Tool("update_end4.sh"), Effect: EffectNone},
 
-		{Group: groupHardware, Title: "Cursor theme", Summary: "Pick the cursor theme.", Script: r.Tool("configs/cursor.sh"), Effect: EffectSystem},
+		{Group: groupHardware, Title: "Cursor theme", Summary: "Pick the cursor theme and size. Builds missing sizes.", Script: r.Tool("configs/cursor.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "GPU devices", Summary: "Configure the GPU devices.", Script: r.Tool("configs/gpu.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "Wi-Fi stability", Summary: "Apply the Wi-Fi stability workarounds.", Script: r.Tool("configs/wifi_stability.sh"), Effect: EffectSystem},
 		{Group: groupHardware, Title: "Drives (auto-mount)", Summary: "Set which drives mount at boot through fstab.", Script: r.Tool("mount_drive_manager.sh"), Effect: EffectSystem, Confirm: true},
