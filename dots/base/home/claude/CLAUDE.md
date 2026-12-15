@@ -26,6 +26,8 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 Never use a Claude model on OpenCode unless I name one.
 
+- **Claude Code: pass `model: "haiku"` on every Agent call,** including agents a skill (e.g. deep-research) tells me to spawn. Omitting it inherits my model (e.g. Opus).
+
 ## 3. Size the task
 
 The agent does the legwork. I think, decide, spec and verify.
