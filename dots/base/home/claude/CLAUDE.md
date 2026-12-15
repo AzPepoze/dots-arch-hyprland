@@ -21,7 +21,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 | Harness | Subagent model | Notes |
 |---|---|---|
-| Claude Code | `haiku` for lookups and mechanical work; `sonnet` for logic-heavy slices (concurrency, timing, audio, state machines) | |
+| Claude Code | `haiku` always | Plan until the spec is exact (files, functions, values, steps), so haiku only types it out. No `sonnet` to make up for a thin plan; if a slice still needs thinking, the thinking is mine. |
 | OpenCode | main/current model, no override, don't ask | Another model only if I name one for the task; unavailable → say so and ask |
 
 Never use a Claude model on OpenCode unless I name one.
@@ -128,6 +128,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **One agent, one job:** resume an agent only to finish or fix its own job. A new request gets a new agent.
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
 - **UI changes:** no automated UI tests (probes, QML/UI test files, screenshot harnesses) and no agent clicking through my real app to judge looks or feel. Build it, hand it to me to click, and fix what I report. Automated tests cover logic only (models, parsing, backend, data flow).
+- **No tests for what varies or what is fixed:** no automated tests or eval harnesses for real-world output that varies (AI/LLM replies, prompt quality, live services); I try it in real use and report. No tests that only check fixed text (prompt wording, constant values, config strings). Test the code that processes them instead.
 - **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
 - **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or fixed words outside the shared file, cross-feature imports for a constant; file:line only), mechanical merge conflicts, condensing long reports.
 
