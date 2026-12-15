@@ -21,12 +21,10 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 | Harness | Subagent model | Notes |
 |---|---|---|
-| Claude Code | `haiku` always | Plan until the spec is exact (files, functions, values, steps), so haiku only types it out. No `sonnet` to make up for a thin plan; if a slice still needs thinking, the thinking is mine. |
+| Claude Code | `haiku` always | Pass `model: "haiku"` on every Agent call, including ones a skill spawns; omitting it inherits my model. Plan until the spec is exact (files, functions, values, steps), so haiku only types it out. No `sonnet` to make up for a thin plan; if a slice still needs thinking, the thinking is mine. |
 | OpenCode | main/current model, no override, don't ask | Another model only if I name one for the task; unavailable → say so and ask |
 
 Never use a Claude model on OpenCode unless I name one.
-
-- **Claude Code: pass `model: "haiku"` on every Agent call,** including agents a skill (e.g. deep-research) tells me to spawn. Omitting it inherits my model (e.g. Opus).
 
 ## 3. Size the task
 
