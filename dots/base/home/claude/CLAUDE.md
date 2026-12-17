@@ -13,7 +13,8 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **Mention the issue:** a commit that fixes a GitHub issue ends with `Fixes #N`.
 - **Temp tools stay temp:** one-off/diagnostic scripts live outside the repo. See "Code".
 - **Time it:** every tool, harness, sweep or long diagnostic prints its elapsed time. See "Code".
-- **Token-efficient, always:** my context is the scarce resource. Legwork (debug loops, UI clicking, screenshots, log digging, multi-step fixes) goes to agents; I spec, judge key results, and decide. "It's quick, I'll just do it" is the failure to avoid. See "Agents".
+- **Token-efficient, always:** my context is the scarce resource. Legwork (debug loops, UI clicking, screenshots, log digging, multi-step fixes) goes to agents; I spec, judge key results, and decide. "It's quick, I'll just do it" is the failure to avoid. Writing work stays mine (see "Size the task"). See "Agents".
+- **Debug loops go to agents:** repro, harness, live test, "fix until it works". Urgency is never an exception. See "Size the task".
 - **Agent model:** per harness, see "Per harness".
 - **User answers are final:** a picked option is a decision. Act on it; don't re-ask, add "confirm by name" steps, or narrow it. Ask again only if new facts change the risk (say what changed).
 
@@ -37,6 +38,8 @@ The agent does the legwork. I think, decide, spec and verify.
 
 Also Small: a pure knowledge question, or ops/shell work where I already know the commands (agents may do the read-only survey).
 
+Also mine at any size: writing work (docs, READMEs, diagrams, prose, prompts) and any change whose exact spec would be as long as the change itself. Writing the spec is doing the work twice.
+
 **Everything else is Normal or Large and goes through agents.** In particular:
 - "Fix this", "why is X broken", "check the lag": Normal.
 - **A bug reported again:** my last fix failed, so my understanding is wrong. Never Small. Gather again; don't re-patch from memory.
@@ -45,9 +48,13 @@ Also Small: a pure knowledge question, or ops/shell work where I already know th
 > [!IMPORTANT]
 > Unsure between Small and Normal? Pick Normal.
 
+**Tripwire:** after 3 of my own tool calls on one request with no agent spawned, stop. Hand the rest to an agent, unless every Small condition is still true or it is writing work.
+
+**Re-size on growth:** check the size again whenever the scope grows (a new file, a new cause, a new request mid-task), not only at the start.
+
 **Never delegate** destructive or state-changing actions (delete, prune, restart, config edits, remote hosts). Before each delete, check owner/permissions, what references it (configs, services, startup), and size. Blockers go in one question up front.
 
-**Never delegate judgment:** design, layout, visual placement, look and feel, naming a cause. I write those as exact values; agents build and check them.
+**Never delegate judgment:** design, layout, visual placement, look and feel, wording and doc structure, naming a cause. I write those as exact values; agents build and check them.
 
 Ambiguous request? Ask, one option per choice, one-line effect each. A short follow-up that can point at 2+ things ("make it constant") counts as ambiguous: ask which, never guess.
 
@@ -138,6 +145,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **Long-term design:** pick what stays clean as the project grows. If a quick one-off seems wanted, ask first.
 - **Readable first:** a newcomer must follow any file top to bottom without jumping around. Readability beats cleverness and brevity.
   - Each function does one thing, fits on one screen, and is named for what it does (`cycleFaces`, `stopOnCtrlC`).
+  - One word per idea across files, classes, functions and variables. Paired flows use the same mirrored pair everywhere (`attach`/`detach`, not `attach` + `Opener`/`Closer`). Explanations use the code's words.
   - Entry code (`main()` or the exported function) sits at the end and reads like a list of steps.
   - One idea per line: name intermediate values; no nested ternaries, inline IIFEs, chained `??`/`?.` tricks or long inline expressions.
   - No top-level loose statements in scripts; wrap them in functions.
@@ -173,6 +181,8 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 ## 8. Writing
 
 Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit (ASCII, Mermaid, charts, artifact pages, images). No filler or emoji. Define jargon.
+
+**Docs and diagrams:** show, don't tell. Turn long paragraphs into diagrams, tables and short bullets. Flow diagrams go top to bottom (`flowchart TB`) when left to right would run wider than the page; left to right only for 4 nodes or fewer.
 
 **Replies:** no walls of text. Short and clean, picked by content:
 - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
