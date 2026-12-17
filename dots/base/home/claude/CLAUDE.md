@@ -142,6 +142,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **Reuse first:** one shared helper, never a second copy. If code or UI could be reused, build it shared and generic from the start.
 - **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`). Every surface gets a dark pair.
 - **Dynamic by default:** behaviour from config, data and parameters. No magic numbers or copy-paste branches.
+- **App prompts are generic:** prompts the product sends to its AI (not agent specs) state general rules that cover every case. Never copy a test case, a bug report's exact words or one scene into the prompt to make it pass; examples must differ from what you test with. A fix that only works on the tested words is overfitting: try it on new wording before calling it done.
 - **Long-term design:** pick what stays clean as the project grows. If a quick one-off seems wanted, ask first.
 - **Readable first:** a newcomer must follow any file top to bottom without jumping around. Readability beats cleverness and brevity.
   - Each function does one thing, fits on one screen, and is named for what it does (`cycleFaces`, `stopOnCtrlC`).
