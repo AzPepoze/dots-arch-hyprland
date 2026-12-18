@@ -83,8 +83,8 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 2. **Check (me):** read the key lines cited. Missing facts? Gather again.
 3. **Decide (me):** read the project's goal docs, name the cause (below), research the method. Options + trade-offs + a recommended pick in the reply; wait for the user's pick before Spec, unless only one option fits.
 4. **Spec (me):** see "Agents".
-5. **Implement (`implement`):** exactly the spec.
-6. **Verify:** below. Fails? Back to 3. Same check fails twice: stop, gather again (my understanding is wrong), tell the user before a third try.
+5. **Implement (`implement`):** exactly the spec, then its own test loop (run, click, simulate, fix, re-run) until the check passes.
+6. **Verify:** below. Fails but the spec is right? Resume the same `implement` with the report as is, then a fresh `verify`. Spec or cause wrong? Back to 3. Same check fails twice: stop, gather again (my understanding is wrong), tell the user before a third try.
 
 ### Large
 
@@ -98,6 +98,7 @@ Normal, plus:
 ### Verify
 
 - Code changes: a fresh `verify` agent (not the implementer), once per change, or once per merge for parallel slices. Its file holds the checks and the report format.
+- I never run, click or simulate the app myself; agents do every test run and I review only their final reports.
 - I read its report, spot-check the key evidence, and read the diff lines it flags. Missing check or thin evidence: send it back.
 - Writing work (docs, prompts, prose): I check it myself: diff, word count before/after, grep that no old rule or fact was lost.
 - Quality gates (verify, tests, diff review, done-check) are never skipped for speed or tokens.
@@ -128,7 +129,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - Every spec has:
   - owned files, acceptance criteria;
   - concrete values, never "make it look good" (can't write the values? the design isn't done);
-  - an automated check that fails on a wrong result (logic only; for UI the check is "it builds", then `verify` runs it);
+  - an automated check that fails on a wrong result (logic only); for UI or behaviour, the drive steps (run, click, input) and the expected result, which `implement` loops on and `verify` re-runs;
   - my decisions quoted verbatim and the full scope (no step dropped);
   - expected time (e.g. ~10 min), for the time-box.
 - I filter my own output too (`head`, `grep`).
@@ -140,7 +141,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run. Do it myself only if Small.
 - **Pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or fixed words outside the shared file, cross-feature imports for a constant; file:line only), mechanical merge conflicts, condensing long reports.
 - **UI:** no UI test files; `verify` judges screenshots against the spec values.
-- **Live state:** `gather` looks, `verify` drives, nobody changes real data.
+- **Live state:** `gather` looks, `implement` and `verify` drive, nobody changes real data.
 - **No tests for what varies or what is fixed:** none for AI/LLM replies, prompt quality or live services (I try them in real use and report), and none that only check fixed text (prompt wording, constants, config strings). Test the code that processes them.
 
 ## 7. Code

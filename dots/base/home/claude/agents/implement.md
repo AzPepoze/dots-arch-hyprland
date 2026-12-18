@@ -28,12 +28,21 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 - No personal data (names, home paths, emails, tokens, keys) in files, output or commits.
 - Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.
 - Do all work yourself. Do not spawn agents; ask your caller.
-- Stuck (too long, or the same step looped more than 2 times)? Stop and report what you tried and the question. No workarounds.
+- Stuck (too long, or the same step looped more than 2 times; a test loop round below doesn't count)? Stop and report what you tried and the question. No workarounds.
 - Commit only if the spec says so: Conventional Commits (`type(scope): lowercase summary`, under 72 chars), explicit paths, never `git add -A`, no Co-Authored-By or generated-by lines.
+
+## Test loop
+
+After the build, test it yourself before reporting:
+1. Run the spec's check. For UI or behaviour, follow its drive steps: launch the app, click or send input (scripts in a scratch dir outside the repo), read logs, and look at screenshots.
+2. Wrong result? Fix it within the spec and run again.
+3. Up to 3 rounds. Still failing? Stop and report what fails and what you tried.
+
+Never change real data while driving. Delete your scratch scripts and stop the app before reporting.
 
 ## Report
 
 10 lines or fewer:
 - Files changed, one line each.
-- The spec's check: command and result.
+- The spec's check: command and result, and how many test loop rounds it took.
 - Every warning, and anything in the spec not done, with why.
