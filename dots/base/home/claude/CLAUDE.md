@@ -74,7 +74,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 3. **Design with the user:** research the method, then options, trade-offs, a recommended pick in the reply; then the contracts. Debate until we agree; all questions in one round.
    - Large tasks and prompt edits: before asking the user, one reviewer agent (opus) attacks the design; I answer each point AGREE / DISAGREE + reason.
    - Any review or debate keeps going until a round finds nothing new: each round asks for new findings, not only replies to old ones. Agreeing on old points is not the end. After 4 rounds, show the user what is still open.
-4. **Write the plan:** only the agreed changes, as waves with who does each (me / `implement` / `verify`). No read-only step in it.
+4. **Write the plan:** only the agreed changes, as waves with who does each (me / `implement` / `verify`). No read-only step in it. In OpenCode, write the plan to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` instead of `~/.opencode/plan`, then reply with only its path, not the plan text.
 5. **Wait:** change nothing until I say "start". The harness plan format (length, no tables) wins over "Plan or fix" in `~/.claude/rules/writing.md`.
 
 ### Normal
