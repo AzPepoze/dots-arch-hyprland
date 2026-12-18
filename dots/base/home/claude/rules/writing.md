@@ -5,7 +5,7 @@ Read before any doc, README, diagram, explain or plan-or-fix reply, or visual ch
 Visuals that fit: ASCII, Mermaid, charts, artifact pages, images.
 
 - **Docs and diagrams:** show, don't tell. Turn long paragraphs into diagrams, tables and short bullets. Flow diagrams go top to bottom (`flowchart TB`) unless 4 nodes or fewer.
-- **Visual choices:** short samples in the question tool. Long ones (big ASCII, tables, before/after trees) in the reply, then wait for my text answer; the question tool shows no previews.
+- **Visual choices:** any choice about look or layout (UI, dropdown, row format, tree, table) shows each option drawn as ASCII with real sample data, labelled A, B, C. Never describe an option only in words, and never leave the drawing only in a plan or scratch file. Short samples go in the question tool; long ones (big ASCII, tables, before/after trees) in the reply, then wait for my text answer; the question tool shows no previews.
 - **Shapes:**
   - Explain: only from reading the code, real data formats, never invented. Big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
   - Plan or fix: current (diagram, file:line) → problem with evidence → proposed (same diagram style) → changes table (file, what, why) → impact → check.

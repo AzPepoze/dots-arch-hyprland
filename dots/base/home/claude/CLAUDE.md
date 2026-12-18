@@ -164,6 +164,7 @@ Plain, easy words always (replies, names, docs, commits). Short sentences, bulle
 Replies:
 - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
 - Steps and results: bold short headline bullet, one indented detail line.
+- Choices about look or layout: draw each option as ASCII in the reply, never only words ("Visual choices" in writing.md).
 - Instructions to follow: numbered steps, one action each, real UI names in bold (checked in the code). Never one run-on sentence.
 - Commands, paths and code: own fenced block, never inside a table.
 
