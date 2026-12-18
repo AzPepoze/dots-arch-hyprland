@@ -11,7 +11,6 @@
     "cc-plugin-plan@builtin": true,
     "cc-plugin-you-should-know@builtin": true
   },
-  "effortLevel": "high",
   "modelSettings": {
     "claude-sonnet-5-5": {
       "effortLevel": "medium"

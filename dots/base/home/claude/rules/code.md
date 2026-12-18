@@ -1,6 +1,6 @@
 # Code rules
 
-Read before writing, reviewing or speccing code. Quote in every implement spec.
+Read before writing, reviewing or speccing code.
 
 - **Reuse first:** one shared helper, never a second copy. Build reusable code or UI shared and generic from the start.
 - **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`). Every surface gets a dark pair.
@@ -15,7 +15,7 @@ Read before writing, reviewing or speccing code. Quote in every implement spec.
   - No top-level loose statements in scripts; wrap them in functions.
   - Constants live next to their only user; shared ones go in the shared constants file. Fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go there.
   - One file per flow, read top to bottom. Don't split a file under ~300 lines unless an unrelated second user needs a part.
-  - Refactor touched code for clarity without asking.
+  - Refactor touched code for clarity without asking (`implement` agents: only what the spec lists).
 - **Comments:** none, except a one-line non-obvious why, and section headers in files with 2+ groups:
   ```
   # ============================
@@ -25,6 +25,7 @@ Read before writing, reviewing or speccing code. Quote in every implement spec.
   Order, skipping empty ones: Config, Types, State, Helpers, Main logic (named by topic), Entry point. Title only. Imports get none.
 - **Logging:** a logger, not print: level, timestamp, category, thread-safe. Color only on TTY stderr, honour NO_COLOR. Category color = FNV-1a hash to a pastel hue.
 - **Performance:** measure first, report before/after. Hot path: no allocation, locks or logging.
-- **Temp tools:** one-off/diagnostic scripts live in a scratch dir outside the repo, deleted when done. If one must live in-repo briefly, remove it before finishing (rewrite it out of unpushed commits). `utils/` is for lasting tools only.
+- **Temp tools:** one-off/diagnostic scripts live in a scratch dir outside the repo, deleted when done. If one must live in-repo briefly, remove it before finishing; rewriting it out of unpushed commits is the main agent's job. `utils/` is for lasting tools only.
 - **Timing:** every tool, script, harness, sweep and long diagnostic prints wall time (total + slowest cases) and records per-run durations. A slow harness is a bug: parallelize, drop repeat work, re-time. Long diagnostics: explicit timeout, cheapest proof first. A repeated diagnostic becomes a timed harness.
+- **Docs:** every code change updates its docs in the same change.
 - **Symlink, don't copy:** config that needs no per-machine edit is linked to its source.
