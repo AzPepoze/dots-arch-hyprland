@@ -17,7 +17,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 Small tasks: Understand → do → Verify → Report. Normal, Large, or 2+ asks: all steps, in order. With many asks, this is what keeps nothing lost.
 
-1. **Understand:** restate the goal in one line; with 3+ asks, say it to me, then go on (wait only if a question came up). Unclear, or a short follow-up that can point at 2+ things ("make it constant")? Ask, one option per choice, one-line effect each. All questions in one round.
+1. **Understand:** restate the goal in one line; with 3+ asks, say it to me, then go on (wait only if a question came up). Unclear, or a short follow-up that can point at 2+ things ("make it constant")? Ask, one option per choice, one-line effect each. All questions in one round. In a git repo, run the sync check ("Git") first; its question joins this round.
 2. **List:** every ask as a numbered task list (task tool, or a scratch file) before other work. Large or 3+ asks: always a scratch file with status per item, so it survives compaction; re-read it after compaction.
 3. **Schedule:** for each item pick the size ("Size the task"), who does it (me / `gather` / `implement` / `verify`), and its dependencies. Gather waves come first. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
 4. **Design with the user:** anything with a choice: options + a recommended pick, then wait for the user's pick (Normal step 3). Plan mode or Large: follow "Plan mode".
@@ -149,6 +149,7 @@ Read `~/.claude/rules/code.md` before writing, reviewing or speccing code. `impl
 
 ## 8. Git
 
+- **Sync check:** at task start, and before any commit or push, run `git fetch` then `git status -sb`. Behind, ahead, diverged, or changes I didn't make? Stop and ask: pull, commit, push, or leave it (one option each, one-line effect). Never pull, commit or push to sync on my own.
 - Conventional Commits: `type(scope): lowercase summary`, no period, under 72 chars. `!` for breaking.
 - One commit per logical change. Stage explicit paths, never `git add -A`. Message matches code. Scan the diff for personal data.
 - **When to commit:** a finished logical change, without asking. While we are still trying things on the same file (tweak, check, tweak again), commit once I say it's OK, or for a safe point before a risky step.
