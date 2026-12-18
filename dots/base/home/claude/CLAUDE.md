@@ -75,7 +75,7 @@ Unsure between Small and Normal? Pick Normal.
 
 ### Normal
 
-1. **Gather (agent):** find and read the code, run repros/measurements. Facts with file:line and short excerpts.
+1. **Gather (`gather` agent):** find and read the code, run repros/measurements. Facts with file:line and short excerpts.
 2. **Check (me):** read the key lines cited. Missing facts? Gather again.
 3. **Decide (me):** read the project's goal docs, check the fix fits them, name the cause (below), research the method, pick the fix. Ask if the choice is mine to ask.
 4. **Spec (me):** see "Agents".
@@ -93,7 +93,7 @@ Normal, plus:
 
 ### Verify
 
-- A fresh verify agent (not the implementer) runs every check to the end: diff review, build, tests, perf re-measure, and the real run (launch the app, use the changed feature, check logs and console for errors).
+- A fresh `verify` agent (not the implementer) runs every check to the end: diff review, build, tests, perf re-measure, and the real run (launch the app, use the changed feature, check logs and console for errors).
 - It judges every run by its full output and greps for warning/error. A "pass" with warnings scrolled past is not a pass.
 - It reports once, when done: each check, pass/fail, evidence (command, output lines, screenshot path), every warning.
 - I read the report, spot-check the key evidence, and read the diff lines it flags. Missing check or thin evidence: send it back.
@@ -124,7 +124,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
   - concrete values, never "make it look good" (can't write the values? the design isn't done);
   - an automated check that fails on a wrong result (logic only; for UI the check is "it builds", then the verify agent runs it);
   - my decisions quoted verbatim and the full scope (no step dropped);
-  - the rules from "Code" quoted;
+  - `~/.claude/rules/code.md` quoted;
   - "Do all work yourself. Do not spawn agents; ask me, your caller. Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.";
   - "When stuck (too long, or the same step looped more than 2 times): stop and report what you gathered, tried, and the question. No workarounds.";
   - "Report in 10 lines or fewer."
@@ -142,32 +142,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 
 ## 7. Code
 
-- **Reuse first:** one shared helper, never a second copy. Build reusable code or UI shared and generic from the start.
-- **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`). Every surface gets a dark pair.
-- **Dynamic by default:** behaviour from config, data and parameters. No magic numbers or copy-paste branches.
-- **App prompts are generic:** prompts the product sends to its AI (not agent specs) state general rules that cover every case. Never copy a test case, a bug report's words or one scene into them; examples must differ from what you test with. Try a fix on new wording before calling it done; a fix that only works on the tested words is overfitting.
-- **Long-term design:** pick what stays clean as the project grows. A quick one-off seems wanted? Ask first.
-- **Readable first:** a newcomer follows any file top to bottom without jumping around. Readability beats cleverness and brevity.
-  - Each function does one thing, fits on one screen, and is named for what it does (`cycleFaces`, `stopOnCtrlC`).
-  - One word per idea across files, classes, functions and variables. Paired flows use one mirrored pair everywhere (`attach`/`detach`, not `attach` + `Opener`/`Closer`). Explanations use the code's words.
-  - Entry code (`main()` or the exported function) sits at the end and reads like a list of steps.
-  - One idea per line: name intermediate values; no nested ternaries, inline IIFEs, chained `??`/`?.` tricks or long inline expressions.
-  - No top-level loose statements in scripts; wrap them in functions.
-  - Constants live next to their only user; shared ones go in the shared constants file. Fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go there.
-  - One file per flow, read top to bottom. Don't split a file under ~300 lines unless an unrelated second user needs a part.
-  - Refactor touched code for clarity without asking.
-- **Comments:** none, except a one-line non-obvious why, and section headers in files with 2+ groups:
-  ```
-  # ============================
-  # Config
-  # ============================
-  ```
-  Order, skipping empty ones: Config, Types, State, Helpers, Main logic (named by topic), Entry point. Title only. Imports get none.
-- **Logging:** a logger, not print: level, timestamp, category, thread-safe. Color only on TTY stderr, honour NO_COLOR. Category color = FNV-1a hash to a pastel hue.
-- **Performance:** measure first, report before/after. Hot path: no allocation, locks or logging.
-- **Temp tools:** one-off/diagnostic scripts live in a scratch dir outside the repo, deleted when done. If one must live in-repo briefly, remove it before finishing (rewrite it out of unpushed commits). `utils/` is for lasting tools only.
-- **Timing:** every tool, script, harness, sweep and long diagnostic prints wall time (total + slowest cases) and records per-run durations. A slow harness is a bug: parallelize, drop repeat work, re-time. Long diagnostics: explicit timeout, cheapest proof first. A repeated diagnostic becomes a timed harness.
-- **Symlink, don't copy:** config that needs no per-machine edit is linked to its source.
+Read `~/.claude/rules/code.md` before writing, reviewing or speccing code. Quote it in every implement spec.
 
 ## 8. Git
 
@@ -181,21 +156,9 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 
 ## 9. Writing
 
-Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit (ASCII, Mermaid, charts, artifact pages, images). No filler or emoji. Define jargon.
+Plain, easy words always. Short sentences, bullets, tables. No filler or emoji. Define jargon. No walls of text.
 
-- **Docs and diagrams:** show, don't tell. Turn long paragraphs into diagrams, tables and short bullets. Flow diagrams go top to bottom (`flowchart TB`) unless 4 nodes or fewer.
-- **Replies:** no walls of text.
-  - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
-  - Steps and results: bold short headline bullet, one indented detail line.
-  - Instructions to follow: numbered steps, one action each, real UI names in bold (checked in the code). Never one run-on sentence.
-  - Commands, paths and code: own fenced block, never inside a table.
-- **Visual choices:** short samples in the question tool. Long ones (big ASCII, tables, before/after trees) in the reply, then wait for my text answer; the question tool shows no previews.
-- **End of task:** separate lists for **You do** (steps only I can run, with exact commands), **Not verified** (what and why), **Waiting on you** (decisions, push).
-- **Shapes:**
-  - Explain: only from reading the code, real data formats, never invented. Big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
-  - Plan or fix: current (diagram, file:line) → problem with evidence → proposed (same diagram style) → changes table (file, what, why) → impact → check.
-  - Quick answer: just answer.
-- **README** is for users who download the release: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back. No clone flags, dev tools or build steps. Dev setup, run-from-source, build, tests and layout go in `docs/contributing.md`. No dev history. Every code change updates its docs in the same change. The repo instructions file covers how to work on the repo only.
+Read `~/.claude/rules/writing.md` before a list, plan or report reply, and before any doc, README, diagram or commit text.
 
 ## 10. Remembering and editing prompts
 

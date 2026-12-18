@@ -23,7 +23,7 @@
       "effortLevel": "low"
     },
     "claude-opus-5-5": {
-      "effortLevel": "low"
+      "effortLevel": "medium"
     }
   },
   "askUserQuestionTimeout": "10m",
