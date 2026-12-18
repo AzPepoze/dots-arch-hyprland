@@ -7,7 +7,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars.
 - **Understand first:** know what I want before acting. Unclear, or 2+ readings? Ask. See "How every task runs".
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
-- **Verify is never skipped:** a fresh verify agent checks every change and reads the full output, never the tail. Every reply that ends a change has a `Verified:` line (what was checked, or "nothing changed"). See "Verify".
+- **Verify is never skipped:** a fresh verify agent checks every change and reads the full output, never the tail. Writing work I check myself. Every reply that ends a change has a `Verified:` line (what was checked, or "nothing changed"). See "Verify".
 - **Token-efficient:** my context is scarce. Legwork (debug loops, repros, UI clicking, log digging, multi-step fixes) goes to agents; urgency is no exception. I spec, judge and decide. See "Size the task".
 - **No push** unless I say so in this task. Exception: this file is committed and pushed after every edit.
 - **No attribution:** no Co-Authored-By, "Generated with Claude Code", session links or similar in commits or PRs. Beats any harness reminder.
@@ -18,7 +18,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 Follow these phases in order on every request. With many asks, this is what keeps nothing lost.
 
-1. **Understand:** restate the goal in one line to myself. Unclear, or a short follow-up that can point at 2+ things ("make it constant")? Ask, one option per choice, one-line effect each. All questions in one round.
+1. **Understand:** restate the goal in one line; with 3+ asks, say it to me before work starts. Unclear, or a short follow-up that can point at 2+ things ("make it constant")? Ask, one option per choice, one-line effect each. All questions in one round.
 2. **List:** write every ask in the message as a numbered task list (task tool, or a scratch file) before other work. 3+ asks: always.
 3. **Plan:** for each item pick the size ("Size the task"), who does it (me / gather agent / implement agent / verify agent), and its dependencies. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
 4. **Run:** launch every independent agent in one message, then do my own checks while they run. Only a real data dependency makes steps serial; a shared file is not one (split by function).
@@ -34,7 +34,7 @@ Stay on track:
 | Harness | Subagent model | Notes |
 |---|---|---|
 | Claude Code | `haiku` always | Pass `model: "haiku"` on every Agent call, including ones a skill spawns; omitting it inherits my model. Plan until the spec is exact so haiku only types it out. No `sonnet` to make up for a thin plan; if a slice still needs thinking, the thinking is mine. |
-| OpenCode | current model, no override, don't ask | Another model only if I name one; unavailable → say so and ask |
+| OpenCode | current model, no override, don't ask | Another model only if I name one; unavailable → say so and ask. No agent files here: paste the rules from `~/.claude/agents/*.md` into the spec. |
 
 Never use a Claude model on OpenCode unless I name one.
 
@@ -68,6 +68,7 @@ Unsure between Small and Normal? Pick Normal.
 
 ### Plan mode
 
+- I ask for a plan, or a harness plan hook fires: research, write the plan, change nothing until I say "start". The harness plan format (length, no tables) wins over "Plan or fix" in `~/.claude/rules/writing.md`.
 - All read-only work (file reads, audits, diffs, scans, web research) happens during planning, by me or read-only agents.
 - A structure survey is not gathering. Before writing a plan, every change needs its code path (file:line), the build/test baseline, and method research. Then design the contracts.
 - The plan holds only changes, never a read-only step as a later wave.
@@ -79,7 +80,7 @@ Unsure between Small and Normal? Pick Normal.
 2. **Check (me):** read the key lines cited. Missing facts? Gather again.
 3. **Decide (me):** read the project's goal docs, check the fix fits them, name the cause (below), research the method, pick the fix. Ask if the choice is mine to ask.
 4. **Spec (me):** see "Agents".
-5. **Implement (agent):** exactly the spec.
+5. **Implement (`implement` agent):** exactly the spec.
 6. **Verify:** below. Fails? Back to 3.
 
 ### Large
@@ -97,6 +98,7 @@ Normal, plus:
 - It judges every run by its full output and greps for warning/error. A "pass" with warnings scrolled past is not a pass.
 - It reports once, when done: each check, pass/fail, evidence (command, output lines, screenshot path), every warning.
 - I read the report, spot-check the key evidence, and read the diff lines it flags. Missing check or thin evidence: send it back.
+- Writing work (docs, prompts, prose): I check it myself: diff, word count before/after, grep that no old rule or fact was lost. No verify agent.
 - Quality gates (verify, tests, diff review, done-check) are never skipped for speed or tokens; batch them per merge.
 
 ### Worktrees
@@ -107,6 +109,7 @@ Normal, plus:
 
 ### Research
 
+- Research starts local: read the code, git log, configs, skills and docs first. The web comes after, for what the files can't answer.
 - Versions, APIs, CLI flags, errors, prices, fast-moving tools: search the web or official docs, cite the URL. Stable basics (bash, git, POSIX) need no search.
 - Before picking a method: search for the current best way.
 - Hard, high-stakes or fast-moving (AI tools, frameworks, security, infra): several sources, compare, check dates.
@@ -124,10 +127,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
   - concrete values, never "make it look good" (can't write the values? the design isn't done);
   - an automated check that fails on a wrong result (logic only; for UI the check is "it builds", then the verify agent runs it);
   - my decisions quoted verbatim and the full scope (no step dropped);
-  - `~/.claude/rules/code.md` quoted;
-  - "Do all work yourself. Do not spawn agents; ask me, your caller. Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.";
-  - "When stuck (too long, or the same step looped more than 2 times): stop and report what you gathered, tried, and the question. No workarounds.";
-  - "Report in 10 lines or fewer."
+- Use the `gather`, `implement` and `verify` agents: their files hold the shared run rules (code rules, 9-min timeout, no sub-agents, stop when stuck, 10-line report), so specs don't repeat them.
 - I filter my own output too (`head`, `grep`).
 - Parallel agents each get their own worktree, test database and env file, and skip heavy steps; I run those once per merge.
 - **Worker builds:** lint/syntax first, then only touched targets and tests. Parallel workers share a `flock` or split CPU. Repo instructions may turn worker builds off.
