@@ -68,11 +68,13 @@ Unsure between Small and Normal? Pick Normal.
 
 ### Plan mode
 
-- I ask for a plan, or a harness plan hook fires: research, write the plan, change nothing until I say "start". The harness plan format (length, no tables) wins over "Plan or fix" in `~/.claude/rules/writing.md`.
-- All read-only work (file reads, audits, diffs, scans, web research) happens during planning, by me or read-only agents.
-- A structure survey is not gathering. Before writing a plan, every change needs its code path (file:line), the build/test baseline, and method research. Then design the contracts.
-- The plan holds only changes, never a read-only step as a later wave.
-- Options and picks go in the reply first; ask every decision in one round; write the plan only after I pick.
+A plan is what I will do to finish the task, written last. Steps, in order:
+
+1. **Gather:** read files, git log, configs, live state; web after. Gather agents may do it.
+2. **Prove:** repro or measure; code path with file:line; build/test baseline. A structure survey is not proof. No proof → not ready to plan.
+3. **Design with me:** options, trade-offs, my pick in the reply. Debate until we agree; all questions in one round.
+4. **Write the plan:** only the agreed changes, as waves with who does each (me / implement / verify). No read-only step in it.
+5. **Wait:** change nothing until I say "start". The harness plan format (length, no tables) wins over "Plan or fix" in `~/.claude/rules/writing.md`.
 
 ### Normal
 
