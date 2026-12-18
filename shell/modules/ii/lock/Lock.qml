@@ -88,6 +88,8 @@ LockScreen {
         }
     }
 
+    unlockAnimationMs: 350
+
     lockSurface: LockSurface {
         context: root.context
     }

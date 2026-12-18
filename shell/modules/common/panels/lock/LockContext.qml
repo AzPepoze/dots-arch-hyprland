@@ -22,6 +22,8 @@ Scope {
     property bool fingerprintsConfigured: false
     property var targetAction: LockContext.ActionEnum.Unlock
     property bool alsoInhibitIdle: false
+    // True while a surface plays its unlock animation, before the lock really ends.
+    property bool leaving: false
 
     function resetTargetAction() {
         root.targetAction = LockContext.ActionEnum.Unlock;
@@ -39,6 +41,7 @@ Scope {
         root.resetTargetAction();
         root.clearText();
         root.unlockInProgress = false;
+        root.leaving = false;
         stopFingerPam();
     }
 

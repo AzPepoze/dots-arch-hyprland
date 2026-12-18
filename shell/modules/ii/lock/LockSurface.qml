@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
+import Quickshell
+import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import qs
@@ -9,578 +12,758 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.common.panels.lock
-import qs.modules.ii.bar as Bar
-import Quickshell
-import Quickshell.Services.SystemTray
 
 MouseArea {
     id: root
+
+    // ============================
+    // Config
+    // ============================
+    readonly property real batteryShowBelow: 0.3
+    readonly property real wallpaperBlurWhileTyping: 1.0
+    readonly property real clockIdleSize: Math.min(width * 0.24, 260)
+    readonly property real clockTypingSize: Math.min(width * 0.14, 150)
+    readonly property real edgeMargin: Math.round(width * 0.06)
+    readonly property real inputWidth: Math.min(460, width * 0.88)
+    readonly property int springDuration: 900
+    readonly property real springOvershoot: 1.3
+    readonly property var videoExtensions: [".mp4", ".webm", ".mkv", ".avi", ".mov"]
+
+    // ============================
+    // State
+    // ============================
     required property LockContext context
     property bool active: false
-    property bool showInputField: active || context.currentText.length > 0
-    readonly property bool requirePasswordToPower: Config.options.lock.security.requirePasswordToPower
-    readonly property MprisPlayer activePlayer: {
-        const preferred = Config.options.bar.media.preferredPlayer.trim().toLowerCase()
-        if (preferred.length === 0) return MprisController.activePlayer
-        const _ = MprisController.players.count
-        for (const p of MprisController.players) {
-            if ((p.identity ?? "").toLowerCase().includes(preferred) ||
-                (p.desktopEntry ?? "").toLowerCase().includes(preferred))
-                return p
-        }
-        return MprisController.activePlayer
+    property bool ctrlHeld: false
+    property real inputShake: 0
+    property bool entered: false
+    readonly property bool leaving: context.leaving
+    readonly property bool typing: context.currentText.length > 0 && !leaving
+    readonly property bool idleShown: entered && !typing && !leaving
+    readonly property MprisPlayer activePlayer: findPreferredPlayer()
+    readonly property bool showBattery: Battery.available && (Battery.isCharging || Battery.percentage < batteryShowBelow)
+    readonly property string wallpaperSource: pickWallpaper()
+    // Set by the lock screen frame; the window lookup covers the preview.
+    property var lockScreen: QsWindow.window?.screen ?? null
+    readonly property string screenName: lockScreen?.name ?? ""
+    property bool capturing: false
+    property bool frameReady: false
+    readonly property bool hasFrame: liveWallpaper && frameReady && frameCapture.hasContent
+    readonly property bool liveWallpaper: hasLiveWallpaper()
+
+    hoverEnabled: true
+    acceptedButtons: Qt.LeftButton
+
+    // Waits one frame so the start state is drawn before the intro plays.
+    Timer {
+        id: enterTimer
+        interval: 30
+        onTriggered: root.entered = true
     }
 
-    property var    artUrl:      activePlayer?.trackArtUrl ?? ""
-    readonly property color toolbarColor: Config.options.appearance.uiBackground === "oled" ? "#000000" : Appearance.m3colors.m3surfaceContainer
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
 
-    // Force focus on entry
+    // Fresh frame on every typing start: hide the lock's own pieces, grab the
+    // live wallpaper, then show them again while the blurred frame fades in.
+    onTypingChanged: {
+        if (root.typing && root.liveWallpaper && root.lockScreen)
+            root.recaptureFrame();
+    }
+
+    Timer {
+        id: captureTimer
+        interval: 40
+        onTriggered: {
+            frameCapture.captureFrame();
+            showAfterCaptureTimer.start();
+        }
+    }
+
+    Timer {
+        id: showAfterCaptureTimer
+        interval: 60
+        onTriggered: {
+            root.capturing = false;
+            root.frameReady = true;
+        }
+    }
+
+    // ============================
+    // Helpers
+    // ============================
+    function recaptureFrame() {
+        root.frameReady = false;
+        root.capturing = true;
+        captureTimer.restart();
+    }
+
+    function findPreferredPlayer() {
+        const preferred = Config.options.bar.media.preferredPlayer.trim().toLowerCase();
+        if (preferred.length === 0)
+            return MprisController.activePlayer;
+        const _ = MprisController.players.count;
+        for (const player of MprisController.players) {
+            const identity = (player.identity ?? "").toLowerCase();
+            const desktopEntry = (player.desktopEntry ?? "").toLowerCase();
+            if (identity.includes(preferred) || desktopEntry.includes(preferred))
+                return player;
+        }
+        return MprisController.activePlayer;
+    }
+
+    function isVideo(path) {
+        const lower = path.toLowerCase();
+        return root.videoExtensions.some(extension => lower.endsWith(extension));
+    }
+
+    function pickWallpaper() {
+        const lockWall = Config.options.background.lockWall;
+        const path = lockWall !== "" ? lockWall : Config.options.background.wallpaperPath;
+        if (isVideo(path))
+            return Config.options.background.thumbnailPath;
+        return path;
+    }
+
+    function hasLiveWallpaper() {
+        if (root.screenName !== "")
+            return HyprlandData.hasLinuxWallpaperEngineOn(root.screenName);
+        return Quickshell.screens.some(screen => HyprlandData.hasLinuxWallpaperEngineOn(screen.name));
+    }
+
     function forceFieldFocus() {
         passwordBox.forceActiveFocus();
     }
-    Connections {
-        target: context
-        function onShouldReFocus() {
-            forceFieldFocus();
-        }
-    }
-    hoverEnabled: true
-    acceptedButtons: Qt.LeftButton
-    onPressed: mouse => {
-        forceFieldFocus();
-    }
-    onPositionChanged: mouse => {
-        forceFieldFocus();
-    }
 
-    // Toolbar appearing animation
-    property real toolbarScale: 0.9
-    property real toolbarOpacity: 0
-    Behavior on toolbarScale {
-        NumberAnimation {
-            duration: Appearance.animation.elementMove.duration
-            easing.type: Appearance.animation.elementMove.type
-            easing.bezierCurve: Appearance.animationCurves.expressiveFastSpatial
-        }
-    }
-    Behavior on toolbarOpacity {
-        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-    }
-
-    // Init
-    Component.onCompleted: {
-        forceFieldFocus();
-        toolbarScale = 1;
-        toolbarOpacity = 1;
-    }
-
-    // Key presses
-    property bool ctrlHeld: false
-    Keys.onPressed: event => {
+    function markTyping() {
         root.context.resetClearTimer();
-        if (event.key === Qt.Key_Control) {
-            root.ctrlHeld = true;
+    }
+
+    function isPrintableKey(event) {
+        const hasText = event.text.length > 0 && event.text.charCodeAt(0) >= 32;
+        const hasShortcutModifier = (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0;
+        return hasText && !hasShortcutModifier;
+    }
+
+    // ============================
+    // Focus and keys
+    // ============================
+    Connections {
+        target: root.context
+        function onShouldReFocus() {
+            root.forceFieldFocus();
         }
-        if (event.key === Qt.Key_Escape) { // Esc to clear
+    }
+
+    onPressed: root.forceFieldFocus()
+    onPositionChanged: root.forceFieldFocus()
+    Component.onCompleted: {
+        root.forceFieldFocus();
+        enterTimer.start();
+    }
+
+    // Keys reach here only when the field lost focus: hand them to the field.
+    Keys.onPressed: event => {
+        root.markTyping();
+        if (event.key === Qt.Key_Control)
+            root.ctrlHeld = true;
+        if (event.key === Qt.Key_Escape)
             root.context.currentText = "";
-        } 
-        forceFieldFocus();
+        if (root.isPrintableKey(event))
+            root.context.currentText += event.text;
+        root.forceFieldFocus();
+        passwordBox.cursorPosition = passwordBox.text.length;
     }
     Keys.onReleased: event => {
-        if (event.key === Qt.Key_Control) {
+        if (event.key === Qt.Key_Control)
             root.ctrlHeld = false;
-        }
-        forceFieldFocus();
+        root.forceFieldFocus();
     }
 
-    // RippleButton {
-    //     anchors {
-    //         top: parent.top
-    //         left: parent.left
-    //         leftMargin: 10
-    //         topMargin: 10
-    //     }
-    //     implicitHeight: 40
-    //     colBackground: Appearance.colors.colLayer2
-    //     onClicked: {
-    //         context.unlocked(LockContext.ActionEnum.Unlock);
-    //         GlobalStates.screenLocked = false;
-    //     }
-    //     contentItem: StyledText {
-    //         text: "[[ DEBUG BYPASS ]]"
-    //     }
-    // }
-
-    Loader {
+    // ============================
+    // Wallpaper
+    // ============================
+    Image {
+        id: wallpaper
         anchors.fill: parent
-        z: -1
-        active: WM.compositor === "niri"
+        source: root.wallpaperSource
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: true
+        sourceSize.width: root.width
+        sourceSize.height: root.height
+        visible: false
+    }
 
-        sourceComponent: Item {
+    MultiEffect {
+        id: wallpaperEffect
+        visible: !root.capturing
+        anchors.fill: parent
+        source: wallpaper
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 100
+        blur: wallpaperBlur()
+        scale: wallpaperScale()
+        opacity: wallpaperOpacity()
+        Behavior on blur { NumberAnimation { duration: 800; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 1100; easing.type: Easing.OutExpo } }
+        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.InCubic } }
+
+        // linux-wallpaperengine shows through the see-through lock surface;
+        // the still wallpaper only fades in to give the typing view its blur.
+        function wallpaperOpacity() {
+            if (root.leaving)
+                return 0;
+            if (root.liveWallpaper && (!root.typing || root.hasFrame))
+                return 0;
+            return 1;
+        }
+
+        function wallpaperBlur() {
+            if (!root.entered || root.typing)
+                return root.wallpaperBlurWhileTyping;
+            return 0;
+        }
+
+        function wallpaperScale() {
+            if (root.leaving)
+                return 1.25;
+            if (!root.entered)
+                return 1.2;
+            return 1;
+        }
+    }
+
+    // ============================
+    // Live wallpaper frame
+    // ============================
+    Item {
+        id: frameHolder
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+
+        ScreencopyView {
+            id: frameCapture
             anchors.fill: parent
-
-            Image {
-                id: lockBgSource
-                anchors.fill: parent
-                source: Config.options.background.wallpaperPath
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                visible: false
-            }
-            FastBlur {
-                anchors.fill: parent
-                source: lockBgSource
-                radius: 0 // fixme
-            }
+            captureSource: root.liveWallpaper ? root.lockScreen : null
+            live: false
         }
     }
 
-    // Clicking the centered wallpaper (a square around the screen center
-    // matching its locked size) plays the heartbeat thump on the background.
-    // Keeps the password field focused like any other lock-screen press.
-    MouseArea {
-        id: centeredWallpaperThumpArea
-        z: 1
-        width: Math.max(1, Config.options.background.centeredWallpaperSize)
-        height: width
-        anchors.centerIn: parent
-        visible: Config.options.background.centeredWallpaper
-        onClicked: {
-            root.forceFieldFocus()
-            GlobalStates.centeredWallpaperThumpRequested()
-        }
-        // Scroll cycles the centered wallpaper shape (up = next, down = previous),
-        // same cooldown as the desktop so fast scrolling can't skip shapes.
-        onWheel: (wheel) => {
-            if (!Config.options.background.centeredWallpaperShapeCycle) return
-            if (shapeCycleCooldown.running) return
-            root.forceFieldFocus()
-            GlobalStates.cycleCenteredWallpaperShape(wheel.angleDelta.y > 0 ? 1 : -1)
-            shapeCycleCooldown.restart()
-            wheel.accepted = true
-        }
-        Timer {
-            id: shapeCycleCooldown
-            interval: 400
+    // Enlarged copy sits behind only to fill the see-through fringe the blur
+    // leaves at the edges; the true-size copy on top keeps the picture unzoomed.
+    FrameBlur {
+        id: frameEdgeFill
+        scale: 1.1
+    }
+
+    FrameBlur {
+        id: frameEffect
+        scale: 1
+    }
+
+    RadialGradient {
+        id: edgeShade
+        visible: !root.capturing
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.45; color: "transparent" }
+            GradientStop { position: 1.0; color: ColorUtils.transparentize(Appearance.m3colors.m3shadow, 0.45) }
         }
     }
 
-    // Main toolbar: password box
-    Toolbar {
-        id: mainIsland
-        colBackground: root.toolbarColor
-        glass: true
-        glassFullscreen: true
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            bottom: parent.bottom
-            bottomMargin: 20
+    // ============================
+    // Clock
+    // ============================
+    ClockStack {
+        id: idleClock
+        visible: !root.capturing
+        readonly property real shownX: root.edgeMargin
+        readonly property real hiddenX: -width - 80
+        digitSize: root.clockIdleSize
+        alignLeft: true
+        x: root.idleShown ? shownX : hiddenX
+        y: root.height - root.height * 0.09 - height
+        opacity: root.idleShown ? 1 : 0
+        Behavior on x { NumberAnimation { duration: 900; easing.type: Easing.OutExpo } }
+        Behavior on opacity { NumberAnimation { duration: 450 } }
+    }
+
+    ClockStack {
+        id: typingClock
+        visible: !root.capturing
+        readonly property real shownY: root.height * 0.42 - height - 40
+        readonly property real hiddenY: shownY + 80
+        digitSize: root.clockTypingSize
+        alignLeft: false
+        x: (root.width - width) / 2
+        y: typingY()
+        opacity: root.typing ? 1 : 0
+        scale: root.leaving ? 1.4 : 1
+        Behavior on y { NumberAnimation { duration: 700; easing.type: Easing.OutExpo } }
+        Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.InCubic } }
+
+        function typingY() {
+            if (root.leaving)
+                return shownY - 120;
+            if (root.typing)
+                return shownY;
+            return hiddenY;
         }
-        Behavior on anchors.bottomMargin {
-            animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+        Behavior on opacity { NumberAnimation { duration: 450 } }
+    }
+
+    // ============================
+    // Chips: song and battery
+    // ============================
+    Row {
+        id: chips
+        visible: !root.capturing
+        spacing: 12
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 36
+        x: root.idleShown ? root.width - width - root.edgeMargin : root.width + 40
+        opacity: root.idleShown ? 1 : 0
+        Behavior on x { NumberAnimation { duration: 1000; easing.type: Easing.OutExpo } }
+        Behavior on opacity { NumberAnimation { duration: 400 } }
+
+        GlassPill {
+            visible: root.activePlayer !== null && Config.options.lock.showMedia
+            SongChip {}
         }
-
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
-
-        // Fingerprint
-        Loader {
-            Layout.leftMargin: 10
-            Layout.rightMargin: 6
-            Layout.alignment: Qt.AlignVCenter
-            active: root.context.fingerprintsConfigured
-            visible: active
-
-            sourceComponent: MaterialSymbol {
-                id: fingerprintIcon
-                fill: 1
-                text: "fingerprint"
-                iconSize: Appearance.font.pixelSize.hugeass
-                color: Appearance.colors.colOnSurfaceVariant
-            }
+        GlassPill {
+            visible: root.showBattery
+            BatteryChip {}
         }
+    }
 
-        // Keyboard layout (Xkb)
-        Loader {
-            Layout.rightMargin: 8
-            Layout.fillHeight: true
+    // ============================
+    // Password input
+    // ============================
+    Item {
+        id: inputArea
+        visible: !root.capturing
+        width: root.inputWidth
+        height: 58
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenterOffset: root.inputShake
+        y: root.height * 0.5 + (root.typing ? 0 : 40) + (root.leaving ? 140 : 0)
+        opacity: root.typing ? 1 : 0
+        scale: root.typing ? 1 : 0.85
+        Behavior on y { SpringNumber {} }
+        Behavior on scale { SpringNumber {} }
+        Behavior on opacity { NumberAnimation { duration: 350 } }
 
-            sourceComponent: Row {
+        GlassPill {
+            anchors.fill: parent
+            radius: 20
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
                 spacing: 8
 
+                LayoutChip {}
+
                 MaterialSymbol {
-                    id: keyboardIcon
-                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.context.fingerprintsConfigured
                     fill: 1
-                    text: "keyboard_alt"
+                    text: "fingerprint"
                     iconSize: Appearance.font.pixelSize.huge
                     color: Appearance.colors.colOnSurfaceVariant
                 }
-                Loader {
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: StyledText {
-                        text: HyprlandXkb.currentLayoutCode
-                        color: Appearance.colors.colOnSurfaceVariant
-                        animateChange: true
-                    }
+
+                PasswordField {
+                    id: passwordBox
+                    Layout.fillWidth: true
                 }
+
+                ConfirmButton {}
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: wrongPasswordShake
+        NumberAnimation { target: root; property: "inputShake"; to: -14; duration: 50 }
+        NumberAnimation { target: root; property: "inputShake"; to: 14; duration: 50 }
+        NumberAnimation { target: root; property: "inputShake"; to: -8; duration: 45 }
+        NumberAnimation { target: root; property: "inputShake"; to: 8; duration: 45 }
+        NumberAnimation { target: root; property: "inputShake"; to: 0; duration: 40 }
+    }
+    Connections {
+        target: GlobalStates
+        function onScreenUnlockFailedChanged() {
+            if (GlobalStates.screenUnlockFailed)
+                wrongPasswordShake.restart();
+        }
+    }
+
+    // ============================
+    // Components
+    // ============================
+    component FrameBlur: MultiEffect {
+        anchors.fill: parent
+        source: frameHolder
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 100
+        blur: 1.0
+        visible: !root.capturing
+        opacity: root.hasFrame && root.typing ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+    }
+
+    component SpringNumber: NumberAnimation {
+        duration: root.springDuration
+        easing.type: Easing.OutBack
+        easing.overshoot: root.springOvershoot
+    }
+
+    component ClockStack: Item {
+        id: stack
+        required property real digitSize
+        required property bool alignLeft
+        width: stackColumn.implicitWidth
+        height: stackColumn.implicitHeight
+
+        RadialGradient {
+            width: stack.width * 1.8
+            height: stack.height * 1.5
+            anchors.centerIn: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: ColorUtils.transparentize(Appearance.m3colors.m3shadow, 0.55) }
+                GradientStop { position: 0.5; color: "transparent" }
             }
         }
 
-        ToolbarTextField {
-            id: passwordBox
-            Layout.rightMargin: -Layout.leftMargin
-            placeholderText: GlobalStates.screenUnlockFailed ? Translation.tr("Incorrect password") : Translation.tr("Enter password")
-
-            // Style
-            clip: true
-            font.pixelSize: Appearance.font.pixelSize.small
-            selectedTextColor: materialShapeChars ? "transparent" : Appearance.colors.colOnSecondaryContainer
-            selectionColor: materialShapeChars ? "transparent" : Appearance.colors.colSecondaryContainer
-
-            // Password
-            enabled: !root.context.unlockInProgress
-            echoMode: TextInput.Password
-            inputMethodHints: Qt.ImhSensitiveData
-
-            // Synchronizing (across monitors) and unlocking
-            onTextChanged: root.context.currentText = this.text
-            onAccepted: {
-                root.context.tryUnlock(ctrlHeld);
-            }
-            Connections {
-                target: root.context
-                function onCurrentTextChanged() {
-                    passwordBox.text = root.context.currentText;
-                }
+        Column {
+            id: stackColumn
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Appearance.m3colors.m3shadow
+                shadowOpacity: 0.95
+                shadowBlur: 1.0
+                blurMax: 48
+                shadowVerticalOffset: 3
             }
 
-            Keys.onPressed: event => {
-                root.context.resetClearTimer();
+            DigitPair {
+                anchors.horizontalCenter: stack.alignLeft ? undefined : parent.horizontalCenter
+                text: Qt.formatDateTime(clock.date, "hh")
+                pixelSize: stack.digitSize
+                outlined: false
             }
-            
+            DigitPair {
+                anchors.horizontalCenter: stack.alignLeft ? undefined : parent.horizontalCenter
+                text: Qt.formatDateTime(clock.date, "mm")
+                pixelSize: stack.digitSize
+                outlined: true
+            }
+            StyledText {
+                anchors.horizontalCenter: stack.alignLeft ? undefined : parent.horizontalCenter
+                topPadding: 14
+                text: Qt.locale().toString(clock.date, "dddd d MMMM").toUpperCase()
+                color: Appearance.m3colors.m3onPrimaryContainer
+                font.pixelSize: Appearance.font.pixelSize.large
+                font.weight: Font.DemiBold
+                font.letterSpacing: 4
+            }
+        }
+    }
+
+    component RollingDigit: Item {
+        id: digit
+        required property string digitText
+        required property real pixelSize
+        required property bool outlined
+        property string shownText: digitText
+        property string leavingText: ""
+        property real progress: 1
+        width: pixelSize * 0.6
+        height: pixelSize * 0.9
+        clip: true
+
+        onDigitTextChanged: {
+            leavingText = shownText;
+            shownText = digitText;
+            rollAnimation.restart();
+        }
+
+        NumberAnimation {
+            id: rollAnimation
+            target: digit
+            property: "progress"
+            from: 0
+            to: 1
+            duration: 700
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.1
+        }
+
+        DigitText {
+            text: digit.leavingText
+            pixelSize: digit.pixelSize
+            outlined: digit.outlined
+            y: -digit.height * digit.progress
+            opacity: 1 - digit.progress
+        }
+        DigitText {
+            text: digit.shownText
+            pixelSize: digit.pixelSize
+            outlined: digit.outlined
+            y: digit.height * (1 - digit.progress)
+            opacity: digit.progress
+        }
+    }
+
+    component DigitText: Text {
+        required property real pixelSize
+        required property bool outlined
+        width: parent.width
+        height: parent.height
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        font.family: Config.options.background.widgets.clock.digital.font.family
+        font.pixelSize: pixelSize
+        font.weight: 800
+        color: outlined ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onPrimaryContainer
+    }
+
+    component DigitPair: Row {
+        id: pair
+        required property string text
+        required property real pixelSize
+        required property bool outlined
+        RollingDigit {
+            digitText: pair.text.charAt(0)
+            pixelSize: pair.pixelSize
+            outlined: pair.outlined
+        }
+        RollingDigit {
+            digitText: pair.text.charAt(1)
+            pixelSize: pair.pixelSize
+            outlined: pair.outlined
+        }
+    }
+
+    component GlassPill: Rectangle {
+        default property alias content: pillContent.data
+        implicitWidth: pillContent.childrenRect.width
+        implicitHeight: pillContent.childrenRect.height
+        radius: Appearance.rounding.full
+        color: ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainer, 0.45)
+        border.width: 1
+        border.color: ColorUtils.transparentize(Appearance.m3colors.m3primary, 0.75)
+        Item {
+            id: pillContent
+            anchors.fill: parent
+        }
+    }
+
+    component SongChip: RowLayout {
+        readonly property bool playing: root.activePlayer?.playbackState === MprisPlaybackState.Playing
+        readonly property string artUrl: root.activePlayer?.trackArtUrl ?? ""
+        spacing: 12
+        height: 64
+
+        Rectangle {
+            id: art
+            Layout.leftMargin: 10
+            implicitWidth: 44
+            implicitHeight: 44
+            radius: width / 2
+            color: Appearance.colors.colPrimaryContainer
             layer.enabled: true
             layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: passwordBox.width - 8
-                    height: passwordBox.height
-                    radius: height / 2
-                }
+                maskSource: Rectangle { width: art.width; height: art.height; radius: art.radius }
             }
-
-            // Shake when wrong password
-            ErrorShakeAnimation {
-                id: wrongPasswordShakeAnim
-                target: passwordBox
+            StyledImage {
+                anchors.fill: parent
+                source: parent.parent.artUrl.startsWith("/") ? "file://" + parent.parent.artUrl : parent.parent.artUrl
+                fillMode: Image.PreserveAspectCrop
+                visible: parent.parent.artUrl !== ""
             }
-            Connections {
-                target: GlobalStates
-                function onScreenUnlockFailedChanged() {
-                    if (GlobalStates.screenUnlockFailed) wrongPasswordShakeAnim.restart();
-                }
-            }
-
-            // We're drawing dots manually
-            property bool materialShapeChars: Config.options.lock.materialShapeChars
-            color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, materialShapeChars ? 1 : 0)
-            Loader {
-                active: passwordBox.materialShapeChars
-                anchors {
-                    fill: parent
-                    leftMargin: passwordBox.padding
-                    rightMargin: passwordBox.padding
-                }
-                sourceComponent: PasswordChars {
-                    length: root.context.currentText.length
-                    selectionStart: passwordBox.selectionStart
-                    selectionEnd: passwordBox.selectionEnd
-                    cursorPosition: passwordBox.cursorPosition
-                }
+            RotationAnimation on rotation {
+                running: art.parent.playing
+                from: 0
+                to: 360
+                duration: 8000
+                loops: Animation.Infinite
             }
         }
 
-        ToolbarButton {
-            id: confirmButton
-            implicitWidth: height
-            toggled: true
-            enabled: !root.context.unlockInProgress
-            colBackgroundToggled: Appearance.colors.colPrimary
+        Column {
+            StyledText {
+                text: StringUtils.cleanMusicTitle(root.activePlayer?.trackTitle) || ""
+                width: Math.min(implicitWidth, 200)
+                elide: Text.ElideRight
+                font.weight: Font.Medium
+                color: Appearance.m3colors.m3onSurface
+            }
+            StyledText {
+                text: root.activePlayer?.trackArtist ?? ""
+                width: Math.min(implicitWidth, 200)
+                elide: Text.ElideRight
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.m3colors.m3primary
+            }
+        }
 
-            onClicked: root.context.tryUnlock()
-
-            contentItem: MaterialSymbol {
-                anchors.centerIn: parent
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                iconSize: 24
-                text: {
-                    if (root.context.targetAction === LockContext.ActionEnum.Unlock) {
-                        return root.ctrlHeld ? "coffee" : "arrow_right_alt";
-                    } else if (root.context.targetAction === LockContext.ActionEnum.Poweroff) {
-                        return "power_settings_new";
-                    } else if (root.context.targetAction === LockContext.ActionEnum.Reboot) {
-                        return "restart_alt";
-                    }
+        Row {
+            Layout.rightMargin: 20
+            height: 18
+            spacing: 3
+            Repeater {
+                model: 4
+                EqBar {
+                    required property int index
+                    phase: index * 230
+                    playing: art.parent.playing
                 }
-                color: confirmButton.enabled ? Appearance.colors.colOnPrimary : Appearance.colors.colSubtext
             }
         }
     }
 
-    // Left toolbar
-    Toolbar {
-        id: leftIsland
-        colBackground: root.toolbarColor
-        glass: true
-        glassFullscreen: true
-        visible: Config.options.lock.showToolbars
-        anchors {
-            right: mainIsland.left
-            top: mainIsland.top
-            bottom: mainIsland.bottom
-            rightMargin: 10
-        }
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
-
-        // Username
-        IconAndTextPair {
-            Layout.leftMargin: 8
-            icon: "account_circle"
-            visible: !Config.options.lock.showMedia || MprisController.activePlayer === null
-            text: SystemInfo.username
-        }
-
-        // Media player info 
-        Loader {
-            Layout.leftMargin: 2
-            Layout.rightMargin: 2
-            Layout.alignment: Qt.AlignVCenter
-            active: MprisController.activePlayer !== null
-            visible: active && Config.options.lock.showMedia
-            
-            sourceComponent: Item {
-                implicitWidth: mediaRow.implicitWidth
-                implicitHeight: mediaRow.implicitHeight
-                
-                readonly property MprisPlayer activePlayer: MprisController.activePlayer
-                readonly property string cleanedTitle: StringUtils.cleanMusicTitle(activePlayer?.trackTitle) || ""
-                
-                Timer {
-                    running: activePlayer?.playbackState == MprisPlaybackState.Playing
-                    interval: Config.options.resources.updateInterval
-                    repeat: true
-                    onTriggered: activePlayer.positionChanged()
-                }
-                
-                RowLayout {
-                    id: mediaRow
-                    spacing: 8
-                    anchors.centerIn: parent
-                    
-                    Rectangle {
-                        id: artRect
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        radius: Appearance.rounding.full
-                        color: Appearance.colors.colPrimaryContainer
-                        Layout.alignment: Qt.AlignVCenter
-                        clip: true 
-
-                        layer.enabled: true
-                        layer.effect: OpacityMask {
-                            maskSource: Rectangle {
-                                width: artRect.width
-                                height: artRect.height
-                                radius: artRect.radius
-                            }
-                        }
-
-                        StyledImage {
-                            anchors.centerIn: parent
-                            width: artRect.width
-                            height: artRect.height
-                            source: {
-                                if (!root.artUrl || root.artUrl.length === 0) return ""
-                                if (root.artUrl.startsWith("/")) return "file://" + root.artUrl
-                                return root.artUrl
-                            }
-                            fillMode: Image.PreserveAspectCrop
-                            cache: false
-                            antialiasing: true
-                            sourceSize.width: artRect.width * 2
-                            sourceSize.height: artRect.height * 2
-                            visible: root.artUrl !== ""
-                        }
-
-                        MaterialSymbol {
-                            anchors.centerIn: parent
-                            fill: 1
-                            text: "music_note"
-                            iconSize: Appearance.font.pixelSize.normal
-                            color: Appearance.colors.colOnSecondaryContainer
-                            visible: root.artUrl === ""
-                        }
-                    }
-                    
-                    Column {
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: -2
-                        
-                        StyledText {
-                            horizontalAlignment: Text.AlignLeft
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            width: Math.min(implicitWidth, 180) 
-                            color: Appearance.colors.colOnSurfaceVariant
-                            text: {
-                                var artist = activePlayer?.trackArtist || " ";
-                                return artist.length > 25 ? artist.substring(0, 25) + "..." : artist;
-                            }
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                        }
-                        
-                        StyledText {
-                            horizontalAlignment: Text.AlignLeft
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                            width: Math.min(implicitWidth, 180) 
-                            color: Appearance.colors.colOnSurfaceVariant
-                            text: {
-                                var title = cleanedTitle;
-                                return title.length > 30 ? title.substring(0, 30) + "..." : title;
-                            }
-                            font.weight: Font.Medium
-                            font.pixelSize: Appearance.font.pixelSize.small
-                        }
-                    }
-                    
-                    ClippedFilledCircularProgress {
-                        id: mediaCircProg
-                        Layout.alignment: Qt.AlignVCenter
-                        lineWidth: Appearance.rounding.unsharpen
-                        value: activePlayer?.position / activePlayer?.length
-                        implicitSize: 24
-                        colPrimary: Appearance.colors.colOnSurfaceVariant
-                        enableAnimation: false
-                        
-                        Item {
-                            anchors.centerIn: parent
-                            width: mediaCircProg.implicitSize
-                            height: mediaCircProg.implicitSize
-                            
-                            MaterialSymbol {
-                                anchors.centerIn: parent
-                                fill: 1
-                                text: "music_note"
-                                iconSize: Appearance.font.pixelSize.normal
-                                color: Appearance.colors.colOnSurfaceVariant
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Keyboard layout (Fcitx)
-        Bar.SysTray {
-            Layout.rightMargin: 10
-            Layout.alignment: Qt.AlignVCenter
-            showSeparator: false
-            showOverflowMenu: false
-            pinnedItems: SystemTray.items.values.filter(i => i.id == "Fcitx")
-            visible: pinnedItems.length > 0
+    component EqBar: Rectangle {
+        id: bar
+        required property int phase
+        required property bool playing
+        width: 3
+        height: 4
+        y: 18 - height
+        radius: 2
+        color: Appearance.m3colors.m3primary
+        SequentialAnimation on height {
+            running: bar.playing
+            loops: Animation.Infinite
+            PauseAnimation { duration: bar.phase }
+            NumberAnimation { to: 18; duration: 450; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 4; duration: 450; easing.type: Easing.InOutSine }
         }
     }
 
-    // Right toolbar
-    Toolbar {
-        id: rightIsland
-        colBackground: root.toolbarColor
-        glass: true
-        glassFullscreen: true
-        visible: Config.options.lock.showToolbars
-        anchors {
-            left: mainIsland.right
-            top: mainIsland.top
-            bottom: mainIsland.bottom
-            leftMargin: 10
-        }
-
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
-
-        IconAndTextPair {
-            visible: Battery.available
-            icon: Battery.isCharging ? "bolt" : "battery_android_full"
-            text: Math.round(Battery.percentage * 100)
-            color: (Battery.isLow && !Battery.isCharging) ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
-        }
-
-        IconToolbarButton {
-            id: sleepButton
-            onClicked: Session.suspend()
-            text: "dark_mode"
-        }
-
-        PasswordGuardedIconToolbarButton {
-            id: powerButton
-            text: "power_settings_new"
-            targetAction: LockContext.ActionEnum.Poweroff
-        }
-
-        PasswordGuardedIconToolbarButton {
-            id: rebootButton
-            text: "restart_alt"
-            targetAction: LockContext.ActionEnum.Reboot
-        }
-    }
-
-    component PasswordGuardedIconToolbarButton: IconToolbarButton {
-        id: guardedBtn
-        required property var targetAction
-
-        toggled: root.context.targetAction === guardedBtn.targetAction
-
-        onClicked: {
-            if (!root.requirePasswordToPower) {
-                root.context.unlocked(guardedBtn.targetAction);
-                return;
-            }
-            if (root.context.targetAction === guardedBtn.targetAction) {
-                root.context.resetTargetAction();
-            } else {
-                root.context.targetAction = guardedBtn.targetAction;
-                root.context.shouldReFocus();
-            }
-        }
-    }
-
-    component IconAndTextPair: Row {
-        id: pair
-        required property string icon
-        required property string text
-        property color color: Appearance.colors.colOnSurfaceVariant
-
-        spacing: 4
-        Layout.fillHeight: true
-        Layout.leftMargin: 10
-        Layout.rightMargin: 10
-        
-
+    component BatteryChip: Row {
+        spacing: 6
+        height: 64
+        leftPadding: 18
+        rightPadding: 18
+        readonly property color tone: (Battery.isLow && !Battery.isCharging) ? Appearance.colors.colError : Appearance.m3colors.m3onSurface
         MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
             fill: 1
-            text: pair.icon
+            text: Battery.isCharging ? "bolt" : "battery_android_full"
             iconSize: Appearance.font.pixelSize.huge
-            animateChange: true
-            color: pair.color
+            color: parent.tone
         }
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            text: pair.text
-            color: pair.color
+            text: Math.round(Battery.percentage * 100) + "%"
+            color: parent.tone
+        }
+    }
+
+    component LayoutChip: Rectangle {
+        implicitWidth: Math.max(44, layoutText.implicitWidth + 24)
+        implicitHeight: 30
+        radius: height / 2
+        color: Appearance.m3colors.m3primaryContainer
+        StyledText {
+            id: layoutText
+            anchors.centerIn: parent
+            text: HyprlandXkb.currentLayoutCode.toUpperCase()
+            animateChange: true
+            font.weight: Font.Bold
+            font.letterSpacing: 1.5
+            color: Appearance.m3colors.m3onPrimaryContainer
+        }
+    }
+
+    component PasswordField: ToolbarTextField {
+        id: field
+        property bool materialShapeChars: Config.options.lock.materialShapeChars
+        focus: true
+        clip: true
+        colBackground: "transparent"
+        horizontalAlignment: TextInput.AlignHCenter
+        placeholderText: GlobalStates.screenUnlockFailed ? Translation.tr("Incorrect password") : ""
+        font.pixelSize: Appearance.font.pixelSize.small
+        color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, materialShapeChars ? 1 : 0)
+        selectedTextColor: materialShapeChars ? "transparent" : Appearance.colors.colOnSecondaryContainer
+        selectionColor: materialShapeChars ? "transparent" : Appearance.colors.colSecondaryContainer
+        enabled: !root.context.unlockInProgress
+        echoMode: TextInput.Password
+        inputMethodHints: Qt.ImhSensitiveData
+
+        onTextChanged: root.context.currentText = text
+        onAccepted: root.context.tryUnlock(root.ctrlHeld)
+        Keys.onPressed: event => {
+            root.markTyping();
+            if (event.key === Qt.Key_Control)
+                root.ctrlHeld = true;
+            if (event.key === Qt.Key_Escape)
+                root.context.currentText = "";
+        }
+        Keys.onReleased: event => {
+            if (event.key === Qt.Key_Control)
+                root.ctrlHeld = false;
+        }
+        Connections {
+            target: root.context
+            function onCurrentTextChanged() {
+                field.text = root.context.currentText;
+            }
+        }
+
+        Loader {
+            active: field.materialShapeChars
+            anchors.centerIn: parent
+            width: Math.min(item ? item.contentWidth : 0, field.width - field.padding * 2)
+            height: parent.height
+            sourceComponent: PasswordChars {
+                length: root.context.currentText.length
+                selectionStart: field.selectionStart
+                selectionEnd: field.selectionEnd
+                cursorPosition: field.cursorPosition
+            }
+        }
+    }
+
+    component ConfirmButton: Rectangle {
+        id: confirm
+        implicitWidth: 42
+        implicitHeight: 42
+        radius: width / 2
+        color: Appearance.m3colors.m3primary
+        scale: confirmMouse.containsMouse ? 1.1 : 1
+        rotation: confirmMouse.containsMouse ? -8 : 0
+        Behavior on scale { SpringNumber { duration: 300 } }
+        Behavior on rotation { SpringNumber { duration: 300 } }
+
+        MaterialSymbol {
+            anchors.centerIn: parent
+            iconSize: 22
+            color: Appearance.m3colors.m3onPrimary
+            text: {
+                if (root.context.targetAction === LockContext.ActionEnum.Poweroff)
+                    return "power_settings_new";
+                if (root.context.targetAction === LockContext.ActionEnum.Reboot)
+                    return "restart_alt";
+                return root.ctrlHeld ? "coffee" : "arrow_right_alt";
+            }
+        }
+        MouseArea {
+            id: confirmMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: !root.context.unlockInProgress
+            onClicked: root.context.tryUnlock(root.ctrlHeld)
         }
     }
 }

@@ -13,6 +13,7 @@ Scope {
     id: root
 
     required property Component lockSurface
+    property int unlockAnimationMs: 0
     property alias context: lockContext
     property Component sessionLockSurface: WlSessionLockSurface {
         id: sessionLockSurface
@@ -25,6 +26,10 @@ Scope {
                 animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
             }
             sourceComponent: root.lockSurface
+            onLoaded: {
+                if (item.hasOwnProperty("lockScreen"))
+                    item.lockScreen = Qt.binding(() => sessionLockSurface.screen);
+            }
         }
     }
 
@@ -71,18 +76,33 @@ Scope {
             // Unlock the keyring if configured to do so
             if (Config.options.lock.security.unlockKeyring) root.unlockKeyring(); // Async
 
-            // Unlock the screen before exiting, or the compositor will display a
-            // fallback lock you can't interact with.
-            GlobalStates.screenLocked = false;
-
-            // Reset
-            lockContext.reset();
-
-            // Post-unlock actions
-            if (lockContext.alsoInhibitIdle) {
-                lockContext.alsoInhibitIdle = false;
-                Idle.toggleInhibit(true);
+            if (root.unlockAnimationMs > 0) {
+                lockContext.leaving = true;
+                leaveTimer.restart();
+                return;
             }
+            root.finishUnlock();
+        }
+    }
+
+    Timer {
+        id: leaveTimer
+        interval: root.unlockAnimationMs
+        onTriggered: root.finishUnlock()
+    }
+
+    function finishUnlock() {
+        // Unlock the screen before exiting, or the compositor will display a
+        // fallback lock you can't interact with.
+        GlobalStates.screenLocked = false;
+
+        // Reset
+        lockContext.reset();
+
+        // Post-unlock actions
+        if (lockContext.alsoInhibitIdle) {
+            lockContext.alsoInhibitIdle = false;
+            Idle.toggleInhibit(true);
         }
     }
 

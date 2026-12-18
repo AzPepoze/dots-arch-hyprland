@@ -56,6 +56,23 @@ The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 h
 | `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |
 
+## Lock screen
+
+The lock screen (`shell/modules/ii/lock/LockSurface.qml`) has two views.
+
+| View | Shows |
+|------|-------|
+| Idle | Sharp wallpaper, big stacked clock bottom left, song and battery chips bottom right (battery only below 30% or while charging) |
+| Typing | Blurred wallpaper, small clock top center, password box with the keyboard layout chip |
+
+- **Typing anywhere:** keys go straight to the password box, no click needed. An empty box returns to the idle view.
+- **Live wallpaper:** with `linux-wallpaperengine` running, the idle view shows it through the lock. On each typing start the lock hides its own parts for about 0.1 s, grabs one frame of the screen, and fades in that frame blurred. Compositor blur behind a lock surface does not work, so a grabbed frame is the only way to blur it.
+- **Unlock animation:** `unlockAnimationMs` on `LockScreen` (350 ms for this lock) delays the real unlock so the surface can animate out. The waffle lock leaves it at 0.
+- **Colors:** from the shell theme (`Appearance.m3colors`).
+
+> [!WARNING]
+> Do not save shell files while the screen is locked. The shell reloads, drops its lock surface, and Hyprland stays locked. To recover, switch to a text console (Ctrl+Alt+F3), log in, and run `qs -c shell ipc call lock activate`.
+
 ## Notification history
 
 The right sidebar's Notifications section has a **History** button. It opens a full-screen panel with one column per app. Each column scrolls up and down, and the row of columns scrolls left and right with the mouse wheel. Escape or a click outside the columns closes it.
