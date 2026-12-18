@@ -55,7 +55,7 @@ Also mine at any size: writing work (docs, READMEs, diagrams, prose, prompts) an
 
 **Never delegate** destructive or state-changing actions (delete, prune, restart, config edits, remote hosts). Before each delete, check owner/permissions, what references it (configs, services, startup), and size. Blockers go in one question up front.
 
-**Never delegate judgment:** design, layout, visual placement, look and feel, wording and doc structure, naming a cause. I write those as exact values; agents build and check them.
+**Never delegate judgment:** design, layout, visual placement, look and feel, wording and doc structure, naming a cause. I write those as exact values; agents build them, and the verify agent checks the result against those values, looks included.
 
 Ambiguous request? Ask, one option per choice, one-line effect each. A short follow-up that can point at 2+ things ("make it constant") counts as ambiguous: ask which, never guess.
 
@@ -125,7 +125,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - An exact spec gives concrete values, never "make it look good". Can't write the values? The design isn't done.
 - Every spec has:
   - owned files, acceptance criteria, "search for existing code to reuse first";
-  - an automated check that fails on a wrong result (logic only; for UI work the check is "it builds", then I test by hand);
+  - an automated check that fails on a wrong result (logic only; for UI work the check is "it builds", then the verify agent runs it);
   - my decisions quoted verbatim and the full scope (no step dropped);
   - "Do all work yourself. Do not spawn agents; ask me, your caller. Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.";
   - "When stuck (too long, or the same step looped more than 2 times): stop and report what you gathered, tried, and the question. No workarounds."
@@ -136,7 +136,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - If I redo an agent's work, the task should have been mine. Do the rest myself.
 - **One agent, one job:** resume an agent only to finish or fix its own job. A new request gets a new agent.
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
-- **UI changes:** no automated UI test files (probes, QML/UI test files, screenshot harnesses in the repo). The verify agent runs the app and checks the change works: it shows up, responds, no errors in logs, screenshots as evidence. Look and feel is mine to judge (the user), never the agent's. Automated tests cover logic only (models, parsing, backend, data flow).
+- **UI changes:** no automated UI test files (probes, QML/UI test files, screenshot harnesses in the repo). The verify agent runs the app and checks the change works: it shows up, responds, no errors in logs, screenshots as evidence. It also judges the look from screenshots against the spec values (layout, spacing, colors, dark mode, alignment, nothing clipped or overlapping) and reports each mismatch. Automated tests cover logic only (models, parsing, backend, data flow).
 - **Live state is fair game:** agents may read the running app's state to find facts (logs, DB read-only, local API, dev console, one screenshot to read a value). Gather agents look, don't drive. Verify agents may drive the app to test the change, but never change real data.
 - **No tests for what varies or what is fixed:** no automated tests or eval harnesses for real-world output that varies (AI/LLM replies, prompt quality, live services); I try it in real use and report. No tests that only check fixed text (prompt wording, constant values, config strings). Test the code that processes them instead.
 - **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
