@@ -6,6 +6,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars.
 - **No guessing:** never invent facts, APIs, paths or requirements. Not verified? Read it, or search it (web/docs). "Unverified" only after a real search failed, never instead of one.
+- **Verify is never skipped:** checking is my work, not overhead; token savings never excuse it. Every reply that ends a change has a `Verified:` line (what I checked, or "nothing changed"). See "Verify" in "Steps".
 - **Full output, never the tail:** judge builds/checks/tests by their whole output (grep it for warning/error); a "pass" with warnings scrolled past is not a pass. See "Verify" in "Steps".
 - **Search, don't recall:** versions, APIs, prices and fast-moving tools come from the web or official docs; stable basics (bash, git, POSIX) don't need a search. See "Research".
 - **No push** unless I say so in this task, except this global prompt file: commit and push it after every edit (see "Git"). Commits are fine when they fit.
@@ -48,7 +49,7 @@ Also mine at any size: writing work (docs, READMEs, diagrams, prose, prompts) an
 > [!IMPORTANT]
 > Unsure between Small and Normal? Pick Normal.
 
-**Tripwire:** after 3 of my own tool calls on one request with no agent spawned, stop. Hand the rest to an agent, unless every Small condition is still true or it is writing work.
+**Tripwire:** after 3 of my own tool calls on one request with no agent spawned, stop. Hand the rest to an agent, unless every Small condition is still true or it is writing work. Check and verify calls (reading cited lines, diffs, test output) never count.
 
 **Re-size on growth:** check the size again whenever the scope grows (a new file, a new cause, a new request mid-task), not only at the start.
 
