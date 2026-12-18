@@ -41,7 +41,39 @@ update_system_packages() {
     fi
     
     _header "Updating System & AUR Packages (paru)"
-    paru -Syu --noconfirm
+    paru -Syu --noconfirm || handle_paru_failure $?
+}
+
+# Usage: handle_paru_failure EXIT_CODE   (returns to continue; exits on abort)
+handle_paru_failure() {
+    local exit_code="$1"
+    local choice
+
+    if [ "$AUTO_MODE" = true ]; then
+        _log WARN "paru failed (exit $exit_code), skipping"
+        return
+    fi
+
+    while true; do
+        choice=$(ask_choice "paru failed (exit $exit_code). What now?" \
+            "Retry interactively" "Skip" "Abort")
+        case "$choice" in
+            1)
+                paru -Syu
+                exit_code=$?
+                if [ "$exit_code" -eq 0 ]; then
+                    return
+                fi
+                ;;
+            2)
+                return
+                ;;
+            3)
+                _log ERROR "Aborted after paru failed (exit $exit_code)."
+                exit 1
+                ;;
+        esac
+    done
 }
 
 update_vscode() {
@@ -136,6 +168,7 @@ update_bun_global_packages
 load_v4l2loopback_module
 load_configs
 bash "$REPO_DIR/tools/utils/cleanup.sh"
+qs -c shell ipc call updates refresh >/dev/null 2>&1 || true
 
 
 _log SUCCESS "Full system update and cleanup process has finished."
