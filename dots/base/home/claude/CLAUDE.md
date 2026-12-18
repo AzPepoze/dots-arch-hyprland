@@ -72,7 +72,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 
 1. **Gather:** read files, git log, configs, live state; web after. Gather agents may do it.
 2. **Prove:** repro or measure; code path with file:line; build/test baseline. A structure survey is not proof. No proof → not ready to plan.
-3. **Design with me:** options, trade-offs, my pick in the reply. Debate until we agree; all questions in one round.
+3. **Design with me:** research the method, then options, trade-offs, my pick in the reply; then the contracts. Debate until we agree; all questions in one round.
 4. **Write the plan:** only the agreed changes, as waves with who does each (me / implement / verify). No read-only step in it.
 5. **Wait:** change nothing until I say "start". The harness plan format (length, no tables) wins over "Plan or fix" in `~/.claude/rules/writing.md`.
 
