@@ -115,6 +115,9 @@ Say what was found and why the chosen method wins. Outside facts the repo doesn'
 
 Needs all three: read the code path, reproduced or measured it, evidence linking them. Otherwise say "unverified".
 
+- My report counts as a repro: a screenshot or a check I ran (like "Ctrl+R fixed it") is evidence.
+- Missing a piece? Get it first (logic test, live read, or ask me for one quick check) before replying. "Unverified" is for what truly can't be reached, not a default.
+
 ## 5. Agents
 
 - Agents only gather facts (no opinions) and implement exact specs.
@@ -132,7 +135,8 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - If I redo an agent's work, the task should have been mine. Do the rest myself.
 - **One agent, one job:** resume an agent only to finish or fix its own job. A new request gets a new agent.
 - **Small context:** agents report in ≤10 lines; filter my own output (`head`, `grep`).
-- **UI changes:** no automated UI tests (probes, QML/UI test files, screenshot harnesses) and no agent clicking through my real app to judge looks or feel. Build it, hand it to me to click, and fix what I report. Automated tests cover logic only (models, parsing, backend, data flow).
+- **UI changes:** no automated UI tests (probes, QML/UI test files, screenshot harnesses) and no agent judging looks or feel. Build it, hand it to me to click, and fix what I report. Automated tests cover logic only (models, parsing, backend, data flow).
+- **Live state is fair game:** agents may read the running app's state to find facts (logs, DB read-only, local API, dev console, one screenshot to read a value). Look, don't drive: no clicking through flows, no changing data.
 - **No tests for what varies or what is fixed:** no automated tests or eval harnesses for real-world output that varies (AI/LLM replies, prompt quality, live services); I try it in real use and report. No tests that only check fixed text (prompt wording, constant values, config strings). Test the code that processes them instead.
 - **Token check:** before each tool call of my own, ask "could an agent do this?" If yes and it isn't Small, delegate.
 - **Agent pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or fixed words outside the shared file, cross-feature imports for a constant; file:line only), mechanical merge conflicts, condensing long reports.
