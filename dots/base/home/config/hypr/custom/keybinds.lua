@@ -1,7 +1,7 @@
 require("hyprland.lib")
 
 -- Configurable workspace/window modifier
-local mod = "ALT"
+local mod = "SUPER"
 local archSetupRoot = "$HOME/dots-arch-hyprland"
 local hyprScripts = archSetupRoot .. "/hypr/keybinds"
 local utilScripts = archSetupRoot .. "/tools/utils"
