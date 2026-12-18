@@ -16,6 +16,7 @@ MouseArea {
     property bool vertical: Config.options.bar.vertical
     property bool isMaterial: Config.options.bar.cornerStyle === 3 || Config.options.bar.cornerStyle === 4
     property bool borderless: Config.options.bar.borderless
+    readonly property color countColor: isMaterial ? Appearance.colors.colPrimary : contentColor
 
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (contentLoader.item?.implicitWidth ?? 0) 
     implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : Appearance.sizes.barHeight
@@ -80,7 +81,7 @@ MouseArea {
             leftPadding: 5
             rightPadding: 3
             font.pixelSize: Appearance.font.pixelSize.small
-            color: root.isMaterial ? Appearance.colors.colPrimary : root.contentColor
+            color: Updates.failed ? Appearance.m3colors.m3error : root.countColor
             text: Updates.count
         }
     }
