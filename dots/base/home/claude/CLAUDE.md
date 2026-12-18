@@ -7,6 +7,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars.
 - **Understand first:** know what I want before acting. Unclear, or 2+ readings? Ask. See "How every task runs".
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
+- **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
 - **Verify is never skipped:** every change gets checked, every run judged by its full output, never the tail; every reply that ends a change has a `Verified:` line. See "Verify".
 - **Token-efficient:** legwork goes to agents, urgent or not; I spec, judge and decide. See "Size the task".
 - **No push** unless I say so in this task. Exception: this file and its `rules/` and `agents/` files are committed and pushed after every edit.
@@ -157,7 +158,7 @@ Read `~/.claude/rules/code.md` before writing, reviewing or speccing code. `impl
 - No new branch unless I ask. Worktree branches merge back into the current branch and are deleted. Reword worker commits to this style before cherry-picking.
 - A commit fixing a GitHub issue ends with `Fixes #N`, one per line; check the issue exists and is open; never invent a number.
 - PR body: summary, main changes, what was checked.
-- Issues (my repos): search open and closed first; comment instead of duplicating; log decisions; close with a short note. Keep it short: problem, want, related issues. No template padding.
+- Issues (my repos): search open and closed first; comment instead of duplicating; log decisions; close with a short note. Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
 
 ## 9. Writing
 
