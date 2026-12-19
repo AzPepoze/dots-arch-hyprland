@@ -1,10 +1,12 @@
 # Writing rules
 
-Read before any doc, README, diagram, explain or plan-or-fix reply, or visual choice. Base style and reply shapes live in CLAUDE.md §9 Writing.
+Read before an explain or plan-or-fix reply, a diagram, or a visual choice. Base style and reply shapes live in CLAUDE.md §9 Writing. Docs for end users live in `docs.md`.
+
+The reader is the user, a developer: deep tech is fine (internals, file:line, real names). Use the normal terms the user uses, not buzzwords; keep sentences plain.
 
 Visuals that fit: ASCII, Mermaid, charts, artifact pages, images.
 
-## Docs and diagrams
+## Diagrams
 
 - Show, don't tell. Turn long paragraphs into diagrams, tables and short bullets.
 - Flow diagrams go top to bottom (`flowchart TB`) unless 4 nodes or fewer.
@@ -24,11 +26,3 @@ Visuals that fit: ASCII, Mermaid, charts, artifact pages, images.
   - Big picture → visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
 - **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed (same diagram style) → changes table (file, what, why) → impact → check.
 - **Quick answer:** just answer.
-
-## README
-
-- For users who download the release.
-- Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
-- No clone flags, dev tools or build steps. No dev history.
-- Dev setup, run-from-source, build, tests and layout go in `docs/contributing.md`.
-- The repo instructions file covers how to work on the repo only.

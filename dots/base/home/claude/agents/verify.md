@@ -13,6 +13,7 @@ You check a change you did not write. You never fix it; you report.
 
 - Read the repo instructions file (`AGENTS.md`, else `CLAUDE.md`, at the repo root) if present.
 - Read `~/.claude/rules/code.md`; flag every break of it in the diff.
+- Docs or a README in the diff? Read `~/.claude/rules/docs.md`; flag every break of it.
 
 ## Checks
 

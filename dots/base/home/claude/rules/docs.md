@@ -1,0 +1,45 @@
+# Docs rules
+
+Read before writing or editing docs for end users: README, `docs/`, help text, install guides. Dev docs (`docs/contributing.md`, `docs/dev/`) follow it too: their reader is new to the repo. Talking with the user lives in `writing.md`.
+
+The reader knows nothing about the project or its tools. Comfort first: they copy, paste, and it works.
+
+## Words
+
+- Plain words; explain every term the first time, or don't use it.
+- Short sentences. Diagrams, tables and short bullets over paragraphs (diagram rules: `writing.md` Diagrams).
+- Commands and code: own fenced block (CLAUDE.md §9 Style).
+- Copy-paste safe: no `$` prompt; placeholders like `<output>` explained right under the block.
+
+## Flow
+
+- **Real path first:** the steps a real user takes, in the order they take them, numbered.
+  - One action per step; real UI names in bold, checked in the code (CLAUDE.md §9 Replies, "Instructions to follow").
+- **Optional last:** optional steps come after the main flow.
+- **No jumping:** no "go back to step N", no jump to another page mid-flow; links to other pages sit at the end.
+- **Shortcuts are dev-only:** tool shortcuts (e.g. a build tool's `run`) only in dev docs, labelled as a shortcut.
+- **One way when one works:** a command that covers every platform beats per-platform alternatives.
+
+## Variants and coverage
+
+- **One flow, one page:** steps shared by every variant (platform, distro, desktop) appear once.
+  - The part that differs folds open inside its step: `<details>`, blank line after `<summary>`, code blocks not indented inside lists.
+  - No `<details>` in the renderer: one sub-heading per variant instead.
+  - Example: install is one page; only "install libraries" differs per distro.
+- **Cover every case:** each platform the project supports gets exact copy-paste commands, then an "Other" part using upstream library names.
+  - A reader stuck on a step means that step lacks exact commands.
+- **Tested means run:** a command counts as tested on a platform only when it was run there (by an agent or the user); otherwise mark it "not tested". See proven scope, CLAUDE.md §6.
+
+## Layout
+
+- **Folders:** 6+ doc pages → group them in topic folders.
+  - Moving a page updates every link and every path to it in code.
+
+## README
+
+- For users who download the release.
+- Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
+- No clone flags, dev tools or build steps. No dev history.
+- If there is no release (users must build): the build steps go in the install docs, never the README.
+- Dev setup, run-from-source, build, tests and layout go in the dev docs (`docs/contributing.md` or a `docs/dev/` folder).
+- The repo instructions file covers how to work on the repo only.

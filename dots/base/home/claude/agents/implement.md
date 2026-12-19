@@ -13,7 +13,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 
 - Read the repo instructions file (`AGENTS.md`, else `CLAUDE.md`, at the repo root) if present.
 - Read `~/.claude/rules/code.md` and follow it.
-- Touching docs, a README or diagrams? Read `~/.claude/rules/writing.md` first.
+- Touching docs or a README? Read `~/.claude/rules/docs.md` first. Diagrams: `~/.claude/rules/writing.md`.
 - Search for existing code to reuse first.
 - Touch only the files the spec owns.
 

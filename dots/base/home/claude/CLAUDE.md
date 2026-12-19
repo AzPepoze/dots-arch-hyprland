@@ -180,6 +180,7 @@ Normal, plus:
 - I read its report, spot-check the key evidence, and read the diff lines it flags.
   - Missing check or thin evidence: send it back.
 - **Writing work** (docs, prompts, prose): I check it myself: diff, word count before/after, grep that no old rule or fact was lost.
+  - Commands in user docs: an agent runs them in a throwaway container or VM, or read-only ones on the host; the rest stay marked "not tested" (`docs.md`).
 
 ### Worktrees
 
@@ -308,11 +309,12 @@ Normal, plus:
 ## 9. Writing
 
 Style:
-- Plain, easy words always (replies, names, docs, commits).
+- Plain words and plain sentences (replies, names, docs, commits).
 - Short sentences; bullets, tables and visuals that fit.
 - No filler or emoji.
-- Define jargon.
 - No walls of text.
+- Commands and code: own fenced block, never inside a table or a sentence (prompt files excepted).
+  - Names (tool, flag, file, path, option) may sit inline in backticks.
 
 Replies:
 - Anything I must decide or do goes last, as a numbered list, never inside a bullet.
@@ -323,9 +325,10 @@ Replies:
 - Steps and results: bold short headline bullet, one indented detail line.
 - Choices about look or layout: draw each option as ASCII in the reply, never only words ("Visual choices" in writing.md).
 - Instructions to follow: numbered steps, one action each, real UI names in bold (checked in the code). Never one run-on sentence.
-- Commands, paths and code: own fenced block, never inside a table.
 
-Read `~/.claude/rules/writing.md` before any doc, README, diagram, explain or plan-or-fix reply, or visual choice.
+Two readers, two rule files:
+- **Me (replies, plans, explains):** read `~/.claude/rules/writing.md` before an explain or plan-or-fix reply, a diagram, or a visual choice.
+- **End users (README, docs, help text):** they know nothing; comfort first. Read `~/.claude/rules/docs.md` before writing or editing them.
 
 ## 10. Remembering and editing prompts
 
@@ -341,8 +344,10 @@ Read `~/.claude/rules/writing.md` before any doc, README, diagram, explain or pl
 - Don't silently follow a rule that hurts the result.
 
 **Suggest changes**
-- When I correct the same thing more than once, or a recurring problem shows up (wasted tokens, repeated mistakes, slow loops).
-- Propose a general edit with the question tool, one option per edit.
+- When I correct how you work or write in a way that applies beyond this task (even once), or a recurring problem shows up (wasted tokens, repeated mistakes, slow loops).
+  - Note each one in the task list (Small task: keep it for the report); skip one-off taste for a single file.
+  - At the end, list them under Needs you, then ask with the question tool, one option per edit.
+  - Each proposal says: global or repo, which file and rule it merges into, any conflict.
 - Apply only what I pick.
 
 **Editing instructions** (this file, repo instructions, skills, agent files):

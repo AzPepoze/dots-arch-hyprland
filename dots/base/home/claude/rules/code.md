@@ -69,5 +69,5 @@ A newcomer follows any file top to bottom without jumping around. Readability be
 
 ## Repo hygiene
 
-- **Docs:** every code change updates its docs in the same change.
+- **Docs:** every code change updates its docs in the same change, new options and extension points included.
 - **Symlink, don't copy:** config that needs no per-machine edit is linked to its source.
