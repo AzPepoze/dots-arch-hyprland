@@ -13,7 +13,7 @@ Read before writing, reviewing or speccing code.
   - Entry code (`main()` or the exported function) sits at the end and reads like a list of steps.
   - One idea per line: name intermediate values; no nested ternaries, inline IIFEs, chained `??`/`?.` tricks or long inline expressions.
   - No top-level loose statements in scripts; wrap them in functions.
-  - Constants live next to their only user; shared ones go in the shared constants file. Fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go there.
+  - Constants and types live by who uses them: one file → top of that file; a few files in one feature → a constants or types file in that feature's folder; several features → the shared constants or types file. Fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go in the shared constants file.
   - One file per flow, read top to bottom. Don't split a file under ~300 lines unless an unrelated second user needs a part.
   - Refactor touched code for clarity without asking (`implement` agents: only what the spec lists).
 - **Comments:** none, except a one-line non-obvious why, and section headers in files with 2+ groups:

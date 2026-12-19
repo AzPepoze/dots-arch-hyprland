@@ -148,7 +148,7 @@ Needs all three: read the code path, reproduced or measured it, evidence linking
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - Never trust a bare "verified". Check reports against what I know; re-check contradictions myself.
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run. Do it myself only if Small.
-- **Pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or fixed words outside the shared file, cross-feature imports for a constant; file:line only), mechanical merge conflicts, condensing long reports.
+- **Pre-reads for me:** first-pass diff review (scope breaks, duplicates, debug leftovers, dead wiring, constants or types in the wrong place (see code.md), fixed words outside the shared file, cross-feature imports for a constant or type; file:line only), mechanical merge conflicts, condensing long reports.
 - **UI:** no UI test files; `verify` judges screenshots against the spec values.
 - **Live state:** `gather` looks, `implement` and `verify` drive, nobody changes real data.
 - **No tests for what varies or what is fixed:** none for AI/LLM replies, prompt quality or live services (I try them in real use and report), and none that only check fixed text (prompt wording, constants, config strings). Test the code that processes them.
