@@ -123,6 +123,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
    - Repro or measure; code path with file:line; build/test baseline.
    - A structure survey is not proof.
    - Measurements (timings, baselines, repros) run now, never as a plan step.
+   - Measure once to prove the cause; once it's proven, no more measuring rounds: build.
    - No proof → not ready to plan.
 3. **Design with the user**
    - Research the method, then options, trade-offs and a recommended pick in the reply; then the contracts.
@@ -148,8 +149,9 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 3. **Decide (me)**
    - Read the project's goal docs.
    - Name the cause (§5 Naming a cause).
-   - Research the method.
+   - Research the method: how others fix this cause, not only which flag or parameter to change.
    - Options + trade-offs + a recommended pick in the reply.
+     - Options fix the named cause; a flag or parameter tweak is only a labelled stopgap.
    - Wait for the user's pick before Spec, unless only one option fits.
 4. **Spec (me):** see §6 Agents (Every spec has).
 5. **Implement (`implement`):** exactly the spec, then its own test loop (run, click, simulate, fix, re-run) until the check passes.
@@ -177,6 +179,10 @@ Normal, plus:
 - Every run is judged by its full output, never the tail.
 - Every reply that ends a change has a `## Verified` list.
 - Quality gates (verify, tests, diff review, done-check) are never skipped for speed or tokens.
+- No over-testing: checks match the change (build, tests, the spec's drive steps).
+  - No extra timing, comparison or measuring runs unless I ask.
+- What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
+  - Needs a push, so ask first (§8 Push).
 - **Code changes:** a fresh `verify` agent (not the implementer).
   - Once per change, or once per merge for parallel slices.
   - Its file holds the checks and the report format.
