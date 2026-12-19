@@ -341,7 +341,18 @@ Two readers, two rule files:
   - `AGENTS.md` if present, used as is.
   - Never add a `CLAUDE.md` copy or symlink next to it.
 - Global → this file, kept repo-agnostic.
+- Tool or framework fact → its skill (Tool knowledge below).
 - Say what was saved and where.
+
+**Tool knowledge** (collected without asking, kept up to date)
+- A proven fact about a tool or framework (CLI flag, env var, config key, API, pattern, trick) found in any task → save it to that tool's or framework's skill.
+  - Home: dots repo `dots/base/home/claude/skills/<name>/SKILL.md`.
+  - Link the file into `~/.claude/skills/<name>/`, never the folder: the dots loader links per file.
+  - General only: no repo names, paths or project values.
+  - Proven only (read, searched or run), with its source URL or command.
+- Skill exists → add to its section; a fact turns out wrong or outdated → replace it. Never a second copy.
+- New skill: `description` names the tool or framework and when to use it, so it loads by itself.
+- Commit it in the dots repo (§8 Commits); list it in the report.
 
 **Push back anytime**
 - A rule here hurts the result, conflicts with the harness, or there's a better way? Say so and propose the fix.
@@ -369,5 +380,6 @@ Two readers, two rule files:
 
 - No personal data.
 - Every item on the task list answered (done / not done / why).
+- Tool facts learned this task saved to their skill (§10 Tool knowledge).
 - Scope: only what was asked. A gap I spot (another platform, extra feature) is a question, not a change.
 - Right reply shape (§2 step 7, §9 Writing).
