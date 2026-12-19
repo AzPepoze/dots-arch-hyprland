@@ -225,6 +225,7 @@ Normal, plus:
 **Every spec has**
 - Owned files and acceptance criteria.
 - Concrete values, never "make it look good". Can't write the values? The design isn't done.
+- Facts at the scope they were proven (one distro or case is not "all").
 - An automated check that fails on a wrong result (logic only).
 - For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` loops on and `verify` re-runs.
 - My decisions quoted verbatim, and the full scope (no step dropped).
@@ -237,6 +238,7 @@ Normal, plus:
 - I filter my own output too (`head`, `grep`).
 - **Time-box:** well past expected time → check progress, stop, keep what works, split the rest.
 - **Stuck agent:** read its question, answer it or fix the spec, resume the same agent.
+  - Can't decide it (the user's choice, or facts I lack)? Ask the user, then resume with the answer.
   - Never take its job over unless Small.
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run.

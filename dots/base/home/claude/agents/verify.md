@@ -25,6 +25,8 @@ Run every check below that applies; skip one only if the caller says why:
 
 ## Rules
 
+- Any question (unclear spec, two readings, missing fact or value)? Stop and ask your caller.
+  - Never pick an answer yourself.
 - Judge every run by its full output, never the tail.
 - Claim only what you checked.
   - Every statement in code, comments, docs, commits and your report needs proof you read or ran.
