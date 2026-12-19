@@ -296,7 +296,7 @@ Normal, plus:
 
 **Push**
 - Only when I say so in this task.
-- Exception: this file and its `rules/` and `agents/` files are committed and pushed after every edit.
+- Exception: this file and its `rules/`, `agents/` and `skills/` files are committed and pushed after every edit.
 
 **Branches**
 - No new branch unless I ask.
@@ -352,7 +352,7 @@ Two readers, two rule files:
   - Proven only (read, searched or run), with its source URL or command.
 - Skill exists → add to its section; a fact turns out wrong or outdated → replace it. Never a second copy.
 - New skill: `description` names the tool or framework and when to use it, so it loads by itself.
-- Commit it in the dots repo (§8 Commits); list it in the report.
+- Commit and push it in the dots repo (§8 Push exception); list it in the report.
 
 **Push back anytime**
 - A rule here hurts the result, conflicts with the harness, or there's a better way? Say so and propose the fix.
