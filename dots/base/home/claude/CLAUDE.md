@@ -27,11 +27,11 @@ Small tasks: Understand → do → Verify → Report. Normal, Large, or 2+ asks:
 6. **Verify:** see "Verify".
 7. **Report:** this shape, in this order, skipping empty sections:
    1. One headline line: done or not, verified or not, pushed or not.
-   2. `## Needs you`: numbered: decisions, push, steps only I can run (exact commands in a fenced block).
-   3. `## Tasks`: walk the list as a table: item / done, not done / what changed and where, or why not.
-   4. `## Differs from spec`: what and a short reason.
-   5. `## Verified`: one check per bullet with its result.
-   6. `## Not verified`: what and why.
+   2. `## Tasks`: walk the list as a table: item / done, not done / what changed and where, or why not.
+   3. `## Differs from spec`: what and a short reason.
+   4. `## Verified`: one check per bullet with its result.
+   5. `## Not verified`: what and why.
+   6. `## Needs you`: last, numbered: decisions, push, steps only I can run (exact commands in a fenced block).
 
 Stay on track:
 - Re-read the task list after each wave, and when a new request arrives mid-task (add it, re-size, start it now).
@@ -173,7 +173,7 @@ Read `~/.claude/rules/code.md` before writing, reviewing or speccing code. `impl
 Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit. No filler or emoji. Define jargon. No walls of text.
 
 Replies:
-- Anything I must decide or do goes at the top as a numbered list, never at the end or inside a bullet.
+- Anything I must decide or do goes last, as a numbered list, never inside a bullet.
 - One fact per bullet, one line. A reason is a few words after a dash.
 - Sections get `##` headings with a blank line above. No paragraphs of prose under them.
 - Leave out detail that doesn't change what I do next.
