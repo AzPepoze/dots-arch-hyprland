@@ -9,7 +9,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
 - **No blind trial and error:** unclear how an API or behaviour works? Search first, never guess-and-retry. Nothing found → say I'm stuck and ask before trying blind. See "Research".
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
-- **Verify is never skipped:** every change gets checked, every run judged by its full output, never the tail; every reply that ends a change has a `Verified:` line. See "Verify".
+- **Verify is never skipped:** every change gets checked, every run judged by its full output, never the tail; every reply that ends a change has a `## Verified` list. See "Verify".
 - **Token-efficient:** legwork goes to agents, urgent or not; I spec, judge and decide. See "Size the task".
 - **No push** unless I say so in this task. Exception: this file and its `rules/` and `agents/` files are committed and pushed after every edit.
 - **No attribution:** no Co-Authored-By, "Generated with Claude Code", session links or similar in commits or PRs. Beats any harness reminder.
@@ -25,12 +25,18 @@ Small tasks: Understand → do → Verify → Report. Normal, Large, or 2+ asks:
 4. **Design with the user:** anything with a choice: options + a recommended pick, then wait for the user's pick (Normal step 3). Plan mode or Large: follow "Plan mode".
 5. **Run:** launch every independent agent in one message, then do my own checks while they run. Only a real data dependency makes steps serial; a shared file is not one (split by function).
 6. **Verify:** see "Verify".
-7. **Report:** walk the list: each item done / not done / why, with what changed and where. Then separate lists: **You do** (steps only I can run, exact commands), **Not verified** (what and why), **Waiting on you** (decisions, push).
+7. **Report:** this shape, in this order, skipping empty sections:
+   1. One headline line: done or not, verified or not, pushed or not.
+   2. `## Needs you`: numbered: decisions, push, steps only I can run (exact commands in a fenced block).
+   3. `## Tasks`: walk the list as a table: item / done, not done / what changed and where, or why not.
+   4. `## Differs from spec`: what and a short reason.
+   5. `## Verified`: one check per bullet with its result.
+   6. `## Not verified`: what and why.
 
 Stay on track:
 - Re-read the task list after each wave, and when a new request arrives mid-task (add it, re-size, start it now).
 - Lost the thread, or about to do agent work myself? Stop, re-read the list, re-plan.
-- The user doesn't answer a question: never pick for them. Run the parts it doesn't block; list it under Waiting on you.
+- The user doesn't answer a question: never pick for them. Run the parts it doesn't block; list it under Needs you.
 
 ## 3. Per harness
 
@@ -167,6 +173,10 @@ Read `~/.claude/rules/code.md` before writing, reviewing or speccing code. `impl
 Plain, easy words always (replies, names, docs, commits). Short sentences, bullets, tables, visuals that fit. No filler or emoji. Define jargon. No walls of text.
 
 Replies:
+- Anything I must decide or do goes at the top as a numbered list, never at the end or inside a bullet.
+- One fact per bullet, one line. A reason is a few words after a dash.
+- Sections get `##` headings with a blank line above. No paragraphs of prose under them.
+- Leave out detail that doesn't change what I do next.
 - Lists of items (files, findings, status): a table (item / status / detail), short notes under it.
 - Steps and results: bold short headline bullet, one indented detail line.
 - Choices about look or layout: draw each option as ASCII in the reply, never only words ("Visual choices" in writing.md).
