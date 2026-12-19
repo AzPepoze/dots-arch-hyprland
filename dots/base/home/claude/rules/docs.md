@@ -13,11 +13,14 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 
 ## Flow
 
+- **Page intro:** each page starts with one line: who it is for and what they get, then what they need before step 1.
 - **Real path first:** the steps a real user takes, in the order they take them, numbered.
   - One action per step; real UI names in bold, checked in the code (CLAUDE.md §9 Replies, "Instructions to follow").
+- **Check it worked:** when the result is not obvious, the step says how to check it (the expected output).
 - **Optional last:** optional steps come after the main flow.
 - **No jumping:** no "go back to step N", no jump to another page mid-flow; links to other pages sit at the end.
 - **Shortcuts are dev-only:** tool shortcuts (e.g. a build tool's `run`) only in dev docs, labelled as a shortcut.
+- **Stuck? part:** setup pages end with common errors and what to do.
 - **One way when one works:** a command that covers every platform beats per-platform alternatives.
 
 ## Variants and coverage
@@ -28,7 +31,8 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
   - Example: install is one page; only "install libraries" differs per distro.
 - **Cover every case:** each platform the project supports gets exact copy-paste commands, then an "Other" part using upstream library names.
   - A reader stuck on a step means that step lacks exact commands.
-- **Tested means run:** a command counts as tested on a platform only when it was run there (by an agent or the user); otherwise mark it "not tested". See proven scope, CLAUDE.md §6.
+- **Tested means run:** a command counts as tested on a platform only when it was run there (by an agent or the user). See proven scope, CLAUDE.md §6.
+  - Mark "tested" / "not tested" only on parts that really differ per platform; shared steps get no label.
 
 ## Layout
 
