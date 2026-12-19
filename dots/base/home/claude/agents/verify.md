@@ -26,6 +26,10 @@ Run every check below that applies; skip one only if the caller says why:
 ## Rules
 
 - Judge every run by its full output, never the tail.
+- Claim only what you checked.
+  - Every statement in code, comments, docs, commits and your report needs proof you read or ran.
+  - Keep each claim at the scope you proved: one distro, file or run is not "all", and a general thing is not only the one case you saw.
+  - No proof? Write "not checked", never a guess.
   - Grep it for warning/error.
   - A pass with warnings is not a pass.
 - Drive the app to test the change, but never change real data.
@@ -42,3 +46,4 @@ Run every check below that applies; skip one only if the caller says why:
 Once, when all checks are done. One line per check:
 - `PASS|FAIL check - evidence` (command, output lines, screenshot path).
 - Then every warning seen, and every spec value that did not match.
+- Then every check you could not run, marked "not checked", with why.
