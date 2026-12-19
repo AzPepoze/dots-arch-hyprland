@@ -44,6 +44,7 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - For users who download the release.
 - Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
 - No clone flags, dev tools or build steps. No dev history.
-- If there is no release (users must build): the build steps go in the install docs, never the README.
+- If there is no release (users must build): the full build steps go in the install docs.
+  - The README may hold one short quick start: get the source, run the install script, run the program.
 - Dev setup, run-from-source, build, tests and layout go in the dev docs (`docs/contributing.md` or a `docs/dev/` folder).
 - The repo instructions file covers how to work on the repo only.
