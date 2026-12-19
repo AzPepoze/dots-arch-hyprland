@@ -360,7 +360,6 @@ export const register: Register = on => {
       const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', name], { cwd })
       await update($, log, () => clean(tailed.stdout).split('\n').filter(line => line !== ''))
     })
-    void $.ui.open({ id: PANE, title: 'OpenCode workers' })
 
     return next(e)
   })
