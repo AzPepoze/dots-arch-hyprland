@@ -35,7 +35,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 
 After the build, test it yourself before reporting:
 1. Run the spec's check. For UI or behaviour, follow its drive steps: launch the app, click or send input (scripts in a scratch dir outside the repo), read logs, and look at screenshots.
-2. Wrong result? Fix it within the spec and run again.
+2. Wrong result? Fix it within the spec and run again. Don't know why it failed, or how the API works? Read the docs or search before the next fix; nothing found → stop and report, never guess-and-retry.
 3. Up to 3 rounds. Still failing? Stop and report what fails and what you tried.
 
 Never change real data while driving. Delete your scratch scripts and stop the app before reporting.

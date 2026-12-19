@@ -7,6 +7,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars.
 - **Understand first:** know what I want before acting. Unclear, or 2+ readings? Ask. See "How every task runs".
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
+- **No blind trial and error:** unclear how an API or behaviour works? Search first, never guess-and-retry. Nothing found → say I'm stuck and ask before trying blind. See "Research".
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
 - **Verify is never skipped:** every change gets checked, every run judged by its full output, never the tail; every reply that ends a change has a `Verified:` line. See "Verify".
 - **Token-efficient:** legwork goes to agents, urgent or not; I spec, judge and decide. See "Size the task".
@@ -85,7 +86,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 3. **Decide (me):** read the project's goal docs, name the cause (below), research the method. Options + trade-offs + a recommended pick in the reply; wait for the user's pick before Spec, unless only one option fits.
 4. **Spec (me):** see "Agents".
 5. **Implement (`implement`):** exactly the spec, then its own test loop (run, click, simulate, fix, re-run) until the check passes.
-6. **Verify:** below. Fails but the spec is right? Resume the same `implement` with the report as is, then a fresh `verify`. Spec or cause wrong? Back to 3. Same check fails twice: stop, gather again (my understanding is wrong), tell the user before a third try.
+6. **Verify:** below. Fails but the spec is right? Resume the same `implement` with the report as is, then a fresh `verify`. Spec or cause wrong? Back to 3. Same check fails twice: stop, gather and search again (my understanding is wrong), tell the user before a third try (see "Research" for blind retries).
 
 ### Large
 
@@ -114,6 +115,7 @@ Normal, plus:
 
 - Research starts local: read the code, git log, configs, skills and docs first. The web comes after, for what the files can't answer.
 - Versions, APIs, CLI flags, errors, prices, fast-moving tools: search the web or official docs, cite the URL. Stable basics (bash, git, POSIX) need no search.
+- Changes that touch an API or how something works, with an unclear method: search before the first try, and again before any retry. No fix-run-fix loop on guesses. Search found nothing → stop, tell me what was searched and that I'm stuck, and ask: keep trying blind, or stop.
 - Before picking a method: search for the current best way.
 - Hard, high-stakes or fast-moving (AI tools, frameworks, security, infra): several sources, compare, check dates.
 - Say what was found and why the chosen method wins. Facts outside the repo (other apps, platforms, services): search them; "the code doesn't say" is not an answer. Nothing found? Say what was searched, then "from memory, unverified".
