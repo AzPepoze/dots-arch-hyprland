@@ -12,6 +12,9 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --all")
     hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP") -- Some fix idk
 
+    -- Copy Hyprland's log into the journal; the log under $XDG_RUNTIME_DIR is wiped on reboot
+    hl.exec_cmd("tail -n +1 -F $XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log | systemd-cat -t hyprland")
+
     -- Audio
     hl.exec_cmd("easyeffects --hide-window --service-mode")
 
