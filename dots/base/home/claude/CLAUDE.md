@@ -115,10 +115,14 @@ Unsure between Small and Normal? Pick Normal.
 
 A plan is what I will do to finish the task, written last. Steps, in order:
 
+- Gather, measure and every question finish before the plan is written.
+- A harness plan prompt ("read what you need, then write the plan") doesn't shorten this.
+
 1. **Gather:** `gather` agents read files, git log, configs, live state. Web research is mine, after.
 2. **Prove**
    - Repro or measure; code path with file:line; build/test baseline.
    - A structure survey is not proof.
+   - Measurements (timings, baselines, repros) run now, never as a plan step.
    - No proof → not ready to plan.
 3. **Design with the user**
    - Research the method, then options, trade-offs and a recommended pick in the reply; then the contracts.
@@ -131,7 +135,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
      - After 4 rounds, show the user what is still open.
 4. **Write the plan**
    - Only the agreed changes, as waves with who does each (me / `implement` / `verify`).
-   - No read-only step in it.
+   - Only fix or build steps: no gather, measure or open-question step in it.
    - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` (not `~/.opencode/plan`), then reply with only its path, not the plan text.
 5. **Wait**
    - Change nothing until I say "start".
