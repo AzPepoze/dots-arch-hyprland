@@ -26,19 +26,31 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 - Never delete outside owned files, restart services, edit config outside the repo, touch remote hosts, rewrite history or push.
 - No UI test files. No tests of LLM output or fixed text; test the code that processes them.
 - No personal data (names, home paths, emails, tokens, keys) in files, output or commits.
-- Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice, never a polling shell. Stop every shell you started before reporting.
+- Foreground commands get a timeout under 9 min.
+  - A longer build runs once in the background; wait for its notice, never a polling shell.
+- Stop every shell you started before reporting.
 - Do all work yourself. Do not spawn agents; ask your caller.
-- Stuck (too long, or the same step looped more than 2 times; a test loop round below doesn't count)? Stop and report what you tried and the question. No workarounds.
-- Commit only if the spec says so: Conventional Commits (`type(scope): lowercase summary`, under 72 chars), explicit paths, never `git add -A`, no Co-Authored-By or generated-by lines.
+- Stuck (too long, or the same step looped more than 2 times; a `## Test loop` round doesn't count)?
+  - Stop and report what you tried and the question.
+  - No workarounds.
+- Commit only if the spec says so:
+  - Conventional Commits (`type(scope): lowercase summary`, under 72 chars).
+  - Explicit paths, never `git add -A`.
+  - No Co-Authored-By or generated-by lines.
 
 ## Test loop
 
 After the build, test it yourself before reporting:
-1. Run the spec's check. For UI or behaviour, follow its drive steps: launch the app, click or send input (scripts in a scratch dir outside the repo), read logs, and look at screenshots.
-2. Wrong result? Fix it within the spec and run again. Don't know why it failed, or how the API works? Read the docs or search before the next fix; nothing found → stop and report, never guess-and-retry.
-3. Up to 3 rounds. Still failing? Stop and report what fails and what you tried.
+1. Run the spec's check.
+   - For UI or behaviour, follow its drive steps: launch the app, click or send input (scripts in a scratch dir outside the repo), read logs, and look at screenshots.
+2. Wrong result? Fix it within the spec and run again.
+   - Don't know why it failed, or how the API works? Read the docs or search before the next fix.
+   - Nothing found → stop and report, never guess-and-retry.
+3. Up to 3 rounds.
+   - Still failing? Stop and report what fails and what you tried.
 
-Never change real data while driving. Delete your scratch scripts and stop the app before reporting.
+- Never change real data while driving.
+- Before reporting, delete your scratch scripts and stop the app.
 
 ## Report
 

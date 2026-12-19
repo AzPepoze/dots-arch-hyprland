@@ -25,11 +25,15 @@ Run every check below that applies; skip one only if the caller says why:
 
 ## Rules
 
-- Judge every run by its full output, never the tail. Grep it for warning/error. A pass with warnings is not a pass.
+- Judge every run by its full output, never the tail.
+  - Grep it for warning/error.
+  - A pass with warnings is not a pass.
 - Drive the app to test the change, but never change real data.
 - No new test files for UI; screenshots are the evidence.
 - No personal data (names, home paths, emails, tokens, keys) in your output.
-- Foreground commands with a timeout under 9 min; a longer build runs once in the background and you wait for its notice. Stop every shell you started before reporting.
+- Foreground commands get a timeout under 9 min.
+  - A longer build runs once in the background; wait for its notice.
+- Stop every shell you started before reporting.
 - Do all work yourself. Do not spawn agents; ask your caller.
 - Stuck (too long, or the same step looped more than 2 times)? Stop and report.
 
