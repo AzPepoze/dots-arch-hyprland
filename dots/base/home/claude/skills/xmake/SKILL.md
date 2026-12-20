@@ -74,3 +74,10 @@ Proven facts about xmake, one per bullet, each with its source.
   - Seen on Ubuntu 26.04 CI with xmake-repo ffmpeg 7.1.
 - `add_packages("pkgconfig::libavcodec")` gives a target the include dirs and links from the system `.pc` file (Fedora keeps FFmpeg headers in `/usr/include/ffmpeg`).
   - Seen on fedora:latest CI.
+
+## Tasks
+
+- A task's `set_menu` gets xmake's common options (including `-y/--yes`) only when it has an `options` table; then `option.get("yes")` reads the built-in flag. Declaring an own `yes` option warns "option name 'yes' is a built-in name".
+  - Source: `core/base/task.lua` (lines ~172-185) and `core/base/option.lua` (~344) in the v3.1.3 install.
+- In a task script, `import`, `io` and `try` work inside the `on_run` closure, not in file-level functions. Put helpers in a module and `import` it from `on_run`.
+  - Seen on xmake v3.1.3.
