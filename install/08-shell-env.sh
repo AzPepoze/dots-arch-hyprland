@@ -73,6 +73,24 @@ install_shell_groups_services() {
     fi
 }
 
+# Opens the Google sign-in window once, so the system center can sync Google Calendar and Tasks.
+install_shell_google_account() {
+    local accounts="$HOME/.config/goa-1.0/accounts.conf"
+    if grep -qs "^Provider=google" "$accounts"; then
+        _log INFO "A Google account is already connected. Skipping."
+        return 0
+    fi
+    if ! command -v gnome-control-center &>/dev/null; then
+        _log WARN "gnome-control-center is missing. Skipping the Google sign-in."
+        return 0
+    fi
+
+    _log INFO "Sign in with Google, keep Calendar on, then close the window."
+    # The window refuses to start outside GNOME unless it is told it runs there.
+    XDG_CURRENT_DESKTOP=GNOME gnome-control-center online-accounts || true
+    systemctl --user restart evolution-source-registry || _log WARN "Could not restart evolution-source-registry."
+}
+
 # Runs every shell environment step in order.
 install_shell_env() {
     _log INFO "Setting up the QuickShell Python venv..."
@@ -86,6 +104,9 @@ install_shell_env() {
 
     _log INFO "Configuring groups and services..."
     install_shell_groups_services
+
+    _log INFO "Connecting Google Calendar and Tasks..."
+    install_shell_google_account
 
     _log SUCCESS "Shell environment setup finished."
 }

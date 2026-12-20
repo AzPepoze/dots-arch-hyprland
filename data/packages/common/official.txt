@@ -15,3 +15,8 @@ upower
 
 # Required by repository configuration and Hyprland helper scripts.
 jq
+
+# Google Calendar and Tasks sync for the system center (sign-in window: gnome-control-center).
+gnome-online-accounts
+evolution-data-server
+gnome-control-center

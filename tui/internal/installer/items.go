@@ -167,7 +167,7 @@ func getInstallItems(r repo.Repo) []InstallItem {
 			Type:        ItemTypeEssential,
 			Text:        "Shell environment",
 			Func:        "install_shell_env",
-			Description: "Sets up the shell environment for the Hyprland desktop.",
+			Description: "Sets up the shell environment for the Hyprland desktop, and opens the Google sign-in for calendar and tasks sync.",
 		},
 		{
 			Type:        ItemTypeEssential,
