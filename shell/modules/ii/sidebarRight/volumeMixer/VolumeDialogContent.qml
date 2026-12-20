@@ -10,6 +10,7 @@ import Quickshell.Services.Pipewire
 ColumnLayout {
     id: root
     required property bool isSink
+    property bool compact: false
     readonly property list<var> appPwNodes: isSink ? Audio.outputAppNodes : Audio.inputAppNodes
     readonly property list<var> devices: isSink ? Audio.outputDevices : Audio.inputDevices
     readonly property bool hasApps: appPwNodes.length > 0
@@ -64,10 +65,10 @@ ColumnLayout {
 
     component DialogSectionListView: StyledListView {
         Layout.fillWidth: true
-        Layout.topMargin: -22
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
+        Layout.topMargin: root.compact ? 0 : -22
+        Layout.bottomMargin: root.compact ? 0 : -16
+        Layout.leftMargin: root.compact ? 0 : -Appearance.rounding.large
+        Layout.rightMargin: root.compact ? 0 : -Appearance.rounding.large
         topMargin: 12
         bottomMargin: 12
         leftMargin: 20

@@ -56,6 +56,69 @@ The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 h
 | `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |
 
+## System center (Super+G)
+
+Super+G opens a full-screen panel over a slowly moving dark gradient. Press Super+G again or Esc to close it.
+
+| Column | Shows |
+|--------|-------|
+| Left | CPU, RAM, GPU (AMD) and network graphs; sound with **Output** (speaker volume, per-app volume) and **Input** (mic) tabs, device picker at the bottom |
+| Middle | Clock and date, the running timer or the next todo, the calendar, the music player |
+| Right | Uptime, battery and Bluetooth device battery, PC-usage heatmap, tabs: **AI**, **Todo** (Google Tasks), **Timer**, **Stopwatch**, **Notes**, **Notifications** |
+
+- **Calendar:** **Month** shows each event as a colored bar across its days; click a day to list its events on the right. **Schedule** lists the next 60 days that have events. The color comes from the event name, so the same name keeps its color.
+- **Code:** `shell/modules/ii/systemCenter/`. Sizes, gradient and timing live in `SystemCenterConstants.qml`.
+- **PC-usage heatmap:** minutes per day are stored in `~/.local/state/quickshell/user/pc_usage.json`; the first run fills past days from `last`.
+
+### Google Calendar and Google Tasks
+
+The calendar, the **Todo** tab and the AI tools read and write your Google account, so changes sync with your phone and other devices.
+
+Before you start: the packages `gnome-online-accounts`, `evolution-data-server` and `gnome-control-center` (the install's package list has them).
+
+The installer's **Shell environment** item does steps 1 to 3 for you when no Google account is connected yet. To do them by hand:
+
+1. Open the account window. It normally runs only on GNOME, so the command tells it you are on GNOME:
+
+```
+XDG_CURRENT_DESKTOP=GNOME gnome-control-center online-accounts
+```
+
+2. Click **Google**, sign in, and leave **Calendar** on.
+3. Close the window, then restart the calendar service so it sees the new account:
+
+```
+systemctl --user restart evolution-source-registry
+```
+
+4. Press Super+G. Your events show in the calendar after a few seconds, and your tasks in the **Todo** tab.
+
+- **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` refreshes every 5 minutes.
+- **Only Google sources are used.** Local calendars and task lists are skipped.
+- **Hide a calendar:** turn it off in evolution-data-server (for example in GNOME Calendar or Evolution). The panel shows only calendars that are on.
+- **Command line** (also what the AI tools run):
+
+```
+python3 shell/scripts/calendar/eds_calendar.py events 2030-01-01 2030-01-07
+python3 shell/scripts/calendar/eds_calendar.py tasks
+python3 shell/scripts/calendar/eds_calendar.py add-task "Buy milk" --dry-run
+```
+
+`--dry-run` prints what would be sent without sending it.
+
+### AI tools
+
+The AI chat (left sidebar and the **AI** tab) can call tools, several in one reply. Each call shows as a row with its state; click a row to see its output.
+
+| Tool | Needs **Approve** |
+|------|-------------------|
+| `calendar_events`, `tasks_list`, `get_shell_config` | No |
+| `calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`, `run_shell_command` | Yes |
+
+Stuck?
+- **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. Empty output means the account is not synced yet: redo step 3.
+- **"Running gnome-control-center is only supported under GNOME":** the command in step 1 was run without `XDG_CURRENT_DESKTOP=GNOME`.
+
 ## Lock screen
 
 The lock screen (`shell/modules/ii/lock/LockSurface.qml`) has two views.
