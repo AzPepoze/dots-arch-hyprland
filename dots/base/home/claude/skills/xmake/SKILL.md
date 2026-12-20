@@ -41,6 +41,10 @@ Proven facts about xmake, one per bullet, each with its source.
   - Source: https://xmake.io/guide/extras/environment-variables.html
 - `xmake test` builds targets that have `add_tests` even when they have `set_default(false)`; a plain `xmake` skips them.
   - Source: https://xmake.io/guide/basic-commands/run-tests.html
+- In xmake v3.0.7 (Ubuntu 26.04 package), `xmake show -l targets` knows only `--json`; `--format=json` came later. `--json` still works in v3.1.3.
+  - Source: `xmake/plugins/show/xmake.lua` at tag v3.0.7 vs the v3.1.3 install.
+- In xmake v3.0.7, `xmake install` takes one target per call (`xmake install [options] [target]`); extra target names fail with `invalid argument`.
+  - Source: `xmake/actions/install/xmake.lua` at tag v3.0.7, and a CI failure.
 
 ## Qt
 
@@ -57,3 +61,16 @@ Proven facts about xmake, one per bullet, each with its source.
 
 - `xmake f --policies=<name>:n` did not override `set_policy(<name>, true)` set on a target in xmake.lua.
   - Seen with `build.optimization.lto` on xmake v3.1.3; to change it, edit the target's `set_policy`.
+- The package license check warns when a target links a static LGPL package unless the target itself is LGPL, even for a GPL target. `set_policy("check.target_package_licenses", false)` on the target turns it off.
+  - Source: `modules/core/base/license.lua` (`compatible()`) and `core/project/policy.lua` in the v3.1.3 install.
+
+## Packages
+
+- A local `package("x") set_base("ffmpeg")` reuses the base package's urls, versions and `on_install`, and its own `add_configs` reach the base install loop. It does not carry the base package's description-scope `add_deps` (nasm was not installed), so declare them again.
+  - Seen on xmake v3.1.3 with the xmake-repo ffmpeg package.
+- The xmake-repo `ffmpeg` package turns each declared config into `--enable-<name>`/`--disable-<name>` and always passes `--enable-version3`; it has no `vulkan` config.
+  - Source: `packages/f/ffmpeg/xmake.lua` in xmake-repo (on_install config loop).
+- A static ffmpeg built with `vaapi = true` needs `va-drm`, `va-x11`, `va`, `drm` and `X11` syslinks; the package adds only `dl` and `pthread`, so its install-time link test fails with undefined `vaErrorStr`, `vaGetDisplay`, `XOpenDisplay`.
+  - Seen on Ubuntu 26.04 CI with xmake-repo ffmpeg 7.1.
+- `add_packages("pkgconfig::libavcodec")` gives a target the include dirs and links from the system `.pc` file (Fedora keeps FFmpeg headers in `/usr/include/ffmpeg`).
+  - Seen on fedora:latest CI.
