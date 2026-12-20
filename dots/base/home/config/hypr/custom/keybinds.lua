@@ -140,3 +140,7 @@ hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind(mod .. " + Z", hl.dsp.window.drag(), { mouse = true, description = "Window: Hold to Move" })
 hl.bind(mod .. " + X", hl.dsp.window.resize(), { mouse = true, description = "Window: Hold to Resize" })
+
+-- Super+G opens the system center instead of upstream's widget overlay
+hl.unbind("SUPER + G")
+hl.bind("SUPER + G", hl.dsp.global("quickshell:systemCenterToggle"), { description = "Shell: Toggle system center" })
