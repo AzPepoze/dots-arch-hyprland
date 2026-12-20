@@ -20,5 +20,6 @@ QtObject {
     property var functionCall
     property string functionResponse
     property bool functionPending: false
+    property var toolCalls: []
     property bool visibleToUser: true
 }

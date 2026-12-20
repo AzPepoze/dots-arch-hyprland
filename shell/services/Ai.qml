@@ -12,8 +12,6 @@ import qs.services.ai
 /**
  * Basic service to handle LLM chats. Supports Google's and OpenAI's API formats.
  * Supports Gemini and OpenAI models.
- * Limitations:
- * - For now functions only work with Gemini API format
  */
 Singleton {
     id: root
@@ -23,8 +21,30 @@ Singleton {
     property Component geminiApiStrategy: GeminiApiStrategy {}
     property Component openaiApiStrategy: OpenAiApiStrategy {}
     property Component mistralApiStrategy: MistralApiStrategy {}
+    property Component aiToolCallComponent: AiToolCallData {}
+    property Component toolProcessComponent: Process {
+        id: toolProcess
+        property var toolCall
+        property var toolMessage
+        property string output: ""
+        stdout: SplitParser {
+            onRead: data => { toolProcess.output += data + "\n" }
+        }
+        onExited: (exitCode, exitStatus) => root.finishToolProcess(toolProcess, exitCode)
+    }
     readonly property string interfaceRole: "interface"
     readonly property string apiKeyEnvVarName: "API_KEY"
+    readonly property var toolNames: ({
+        switchToSearchMode: "switch_to_search_mode",
+        getShellConfig: "get_shell_config",
+        setShellConfig: "set_shell_config",
+        runShellCommand: "run_shell_command",
+        calendarEvents: "calendar_events",
+        tasksList: "tasks_list",
+        calendarAddEvent: "calendar_add_event",
+        tasksAdd: "tasks_add",
+        tasksComplete: "tasks_complete",
+    })
 
     signal responseFinished()
 
@@ -73,168 +93,144 @@ Singleton {
 
     property var promptSubstitutions: {
         "{DISTRO}": SystemInfo.distroName,
-        "{DATETIME}": `${DateTime.time}, ${DateTime.collapsedCalendarFormat}`,
+        // ISO date carries the year: without it models guess a past year for calendar tools.
+        "{DATETIME}": `${DateTime.time}, ${DateTime.collapsedCalendarFormat} (${Qt.formatDate(new Date(), "yyyy-MM-dd")})`,
         "{WINDOWCLASS}": ToplevelManager.activeToplevel?.appId ?? "Unknown",
         "{DE}": `${SystemInfo.desktopEnvironment} (${SystemInfo.windowingSystem})` 
     }
 
+    // Each tool is defined once here. ApiStrategy.buildTools converts it to the provider's format.
+    readonly property var noArguments: ({ "type": "object", "properties": {} })
+    readonly property var functionTools: [
+        {
+            "name": root.toolNames.getShellConfig,
+            "description": "Get the desktop shell config file contents",
+            "parameters": root.noArguments,
+            "needsApproval": false,
+        },
+        {
+            "name": root.toolNames.setShellConfig,
+            "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
+                    },
+                    "value": {
+                        "type": "string",
+                        "description": "The value to set, e.g. `true`"
+                    }
+                },
+                "required": ["key", "value"]
+            },
+            "needsApproval": true,
+        },
+        {
+            "name": root.toolNames.runShellCommand,
+            "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {
+                        "type": "string",
+                        "description": "The bash command to run",
+                    },
+                },
+                "required": ["command"]
+            },
+            "needsApproval": true,
+        },
+        {
+            "name": root.toolNames.calendarEvents,
+            "description": "List calendar events between two days, inclusive.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "from": { "type": "string", "description": "First day, YYYY-MM-DD" },
+                    "to": { "type": "string", "description": "Last day, YYYY-MM-DD" }
+                },
+                "required": ["from", "to"]
+            },
+            "needsApproval": false,
+        },
+        {
+            "name": root.toolNames.tasksList,
+            "description": "List all Google Tasks, with their done state and due day.",
+            "parameters": root.noArguments,
+            "needsApproval": false,
+        },
+        {
+            "name": root.toolNames.calendarAddEvent,
+            "description": "Add an event to the calendar. The user must approve it first.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "summary": { "type": "string", "description": "Event title" },
+                    "start": { "type": "string", "description": "Start as ISO date-time, e.g. 2030-01-15T09:00:00" },
+                    "end": { "type": "string", "description": "End as ISO date-time, after start" }
+                },
+                "required": ["summary", "start", "end"]
+            },
+            "needsApproval": true,
+        },
+        {
+            "name": root.toolNames.tasksAdd,
+            "description": "Add a Google Task. The user must approve it first.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "summary": { "type": "string", "description": "Task title" },
+                    "due": { "type": "string", "description": "Optional due day, YYYY-MM-DD" }
+                },
+                "required": ["summary"]
+            },
+            "needsApproval": true,
+        },
+        {
+            "name": root.toolNames.tasksComplete,
+            "description": "Mark a Google Task as done. Use source_uid and uid from tasks_list. The user must approve it first.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "source_uid": { "type": "string", "description": "source_uid of the task" },
+                    "uid": { "type": "string", "description": "uid of the task" }
+                },
+                "required": ["source_uid", "uid"]
+            },
+            "needsApproval": true,
+        },
+    ]
+    readonly property var switchToSearchTool: ({
+        "name": root.toolNames.switchToSearchMode,
+        "description": "Search the web",
+        "parameters": root.noArguments,
+        "needsApproval": false,
+    })
+    readonly property var googleSearchTool: ({ "name": "google_search", "builtin": "google_search" })
+
     // Gemini: https://ai.google.dev/gemini-api/docs/function-calling
     // OpenAI: https://platform.openai.com/docs/guides/function-calling
     property string currentTool: Config?.options.ai.tool ?? "search"
-    property var tools: {
+    property var tools: ({
         "gemini": {
-            "functions": [{"functionDeclarations": [
-                {
-                    "name": "switch_to_search_mode",
-                    "description": "Search the web",
-                },
-                {
-                    "name": "get_shell_config",
-                    "description": "Get the desktop shell config file contents",
-                },
-                {
-                    "name": "set_shell_config",
-                    "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "key": {
-                                "type": "string",
-                                "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                            },
-                            "value": {
-                                "type": "string",
-                                "description": "The value to set, e.g. `true`"
-                            }
-                        },
-                        "required": ["key", "value"]
-                    }
-                },
-                {
-                    "name": "run_shell_command",
-                    "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "command": {
-                                "type": "string",
-                                "description": "The bash command to run",
-                            },
-                        },
-                        "required": ["command"]
-                    }
-                },
-            ]}],
-            "search": [{
-                "google_search": {}
-            }],
-            "none": []
+            "functions": [root.switchToSearchTool, ...root.functionTools],
+            "search": [root.googleSearchTool],
+            "none": [],
         },
         "openai": {
-            "functions": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_shell_config",
-                        "description": "Get the desktop shell config file contents",
-                        "parameters": {}
-                    },
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "set_shell_config",
-                        "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "key": {
-                                    "type": "string",
-                                    "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                                },
-                                "value": {
-                                    "type": "string",
-                                    "description": "The value to set, e.g. `true`"
-                                }
-                            },
-                            "required": ["key", "value"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "run_shell_command",
-                        "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "command": {
-                                    "type": "string",
-                                    "description": "The bash command to run",
-                                },
-                            },
-                            "required": ["command"]
-                        }
-                    },
-                },
-            ],
+            "functions": root.functionTools,
             "search": [],
             "none": [],
         },
         "mistral": {
-            "functions": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_shell_config",
-                        "description": "Get the desktop shell config file contents",
-                        "parameters": {}
-                    },
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "set_shell_config",
-                        "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "key": {
-                                    "type": "string",
-                                    "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                                },
-                                "value": {
-                                    "type": "string",
-                                    "description": "The value to set, e.g. `true`"
-                                }
-                            },
-                            "required": ["key", "value"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "run_shell_command",
-                        "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "command": {
-                                    "type": "string",
-                                    "description": "The bash command to run",
-                                },
-                            },
-                            "required": ["command"]
-                        }
-                    },
-                },
-            ],
+            "functions": root.functionTools,
             "search": [],
             "none": [],
-        }
-    }
+        },
+    })
+
     property list<var> availableTools: Object.keys(root.tools[models[currentModelId]?.api_format])
     property var toolDescriptions: {
         "functions": Translation.tr("Commands, edit configs, search.\nTakes an extra turn to switch to search mode if that's needed"),
@@ -806,12 +802,13 @@ Singleton {
                         requester.message.functionCall = result.functionCall;
                         root.handleFunctionCall(result.functionCall.name, result.functionCall.args, requester.message);
                     }
+                    if (result.functionCalls) root.handleToolCalls(result.functionCalls, requester.message);
                     if (result.tokenUsage) {
                         root.tokenCount.input = result.tokenUsage.input;
                         root.tokenCount.output = result.tokenUsage.output;
                         root.tokenCount.total = result.tokenUsage.total;
                     }
-                    if (result.finished) {
+                    if (result.finished && requester.message.toolCalls.length === 0) {
                         requester.markDone();
                     }
                     
@@ -825,6 +822,13 @@ Singleton {
 
         onExited: (exitCode, exitStatus) => {
             const result = requester.currentStrategy.onRequestFinished(requester.message);
+            if (result.functionCalls) root.handleToolCalls(result.functionCalls, requester.message);
+
+            if (requester.message.toolCalls.length > 0) {
+                requester.message.done = true;
+                root.continueAfterToolCalls(requester.message);
+                return;
+            }
             
             if (result.finished) {
                 requester.markDone();
@@ -924,35 +928,144 @@ Singleton {
     }
 
     function handleFunctionCall(name, args: var, message: AiMessageData) {
-        if (name === "switch_to_search_mode") {
-            const modelId = root.currentModelId;
+        if (name === root.toolNames.switchToSearchMode) {
             root.currentTool = "search"
             root.postResponseHook = () => { root.currentTool = "functions" }
             addFunctionOutputMessage(name, Translation.tr("Switched to search mode. Continue with the user's request."))
             requester.makeRequest();
-        } else if (name === "get_shell_config") {
-            const configJson = CF.ObjectUtils.toPlainObject(Config.options)
-            addFunctionOutputMessage(name, JSON.stringify(configJson));
-            requester.makeRequest();
-        } else if (name === "set_shell_config") {
-            if (!args.key || !args.value) {
-                addFunctionOutputMessage(name, Translation.tr("Invalid arguments. Must provide `key` and `value`."));
-                return;
-            }
-            const key = args.key;
-            const value = args.value;
-            Config.setNestedValue(key, value);
-        } else if (name === "run_shell_command") {
-            if (!args.command || args.command.length === 0) {
-                addFunctionOutputMessage(name, Translation.tr("Invalid arguments. Must provide `command`."));
-                return;
-            }
-            const contentToAppend = `\n\n**Command execution request**\n\n\`\`\`command\n${args.command}\n\`\`\``;
-            message.rawContent += contentToAppend;
-            message.content += contentToAppend;
-            message.functionPending = true; // Use thinking to indicate the command is waiting for approval
+        } else {
+            root.handleToolCalls([{ "id": message.functionCall?.id ?? "", "name": name, "args": args ?? {} }], message);
         }
-        else root.addMessage(Translation.tr("Unknown function call: %1").arg(name), "assistant");
+    }
+
+    readonly property var calendarWriteToolNames: [root.toolNames.calendarAddEvent, root.toolNames.tasksAdd, root.toolNames.tasksComplete]
+    readonly property var approvalToolNames: root.functionTools.filter(tool => tool.needsApproval).map(tool => tool.name)
+    readonly property var calendarToolArgs: ({
+        [root.toolNames.calendarEvents]: args => ["events", argText(args.from), argText(args.to)],
+        [root.toolNames.tasksList]: args => ["tasks"],
+        [root.toolNames.calendarAddEvent]: args => ["add-event", "default", argText(args.summary), argText(args.start), argText(args.end)],
+        [root.toolNames.tasksAdd]: args => args.due ? ["add-task", argText(args.summary), argText(args.due)] : ["add-task", argText(args.summary)],
+        [root.toolNames.tasksComplete]: args => ["complete-task", argText(args.source_uid), argText(args.uid)],
+    })
+
+    function argText(value) {
+        return String(value ?? "");
+    }
+
+    function hasCalendarTool(name) {
+        return Object.prototype.hasOwnProperty.call(root.calendarToolArgs, name);
+    }
+
+    function createToolCall(rawCall) {
+        const call = root.aiToolCallComponent.createObject(root, {
+            "id": rawCall.id,
+            "name": rawCall.name,
+            "args": rawCall.args,
+        });
+        if (rawCall.argsError) {
+            call.status = "error";
+            call.output = Translation.tr("Could not parse the tool arguments as JSON");
+        }
+        return call;
+    }
+
+    function handleToolCalls(rawCalls, message) {
+        const calls = rawCalls.map(rawCall => root.createToolCall(rawCall));
+        message.toolCalls = [...message.toolCalls, ...calls];
+        calls.filter(call => call.status === "running").forEach(call => root.startToolCall(message, call));
+    }
+
+    function startToolCall(message, call) {
+        if (root.approvalToolNames.includes(call.name)) {
+            call.status = "waiting";
+            return;
+        }
+        root.runToolCall(message, call);
+    }
+
+    function runToolCall(message, call) {
+        if (call.name === root.toolNames.getShellConfig) {
+            root.finishToolCall(message, call, true, JSON.stringify(CF.ObjectUtils.toPlainObject(Config.options)));
+        } else if (call.name === root.toolNames.setShellConfig) {
+            root.runSetShellConfig(message, call);
+        } else if (call.name === root.toolNames.runShellCommand) {
+            root.runShellCommandTool(message, call);
+        } else if (root.hasCalendarTool(call.name)) {
+            root.runCalendarTool(message, call);
+        } else {
+            root.finishToolCall(message, call, false, Translation.tr("Unknown tool: %1").arg(call.name));
+        }
+    }
+
+    function runSetShellConfig(message, call) {
+        if (!call.args.key || !call.args.value) {
+            root.finishToolCall(message, call, false, Translation.tr("Invalid arguments. Must provide `key` and `value`."));
+            return;
+        }
+        Config.setNestedValue(call.args.key, call.args.value);
+        root.finishToolCall(message, call, true, Translation.tr("Set %1 to %2").arg(call.args.key).arg(call.args.value));
+    }
+
+    function runShellCommandTool(message, call) {
+        if (!call.args.command || call.args.command.length === 0) {
+            root.finishToolCall(message, call, false, Translation.tr("Invalid arguments. Must provide `command`."));
+            return;
+        }
+        root.runProcessTool(message, call, ["bash", "-c", call.args.command]);
+    }
+
+    function runCalendarTool(message, call) {
+        const buildArgs = root.calendarToolArgs[call.name];
+        root.runProcessTool(message, call, CalendarSync.scriptCommand(buildArgs(call.args)));
+    }
+
+    function runProcessTool(message, call, command) {
+        const proc = root.toolProcessComponent.createObject(root, {
+            "command": command,
+            "toolCall": call,
+            "toolMessage": message,
+        });
+        proc.running = true;
+    }
+
+    function finishToolProcess(proc, exitCode) {
+        const ok = exitCode === 0;
+        const output = proc.output.trim();
+        const shownOutput = ok ? output : `${output}\n[exit code ${exitCode}]`;
+        if (ok && root.calendarWriteToolNames.includes(proc.toolCall.name)) CalendarSync.refresh();
+        root.finishToolCall(proc.toolMessage, proc.toolCall, ok, shownOutput);
+        Qt.callLater(() => proc.destroy());
+    }
+
+    function finishToolCall(message, call, ok, output) {
+        call.output = output;
+        call.status = ok ? "done" : "error";
+        root.continueAfterToolCalls(message);
+    }
+
+    function continueAfterToolCalls(message) {
+        if (!message.done) return; // The reply stream is still open; its exit calls this again
+        const pending = message.toolCalls.some(call => call.status === "running" || call.status === "waiting");
+        if (pending) return;
+        if (!root.usesToolMessages(message)) {
+            message.toolCalls.forEach(call => root.addFunctionOutputMessage(call.name, call.output));
+        }
+        requester.makeRequest();
+    }
+
+    function usesToolMessages(message) {
+        return (models[message.model]?.api_format ?? "openai") === "openai";
+    }
+
+    function approveToolCall(message, call) {
+        if (call.status !== "waiting") return;
+        call.status = "running";
+        root.runToolCall(message, call);
+    }
+
+    function rejectToolCall(message, call) {
+        if (call.status !== "waiting") return;
+        root.finishToolCall(message, call, false, Translation.tr("User rejected this call"));
     }
 
     function chatToJson() {
@@ -973,6 +1086,13 @@ Singleton {
                 "functionCall": message.functionCall,
                 "functionResponse": message.functionResponse,
                 "visibleToUser": message.visibleToUser,
+                "toolCalls": message.toolCalls.map(call => ({
+                    "id": call.id,
+                    "name": call.name,
+                    "args": call.args,
+                    "status": call.status,
+                    "output": call.output,
+                })),
             })
         })
     }
@@ -995,6 +1115,12 @@ Singleton {
         getSavedChats.running = true;
     }
 
+    // A "running" call has no process left after a restart, so it is marked as interrupted.
+    function restoredToolCallProps(call) {
+        if (call.status !== "running") return call
+        return Object.assign({}, call, { status: "error", output: Translation.tr("Interrupted") })
+    }
+
     /**
      * Loads chat from a JSON list of message objects.
      * @param chatName name of the chat
@@ -1007,10 +1133,6 @@ Singleton {
             // console.log(saveContent)
             const saveData = JSON.parse(saveContent)
             root.clearMessages()
-            root.messageIDs = saveData.map((_, i) => {
-                return i
-            })
-            // console.log(JSON.stringify(messageIDs))
             for (let i = 0; i < saveData.length; i++) {
                 const message = saveData[i];
                 root.messageByID[i] = root.aiMessageComponent.createObject(root, {
@@ -1029,8 +1151,10 @@ Singleton {
                     "functionCall": message.functionCall,
                     "functionResponse": message.functionResponse,
                     "visibleToUser": message.visibleToUser,
+                    "toolCalls": (message.toolCalls ?? []).map(call => root.aiToolCallComponent.createObject(root, root.restoredToolCallProps(call))),
                 });
             }
+            root.messageIDs = saveData.map((_, i) => i);
         } catch (e) {
             console.log("[AI] Could not load chat: ", e);
         } finally {

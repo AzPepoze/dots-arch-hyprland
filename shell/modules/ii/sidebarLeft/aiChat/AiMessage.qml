@@ -203,6 +203,17 @@ Rectangle {
                     }
                 }
                 Repeater {
+                    model: ScriptModel {
+                        values: root.messageData?.toolCalls ?? []
+                    }
+                    delegate: AiToolCall {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        toolCall: modelData
+                        messageData: root.messageData
+                    }
+                }
+                Repeater {
                     id: messageBlocksRepeater
                     model: ScriptModel {
                         values: root.messageBlocks

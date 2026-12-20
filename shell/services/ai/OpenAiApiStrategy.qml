@@ -4,6 +4,7 @@ import qs.modules.common.functions as CF
 
 ApiStrategy {
     property bool isReasoning: false
+    property var pendingToolCalls: ({})
     readonly property string localImagePrefix: "__LOCAL_IMAGE_FILE__:"
     
     function buildEndpoint(model: AiModel): string {
@@ -21,6 +22,12 @@ ApiStrategy {
         for (let i = 0; i < messages.length; i++) {
             const message = messages[i];
             const content = message.role === "assistant" ? stripThinkBlocks(message.rawContent ?? "") : message.rawContent;
+            const toolCalls = message.toolCalls ?? [];
+            if (message.role === "assistant" && toolCalls.length > 0) {
+                formattedMessages.push(buildAssistantToolCallMessage(content, toolCalls));
+                toolCalls.forEach(call => formattedMessages.push(buildToolResultMessage(call)));
+                continue;
+            }
             if (message.role === "assistant" && content.length === 0) continue;
             const isLastMessage = (i === messages.length - 1);
 
@@ -59,10 +66,62 @@ ApiStrategy {
             "model": model.model,
             "messages": formattedMessages,
             "stream": true,
-            "tools": tools,
+            "tools": buildTools(tools),
             "temperature": temperature,
         };
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;
+    }
+
+    function buildAssistantToolCallMessage(content: string, toolCalls) {
+        return {
+            "role": "assistant",
+            "content": content,
+            "tool_calls": toolCalls.map(call => ({
+                "id": call.id,
+                "type": "function",
+                "function": {
+                    "name": call.name,
+                    "arguments": JSON.stringify(call.args)
+                }
+            }))
+        };
+    }
+
+    function buildToolResultMessage(call) {
+        return {
+            "role": "tool",
+            "tool_call_id": call.id,
+            "content": call.output
+        };
+    }
+
+    function accumulateToolCallDelta(delta) {
+        const index = delta.index ?? 0;
+        const pending = pendingToolCalls[index] ?? { "id": "", "name": "", "arguments": "" };
+        if (delta.id) pending.id = delta.id;
+        if (delta.function?.name) pending.name = delta.function.name;
+        pending.arguments += delta.function?.arguments ?? "";
+        pendingToolCalls[index] = pending;
+    }
+
+    function parseToolArguments(text: string): var {
+        if (text.trim().length === 0) return { "args": {}, "argsError": false };
+        try {
+            return { "args": JSON.parse(text), "argsError": false };
+        } catch (e) {
+            return { "args": {}, "argsError": true };
+        }
+    }
+
+    function toFunctionCall(pending): var {
+        const parsed = parseToolArguments(pending.arguments);
+        return { "id": pending.id, "name": pending.name, "args": parsed.args, "argsError": parsed.argsError };
+    }
+
+    function takePendingToolCalls(): var {
+        const calls = Object.keys(pendingToolCalls).map(key => toFunctionCall(pendingToolCalls[key]));
+        pendingToolCalls = {};
+        return calls;
     }
 
     function stripThinkBlocks(text: string): string {
@@ -136,46 +195,28 @@ ApiStrategy {
                 return { finished: true };
             }
 
-            let newContent = "";
-
-            const responseContent = dataJson.choices[0]?.delta?.content || dataJson.message?.content;
-            const responseReasoning = dataJson.choices[0]?.delta?.reasoning || dataJson.choices[0]?.delta?.reasoning_content;
-
-            if (responseContent && responseContent.length > 0) {
-                if (isReasoning) {
-                    isReasoning = false;
-                    const endBlock = "\n\n</think>\n\n";
-                    message.content += endBlock;
-                    message.rawContent += endBlock;
-                }
-                newContent = responseContent;
-            } else if (responseReasoning && responseReasoning.length > 0) {
-                if (!isReasoning) {
-                    isReasoning = true;
-                    const startBlock = "\n\n<think>\n\n";
-                    message.rawContent += startBlock;
-                    message.content += startBlock;
-                }
-                newContent = responseReasoning;
+            appendTextDelta(dataJson, message);
+            const choice = dataJson.choices?.[0];
+            if (choice?.delta?.tool_calls) {
+                choice.delta.tool_calls.forEach(delta => accumulateToolCallDelta(delta));
             }
 
-            message.content += newContent;
-            message.rawContent += newContent;
+            const result = {};
+            if (choice?.finish_reason === "tool_calls") {
+                result.functionCalls = takePendingToolCalls();
+            }
 
             // Usage metadata
             if (dataJson.usage) {
-                return {
-                    tokenUsage: {
-                        input: dataJson.usage.prompt_tokens ?? -1,
-                        output: dataJson.usage.completion_tokens ?? -1,
-                        total: dataJson.usage.total_tokens ?? -1
-                    }
+                result.tokenUsage = {
+                    input: dataJson.usage.prompt_tokens ?? -1,
+                    output: dataJson.usage.completion_tokens ?? -1,
+                    total: dataJson.usage.total_tokens ?? -1
                 };
             }
 
-            if (dataJson.done) {
-                return { finished: true };
-            }
+            if (dataJson.done) result.finished = true;
+            return result;
             
         } catch (e) {
             console.log("[AI] OpenAI: Could not parse line: ", e);
@@ -185,14 +226,43 @@ ApiStrategy {
         
         return {};
     }
+
+    function appendTextDelta(dataJson, message) {
+        const delta = dataJson.choices?.[0]?.delta;
+        const responseContent = delta?.content || dataJson.message?.content;
+        const responseReasoning = delta?.reasoning || delta?.reasoning_content;
+
+        let newContent = "";
+        if (responseContent && responseContent.length > 0) {
+            if (isReasoning) {
+                isReasoning = false;
+                const endBlock = "\n\n</think>\n\n";
+                message.content += endBlock;
+                message.rawContent += endBlock;
+            }
+            newContent = responseContent;
+        } else if (responseReasoning && responseReasoning.length > 0) {
+            if (!isReasoning) {
+                isReasoning = true;
+                const startBlock = "\n\n<think>\n\n";
+                message.rawContent += startBlock;
+                message.content += startBlock;
+            }
+            newContent = responseReasoning;
+        }
+
+        message.content += newContent;
+        message.rawContent += newContent;
+    }
     
     function onRequestFinished(message) {
-        // OpenAI format doesn't need special finish handling
-        return {};
+        if (Object.keys(pendingToolCalls).length === 0) return {};
+        return { "functionCalls": takePendingToolCalls() };
     }
     
     function reset() {
         isReasoning = false;
+        pendingToolCalls = {};
     }
 
 }

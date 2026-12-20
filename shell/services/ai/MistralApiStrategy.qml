@@ -32,7 +32,7 @@ ApiStrategy {
             ],
             "stream": true,
             "temperature": temperature,
-            "tools": tools,
+            "tools": buildTools(tools),
         };
         // console.log("[AI] Request data: ", JSON.stringify(baseData, null, 2));
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;

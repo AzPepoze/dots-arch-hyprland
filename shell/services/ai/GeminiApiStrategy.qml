@@ -19,7 +19,7 @@ ApiStrategy {
         let contents = messages.map(message => {
             // console.log("[AI] Building request data for message:", JSON.stringify(message, null, 2));
             const geminiApiRoleName = (message.role === "assistant") ? "model" : message.role;
-            const usingSearch = tools[0]?.google_search !== undefined
+            const usingSearch = tools[0]?.builtin === "google_search"
             if (!usingSearch && message.functionCall != undefined && message.functionName.length > 0) {
                 return {
                     "role": geminiApiRoleName,
@@ -66,7 +66,7 @@ ApiStrategy {
         }
         let baseData = {
             "contents": contents,
-            "tools": tools,
+            "tools": buildTools(tools),
             "system_instruction": {
                 "parts": [{ text: systemPrompt }]
             },
@@ -76,6 +76,19 @@ ApiStrategy {
         };
         // print("Gemini API call payload:", JSON.stringify(baseData, null, 2));
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;
+    }
+
+    function buildTools(tools: list<var>): list<var> {
+        const declarations = tools.filter(tool => !tool.builtin).map(buildDeclaration);
+        const builtins = tools.filter(tool => tool.builtin).map(tool => ({ [tool.builtin]: {} }));
+        const result = declarations.length > 0 ? [{ "functionDeclarations": declarations }] : [];
+        return result.concat(builtins);
+    }
+
+    function buildDeclaration(tool) {
+        const declaration = { "name": tool.name, "description": tool.description };
+        if (Object.keys(tool.parameters.properties).length > 0) declaration.parameters = tool.parameters;
+        return declaration;
     }
 
     function buildAuthorizationHeader(apiKeyEnvVarName: string): string {
@@ -132,9 +145,6 @@ ApiStrategy {
                 const functionCall = dataJson.candidates[0]?.content?.parts[0]?.functionCall;
                 message.functionName = functionCall.name;
                 message.functionCall = functionCall.name;
-                const newContent = `\n\n[[ Function: ${functionCall.name}(${JSON.stringify(functionCall.args, null, 2)}) ]]\n`
-                message.rawContent += newContent;
-                message.content += newContent;
                 return { functionCall: { name: functionCall.name, args: functionCall.args }, finished: finished };
             }
 
