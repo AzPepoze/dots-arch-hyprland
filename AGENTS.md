@@ -50,6 +50,16 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
   `copy_paths` (`config.json`) stay copies, because apps rewrite them.
   `dots/base/home/claude/` maps to `~/.claude/`.
 
+## Repo skills
+
+Skills live in `.agents/skills/<name>/SKILL.md` (read by OpenCode and other agents); `.claude/skills/<name>/SKILL.md` links to the same file for Claude Code. Agents without skill support: read the file directly.
+
+| Skill | Use for |
+|---|---|
+| `dots-calendar` | Read and change Google Calendar and Tasks |
+| `dots-shell-control` | Call the running shell's IPC, find its logs |
+| `dots-shell-testing` | Test shell changes in a hidden nested Hyprland (`tools/nested_hyprland.sh`), never on the live desktop |
+
 ## Verify after an update
 
 - `bash tools/update_end4.sh` → both refs "up to date"

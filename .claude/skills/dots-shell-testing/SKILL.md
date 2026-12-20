@@ -1,0 +1,1 @@
+../../../.agents/skills/dots-shell-testing/SKILL.md

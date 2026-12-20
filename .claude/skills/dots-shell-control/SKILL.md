@@ -1,0 +1,1 @@
+../../../.agents/skills/dots-shell-control/SKILL.md
