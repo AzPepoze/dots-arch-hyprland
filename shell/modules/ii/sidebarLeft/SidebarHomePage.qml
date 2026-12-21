@@ -38,8 +38,8 @@ Item {
     function subtitleFor(key) {
         switch (key) {
         case "ai": {
-            const name = Ai.models[Ai.currentModelId]?.name ?? "";
-            const count = Ai.messageIDs.length;
+            const name = Ai.currentModelRef?.id ?? "";
+            const count = Ai.messages.length;
             return count > 0 ? `${name} · ${Translation.tr("%1 messages").arg(count)}` : name;
         }
         case "translator":

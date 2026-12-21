@@ -45,6 +45,12 @@ Item {
         root.goTo(root.pageKeys[next])
     }
 
+    // Ai.openWithPrompt() opens the sidebar; this switches it to the AI page.
+    function openAiWithPendingPrompt() {
+        if (!root.aiChatEnabled || Ai.pendingPrompt.length === 0) return
+        root.goTo("ai")
+    }
+
     function focusActiveItem() {
         const slot = pageStack.children.find(child => child.current === true)
         slot?.item?.forceActiveFocus()
@@ -54,6 +60,14 @@ Item {
         const saved = Config.options.sidebar.leftLastPage
         if (Config.options.sidebar.leftRememberPage && root.pageKeys.indexOf(saved) >= 0) root.currentKey = saved
         root.restored = true
+        root.openAiWithPendingPrompt()
+    }
+
+    Connections {
+        target: Ai
+        function onPromptRequested(text) {
+            root.openAiWithPendingPrompt()
+        }
     }
 
     onPageKeysChanged: {
