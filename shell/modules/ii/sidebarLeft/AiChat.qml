@@ -10,6 +10,7 @@ import QtQuick.Layouts
 Item {
     id: root
     property bool sessionListOpen: false
+    readonly property int edgeGap: 6
     readonly property string sessionTitle: Ai.currentSession?.title || Translation.tr("New chat")
     readonly property var unmatchedPermissions: root.findUnmatchedPermissions()
 
@@ -52,7 +53,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 6
+        anchors.margins: root.edgeGap
         spacing: 6
 
         RowLayout { // Header: model picker, title, chats, new chat
@@ -63,6 +64,8 @@ Item {
             AiModelPicker {
                 id: modelPicker
                 Layout.maximumWidth: root.width * 0.5
+                edgeGap: root.edgeGap
+                boundary: root
             }
 
             StyledText {
@@ -183,6 +186,7 @@ Item {
         id: sessionList
         width: root.width
         height: root.height
+        edgeGap: root.edgeGap
         x: root.sessionListOpen ? 0 : -root.width
         visible: x > -root.width
         onCloseRequested: root.sessionListOpen = false

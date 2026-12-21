@@ -7,9 +7,12 @@ import QtQuick.Layouts
 
 RippleButton {
     id: root
+    required property int edgeGap
+    required property Item boundary
     readonly property var currentModel: root.findCurrentModel()
     readonly property var providerGroups: root.groupByProvider(Ai.models)
     readonly property string emptyText: Translation.tr("No models. Run `opencode auth login` in a terminal, then reopen.")
+    readonly property real maxPopupHeight: root.boundary.height - root.edgeGap - root.mapToItem(root.boundary, 0, root.height + 4).y
 
     implicitHeight: 28
     colBackground: Appearance.colors.colLayer2
@@ -83,6 +86,7 @@ RippleButton {
         z: 9999
         width: 280
         padding: 8
+        height: Math.min(implicitHeight, root.maxPopupHeight)
         background: Rectangle {
             color: Appearance.colors.colLayer1Base
             radius: Appearance.rounding.normal
@@ -90,62 +94,72 @@ RippleButton {
             border.color: Appearance.colors.colOutline
         }
 
-        contentItem: ColumnLayout {
-            spacing: 6
+        contentItem: StyledFlickable {
+            id: popupList
+            clip: true
+            implicitHeight: popupColumn.implicitHeight
+            contentWidth: width
+            contentHeight: popupColumn.implicitHeight
 
-            StyledText {
-                Layout.fillWidth: true
-                visible: Ai.models.length === 0
-                wrapMode: Text.Wrap
-                font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
-                text: root.emptyText
-            }
+            ColumnLayout {
+                id: popupColumn
+                width: popupList.width
+                spacing: 6
 
-            Repeater {
-                model: root.providerGroups
-
-                delegate: ColumnLayout {
-                    required property var modelData
+                StyledText {
                     Layout.fillWidth: true
-                    spacing: 2
+                    visible: Ai.models.length === 0
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: Appearance.colors.colSubtext
+                    text: root.emptyText
+                }
 
-                    StyledText {
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
-                        text: modelData.name
-                    }
+                Repeater {
+                    model: root.providerGroups
 
-                    Repeater {
-                        model: modelData.models
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 2
 
-                        delegate: RippleButton {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            implicitHeight: 28
-                            colBackground: Appearance.colors.colLayer2
-                            onClicked: root.pick(modelData)
+                        StyledText {
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                            text: modelData.name
+                        }
 
-                            contentItem: RowLayout {
-                                MaterialSymbol {
-                                    iconSize: Appearance.font.pixelSize.small
-                                    opacity: root.isCurrentModel(modelData) ? 1 : 0
-                                    color: Appearance.colors.colOnLayer2
-                                    text: "check"
-                                }
+                        Repeater {
+                            model: modelData.models
 
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    font.pixelSize: Appearance.font.pixelSize.smaller
-                                    color: Appearance.colors.colOnLayer2
-                                    text: modelData.name
-                                }
+                            delegate: RippleButton {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 28
+                                colBackground: Appearance.colors.colLayer2
+                                onClicked: root.pick(modelData)
 
-                                StyledText {
-                                    font.pixelSize: Appearance.font.pixelSize.smallest
-                                    color: Appearance.colors.colSubtext
-                                    text: root.formatContext(modelData.context)
+                                contentItem: RowLayout {
+                                    MaterialSymbol {
+                                        iconSize: Appearance.font.pixelSize.small
+                                        opacity: root.isCurrentModel(modelData) ? 1 : 0
+                                        color: Appearance.colors.colOnLayer2
+                                        text: "check"
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Appearance.font.pixelSize.smaller
+                                        color: Appearance.colors.colOnLayer2
+                                        text: modelData.name
+                                    }
+
+                                    StyledText {
+                                        font.pixelSize: Appearance.font.pixelSize.smallest
+                                        color: Appearance.colors.colSubtext
+                                        text: root.formatContext(modelData.context)
+                                    }
                                 }
                             }
                         }

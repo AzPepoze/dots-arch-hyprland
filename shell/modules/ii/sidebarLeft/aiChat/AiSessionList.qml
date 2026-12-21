@@ -6,6 +6,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
+    required property int edgeGap
     signal closeRequested()
 
     color: Appearance.colors.colLayer1Base
@@ -13,7 +14,7 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 8
+        anchors.margins: root.edgeGap
         spacing: 6
 
         RowLayout {
@@ -22,6 +23,7 @@ Rectangle {
             spacing: 6
 
             AiMessageControlButton {
+                Layout.fillWidth: false
                 buttonIcon: "arrow_back"
                 onClicked: root.closeRequested()
             }
@@ -44,18 +46,30 @@ Rectangle {
             }
         }
 
-        StyledListView {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 2
-            popin: false
-            model: Ai.sessions
 
-            delegate: AiSessionRow {
-                required property var modelData
-                session: modelData
-                width: ListView.view.width
-                onCloseRequested: root.closeRequested()
+            StyledListView {
+                anchors.fill: parent
+                spacing: 2
+                popin: false
+                model: Ai.sessions
+
+                delegate: AiSessionRow {
+                    required property var modelData
+                    session: modelData
+                    width: ListView.view.width
+                    onCloseRequested: root.closeRequested()
+                }
+            }
+
+            StyledText {
+                anchors.centerIn: parent
+                visible: Ai.sessions.length === 0
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("No chats yet")
             }
         }
     }
