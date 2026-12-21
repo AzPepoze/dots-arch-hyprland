@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # Runs a hidden nested Hyprland for testing the shell without touching the live session.
-# Usage: nested_hyprland.sh start | stop | env
+# Usage: nested_hyprland.sh start [name] | stop [name] | env [name]
 #   start: prints the env file path; `source` it before any qs, grim or hyprctl command.
+#   Each name is its own nested Hyprland, so parallel agents pass different names.
 
 # ============================
 # Config
 # ============================
-STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/dots-nested-hyprland"
-ENV_FILE="$STATE_DIR/env.sh"
-PID_FILE="$STATE_DIR/pid"
+STATE_ROOT="${XDG_RUNTIME_DIR:-/tmp}/dots-nested-hyprland"
+DEFAULT_NAME="default"
+NAME_PATTERN="^[A-Za-z0-9_-]+$"
 OUTPUT_NAME="QSTEST"
 HIDE_WORKSPACE="special:qstest"
-HIDE_RULE_NAME="dots-nested-hyprland"
+HIDE_RULE_PREFIX="dots-nested-hyprland"
 NESTED_WINDOW_CLASS="^aquamarine$"
 NESTED_WINDOW_TITLE="^aquamarine - .*$"
 START_TIMEOUT_SECONDS=15
+OUTPUT_TIMEOUT_SECONDS=5
 
 # ============================
 # Helpers
@@ -23,22 +25,67 @@ log() {
     printf '%s [%s] %s\n' "$(date +%T)" "$1" "$2" >&2
 }
 
+state_dir() {
+    printf '%s/%s' "$STATE_ROOT" "$1"
+}
+
+env_file() {
+    printf '%s/env.sh' "$(state_dir "$1")"
+}
+
+pid_file() {
+    printf '%s/pid' "$(state_dir "$1")"
+}
+
 is_running() {
-    [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null
+    local file
+    file="$(pid_file "$1")"
+    [[ -f "$file" ]] && kill -0 "$(cat "$file")" 2>/dev/null
 }
 
-newest_socket() {
-    ls -t "$XDG_RUNTIME_DIR/hypr/" | head -1
+instance_field() {
+    hyprctl instances -j | jq -r --arg sig "$1" --arg field "$2" \
+        '.[] | select(.instance == $sig) | .[$field] // empty'
 }
 
-wait_for_instance() {
-    local before="$1"
+nested_signature_of_pid() {
+    hyprctl instances -j | jq -r --argjson pid "$1" '.[] | select(.pid == $pid) | .instance // empty'
+}
+
+# The live session is the oldest Hyprland instance that no state dir owns.
+live_field() {
+    local nested
+    nested="$(cat "$STATE_ROOT"/*/pid 2>/dev/null | jq -R -s -c 'split("\n") | map(select(length > 0) | tonumber)')"
+    hyprctl instances -j | jq -r --argjson nested "$nested" --arg field "$1" \
+        '[.[] | select(.pid | IN($nested[]) | not)] | sort_by(.time) | .[0][$field] // empty'
+}
+
+output_names() {
+    hyprctl -i "$1" monitors -j | jq -r '.[].name'
+}
+
+wait_for_nested() {
+    local pid="$1"
     local waited=0
+    local signature
     while (( waited < START_TIMEOUT_SECONDS )); do
-        local now
-        now="$(newest_socket)"
-        if [[ -n "$now" && "$now" != "$before" ]]; then
-            echo "$now"
+        kill -0 "$pid" 2>/dev/null || return 1
+        signature="$(nested_signature_of_pid "$pid")"
+        if [[ -n "$signature" ]] && hyprctl -i "$signature" monitors -j >/dev/null 2>&1; then
+            echo "$signature"
+            return 0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    return 1
+}
+
+wait_for_output() {
+    local signature="$1"
+    local waited=0
+    while (( waited < OUTPUT_TIMEOUT_SECONDS )); do
+        if output_names "$signature" | grep -qx "$OUTPUT_NAME"; then
             return 0
         fi
         sleep 1
@@ -48,22 +95,51 @@ wait_for_instance() {
 }
 
 add_hide_rule() {
-    hyprctl eval "hl.window_rule({ name = \"$HIDE_RULE_NAME\", match = { class = \"$NESTED_WINDOW_CLASS\", title = \"$NESTED_WINDOW_TITLE\" }, workspace = \"$HIDE_WORKSPACE silent\", no_initial_focus = true })" >/dev/null
+    local name="$1"
+    local live_signature="$2"
+    hyprctl -i "$live_signature" eval "hl.window_rule({ name = \"$HIDE_RULE_PREFIX-$name\", match = { class = \"$NESTED_WINDOW_CLASS\", title = \"$NESTED_WINDOW_TITLE\" }, workspace = \"$HIDE_WORKSPACE silent\", no_initial_focus = true })" >/dev/null
 }
 
 hide_nested_window() {
-    local pid="$1"
+    local live_signature="$1"
+    local pid="$2"
     local address
-    address="$(hyprctl clients -j | jq -r --argjson pid "$pid" '.[] | select(.pid == $pid) | .address' | head -1)"
+    address="$(hyprctl -i "$live_signature" clients -j | jq -r --argjson pid "$pid" '.[] | select(.pid == $pid) | .address' | head -1)"
     [[ -z "$address" ]] && return 1
-    hyprctl dispatch "hl.dsp.window.move({ workspace = \"$HIDE_WORKSPACE\", follow = false, window = \"address:$address\" })" >/dev/null
+    hyprctl -i "$live_signature" dispatch "hl.dsp.window.move({ workspace = \"$HIDE_WORKSPACE\", follow = false, window = \"address:$address\" })" >/dev/null
+}
+
+disable_output() {
+    local signature="$1"
+    local output="$2"
+    [[ -z "$output" ]] && return 1
+    hyprctl -i "$signature" eval "hl.monitor({ output = \"$output\", disabled = true })" >/dev/null
+}
+
+prepare_state() {
+    local name="$1"
+    local live_signature="$2"
+    mkdir -p "$(state_dir "$name")/config/hypr"
+    : > "$(state_dir "$name")/config/hypr/hyprland.lua"
+    add_hide_rule "$name" "$live_signature" || log WARN "Could not add the live window rule; the window may flash."
+}
+
+launch_nested() {
+    local name="$1"
+    local live_display="$2"
+    local dir
+    dir="$(state_dir "$name")"
+    env -u HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY="$live_display" XDG_CONFIG_HOME="$dir/config" \
+        Hyprland --config "$dir/config/hypr/hyprland.lua" > "$dir/hyprland.log" 2>&1 &
+    echo $! > "$(pid_file "$name")"
 }
 
 write_env_file() {
-    local signature="$1"
-    local display="$2"
-    cat > "$ENV_FILE" <<EOF
-# Targets the hidden nested Hyprland, never the live session.
+    local name="$1"
+    local signature="$2"
+    local display="$3"
+    cat > "$(env_file "$name")" <<EOF
+# Targets the hidden nested Hyprland "$name", never the live session.
 export WAYLAND_DISPLAY=$display
 export HYPRLAND_INSTANCE_SIGNATURE=$signature
 unset DISPLAY
@@ -75,59 +151,87 @@ EOF
 # Main logic
 # ============================
 start_nested() {
-    if is_running; then
-        echo "$ENV_FILE"
+    local name="$1"
+    if is_running "$name"; then
+        echo "$(env_file "$name")"
         return 0
     fi
-    mkdir -p "$STATE_DIR/config/hypr"
-    : > "$STATE_DIR/config/hypr/hyprland.lua"
-    add_hide_rule || log WARN "Could not add the live window rule; the window may flash."
 
-    local before displays_before
-    before="$(newest_socket)"
-    displays_before="$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$')"
-
-    env -u HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME="$STATE_DIR/config" \
-        Hyprland --config "$STATE_DIR/config/hypr/hyprland.lua" > "$STATE_DIR/hyprland.log" 2>&1 &
-    echo $! > "$PID_FILE"
-
-    local signature
-    if ! signature="$(wait_for_instance "$before")"; then
-        log ERROR "Nested Hyprland did not start. See $STATE_DIR/hyprland.log"
+    local live_signature live_display
+    live_signature="$(live_field instance)"
+    live_display="$(live_field wl_socket)"
+    if [[ -z "$live_signature" || -z "$live_display" ]]; then
+        log ERROR "No live Hyprland session found; refusing to start."
         return 1
     fi
-    local display
-    display="$(comm -13 <(echo "$displays_before") <(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$') | head -1)"
 
+    prepare_state "$name" "$live_signature"
+    launch_nested "$name" "$live_display"
+    local pid
+    pid="$(cat "$(pid_file "$name")")"
+
+    local signature
+    if ! signature="$(wait_for_nested "$pid")"; then
+        log ERROR "Nested Hyprland '$name' did not start. See $(state_dir "$name")/hyprland.log"
+        stop_nested "$name"
+        return 1
+    fi
+
+    local window_output create_message
+    window_output="$(output_names "$signature" | head -1)"
+    create_message="$(hyprctl -i "$signature" output create headless "$OUTPUT_NAME" 2>&1)"
+    if ! wait_for_output "$signature"; then
+        log ERROR "Output $OUTPUT_NAME missing in '$name' after ${OUTPUT_TIMEOUT_SECONDS}s: $create_message"
+        stop_nested "$name"
+        return 1
+    fi
+
+    disable_output "$signature" "$window_output" || log WARN "Could not disable the nested window output."
     sleep 1
-    hide_nested_window "$(cat "$PID_FILE")" || log WARN "Could not hide the nested window."
-    WAYLAND_DISPLAY="$display" HYPRLAND_INSTANCE_SIGNATURE="$signature" \
-        hyprctl output create headless "$OUTPUT_NAME" >/dev/null
+    hide_nested_window "$live_signature" "$pid" || log WARN "Could not hide the nested window."
 
-    write_env_file "$signature" "$display"
-    log INFO "Nested Hyprland ready on $display, output $OUTPUT_NAME."
-    echo "$ENV_FILE"
+    local display
+    display="$(instance_field "$signature" wl_socket)"
+    write_env_file "$name" "$signature" "$display"
+    log INFO "Nested Hyprland '$name' ready on $display, output $OUTPUT_NAME."
+    echo "$(env_file "$name")"
 }
 
 stop_nested() {
-    if ! is_running; then
-        log INFO "Nested Hyprland is not running."
+    local name="$1"
+    local file
+    file="$(pid_file "$name")"
+    if [[ ! -f "$file" ]]; then
+        log INFO "Nested Hyprland '$name' is not running."
         return 0
     fi
-    kill "$(cat "$PID_FILE")"
-    rm -f "$PID_FILE" "$ENV_FILE"
-    log INFO "Nested Hyprland stopped."
+    kill "$(cat "$file")" 2>/dev/null
+    rm -f "$file" "$(env_file "$name")"
+    log INFO "Nested Hyprland '$name' stopped."
 }
 
 # ============================
 # Entry point
 # ============================
+usage() {
+    echo "Usage: $0 start [name] | stop [name] | env [name]" >&2
+}
+
 main() {
-    case "${1:-}" in
-        start) start_nested ;;
-        stop) stop_nested ;;
-        env) is_running && echo "$ENV_FILE" ;;
-        *) echo "Usage: $0 start | stop | env" >&2; return 2 ;;
+    local command="${1:-}"
+    local name="${2:-$DEFAULT_NAME}"
+    if [[ ! "$command" =~ ^(start|stop|env)$ ]]; then
+        usage
+        return 2
+    fi
+    if [[ ! "$name" =~ $NAME_PATTERN ]]; then
+        log ERROR "Instance name must match $NAME_PATTERN: $name"
+        return 2
+    fi
+    case "$command" in
+        start) start_nested "$name" ;;
+        stop) stop_nested "$name" ;;
+        env) is_running "$name" && echo "$(env_file "$name")" ;;
     esac
 }
 
