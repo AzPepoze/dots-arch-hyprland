@@ -11,6 +11,9 @@ ENV_FILE="$STATE_DIR/env.sh"
 PID_FILE="$STATE_DIR/pid"
 OUTPUT_NAME="QSTEST"
 HIDE_WORKSPACE="special:qstest"
+HIDE_RULE_NAME="dots-nested-hyprland"
+NESTED_WINDOW_CLASS="^aquamarine$"
+NESTED_WINDOW_TITLE="^aquamarine - .*$"
 START_TIMEOUT_SECONDS=15
 
 # ============================
@@ -44,6 +47,10 @@ wait_for_instance() {
     return 1
 }
 
+add_hide_rule() {
+    hyprctl eval "hl.window_rule({ name = \"$HIDE_RULE_NAME\", match = { class = \"$NESTED_WINDOW_CLASS\", title = \"$NESTED_WINDOW_TITLE\" }, workspace = \"$HIDE_WORKSPACE silent\", no_initial_focus = true })" >/dev/null
+}
+
 hide_nested_window() {
     local pid="$1"
     local address
@@ -74,6 +81,7 @@ start_nested() {
     fi
     mkdir -p "$STATE_DIR/config/hypr"
     : > "$STATE_DIR/config/hypr/hyprland.lua"
+    add_hide_rule || log WARN "Could not add the live window rule; the window may flash."
 
     local before displays_before
     before="$(newest_socket)"
