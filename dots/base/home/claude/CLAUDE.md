@@ -181,6 +181,8 @@ Normal, plus:
 - Quality gates (verify, tests, diff review, done-check) are never skipped for speed or tokens.
 - No over-testing: checks match the change (build, tests, the spec's drive steps).
   - No extra timing, comparison or measuring runs unless I ask.
+  - UI and look-and-feel: once one verify shows the core flow works (loads, main action works, no data risk), merge and hand it to me to try.
+    - Polish and remaining UI checks go under Needs you as "try this", not more screenshot rounds.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
   - Needs a push, so ask first (§8 Push).
 - **Code changes:** a fresh `verify` agent (not the implementer).
