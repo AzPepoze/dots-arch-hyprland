@@ -73,4 +73,4 @@ tools/nested_hyprland.sh stop <name>
 - Every instance has its own `QSTEST` output (outputs belong to one compositor), so use the env file, not the name, to pick the output.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
 - `qmllint` gives no usable signal here (silent on broken files). The real checks are the `qs -v` log and screenshots.
-- For AI chat tests the shell starts its own opencode server. Isolate it with scratch XDG_DATA_HOME/XDG_STATE_HOME and copy only ~/.local/share/opencode/auth.json into the scratch data dir; never print key contents.
+- For AI chat tests the shell starts its own opencode server. Isolate it with scratch XDG_DATA_HOME/XDG_STATE_HOME. The scratch XDG_CONFIG_HOME hides ~/.config/opencode (providers and models), so symlink it into the scratch config dir: `ln -s ~/.config/opencode $C/config/opencode`. Use it read-only; never print key contents.
