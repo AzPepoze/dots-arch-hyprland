@@ -15,6 +15,9 @@ Item {
 
     Component.onCompleted: root.takePromptIfVisible()
     onVisibleChanged: root.takePromptIfVisible()
+    onSessionListOpenChanged: {
+        if (root.sessionListOpen) modelPicker.closePopup();
+    }
 
     function collectCallIds() {
         const callIds = [];
@@ -55,8 +58,10 @@ Item {
         RowLayout { // Header: model picker, title, chats, new chat
             Layout.fillWidth: true
             spacing: 6
+            visible: !root.sessionListOpen
 
             AiModelPicker {
+                id: modelPicker
                 Layout.maximumWidth: root.width * 0.5
             }
 
@@ -83,6 +88,7 @@ Item {
         Item { // Message list
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: !root.sessionListOpen
             clip: true
 
             StyledListView {
@@ -150,6 +156,7 @@ Item {
         RowLayout { // Input: Enter sends, Shift+Enter adds a line
             Layout.fillWidth: true
             spacing: 6
+            visible: !root.sessionListOpen
 
             StyledTextArea {
                 id: messageInputField

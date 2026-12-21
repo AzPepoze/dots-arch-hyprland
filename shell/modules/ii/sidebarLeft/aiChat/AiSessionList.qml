@@ -8,7 +8,8 @@ Rectangle {
     id: root
     signal closeRequested()
 
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colLayer1Base
+    radius: Appearance.rounding.normal
 
     ColumnLayout {
         anchors.fill: parent

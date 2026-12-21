@@ -68,19 +68,26 @@ RippleButton {
         popup.open();
     }
 
+    function closePopup() {
+        popup.close();
+    }
+
     function pick(model) {
         Ai.chooseModel(model.ref);
-        popup.close();
+        root.closePopup();
     }
 
     Popup {
         id: popup
         y: root.height + 4
+        z: 9999
         width: 280
         padding: 8
         background: Rectangle {
-            color: Appearance.colors.colLayer1
+            color: Appearance.colors.colLayer1Base
             radius: Appearance.rounding.normal
+            border.width: 1
+            border.color: Appearance.colors.colOutline
         }
 
         contentItem: ColumnLayout {
