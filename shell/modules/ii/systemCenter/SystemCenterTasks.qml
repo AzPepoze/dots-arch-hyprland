@@ -72,6 +72,7 @@ Item {
 
         SecondaryTabBar {
             id: tabBar
+            visible: !CalendarSync.notConnected
             currentIndex: 0
 
             Repeater {
@@ -86,7 +87,7 @@ Item {
         }
 
         RowLayout {
-            visible: CalendarSync.error !== ""
+            visible: CalendarSync.error !== "" && !CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.topMargin: 10
             spacing: 8
@@ -100,13 +101,21 @@ Item {
             }
             DialogButton {
                 buttonText: Translation.tr("Retry")
-                onClicked: CalendarSync.refresh()
+                onClicked: CalendarSync.retry()
             }
+        }
+
+        SystemCenterNotConnected {
+            compact: true
+            visible: CalendarSync.notConnected
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: 10
         }
 
         TextField {
             id: addInput
-            visible: root.showAddField
+            visible: root.showAddField && !CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.topMargin: 10
             padding: 10
@@ -134,6 +143,7 @@ Item {
 
         Item {
             id: listArea
+            visible: !CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: 10
@@ -244,6 +254,7 @@ Item {
     }
     FloatingActionButton {
         id: fabButton
+        visible: !CalendarSync.notConnected
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: root.fabMargins

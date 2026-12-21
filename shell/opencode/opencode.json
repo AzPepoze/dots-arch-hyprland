@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "calendar_add_event", "resource": "*", "effect": "ask" },
+    { "action": "tasks_add", "resource": "*", "effect": "ask" },
+    { "action": "tasks_complete", "resource": "*", "effect": "ask" },
+    { "action": "set_shell_config", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "*", "effect": "ask" }
+  ]
+}

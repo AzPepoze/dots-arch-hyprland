@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 /**
  * Calendar events and Google Tasks, read and written through
@@ -18,10 +17,19 @@ Singleton {
 
     property var events: []
     property var tasks: []
-    property string error: ""
+    property var sources: []
+    property bool sourcesLoaded: false
+    property string sourcesError: ""
+    property string eventsError: ""
+    property string tasksError: ""
+    property string writeError: ""
+    readonly property string error: root.writeError || root.sourcesError || root.tasksError || root.eventsError
+    readonly property bool notConnected: root.sourcesError !== "" || (root.sourcesLoaded && root.sources.length === 0)
+    readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
     property string rangeFrom: ""
     property string rangeTo: ""
-    readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running
+    property var writeArgs: null
+    property var failedWrite: null
 
     // ============================
     // Helpers
@@ -36,28 +44,15 @@ Singleton {
         return ["python3", "-I", root.scriptPath, ...args]
     }
 
-    function replyData(text) {
-        let data
-        try {
-            data = JSON.parse(text)
-        } catch (e) {
-            root.error = "calendar script returned invalid JSON"
-            return null
-        }
-        if (data.error !== undefined) {
-            root.error = data.error
-            return null
-        }
-        root.error = ""
-        return data
+    function runScript(proc, args) {
+        proc.start(root.scriptCommand(args))
     }
 
     // ============================
     // Main logic
     // ============================
-    function runScript(proc, args) {
-        if (proc.running) proc.running = false
-        proc.exec(root.scriptCommand(args))
+    function refreshSources() {
+        root.runScript(sourcesProc, ["sources"])
     }
 
     function refreshTasks() {
@@ -70,6 +65,7 @@ Singleton {
     }
 
     function refresh() {
+        root.refreshSources()
         root.refreshTasks()
         root.refreshEvents()
     }
@@ -81,7 +77,14 @@ Singleton {
     }
 
     function runWrite(args) {
+        root.writeArgs = args
         root.runScript(writeProc, args)
+    }
+
+    // Re-runs the last failed write; otherwise re-reads sources, tasks and events.
+    function retry() {
+        if (root.failedWrite !== null) root.runWrite(root.failedWrite)
+        else root.refresh()
     }
 
     function addEvent(source, summary, startIso, endIso) {
@@ -106,31 +109,38 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    Process {
+    CalendarScriptProcess {
+        id: sourcesProc
+        onReplied: (data, errorText) => {
+            root.sourcesError = errorText
+            if (errorText !== "") return
+            root.sources = data
+            root.sourcesLoaded = true
+        }
+    }
+
+    CalendarScriptProcess {
         id: eventsProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const data = root.replyData(text)
-                if (data !== null) root.events = data
-            }
+        onReplied: (data, errorText) => {
+            root.eventsError = errorText
+            if (errorText === "") root.events = data
         }
     }
 
-    Process {
+    CalendarScriptProcess {
         id: tasksProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const data = root.replyData(text)
-                if (data !== null) root.tasks = data
-            }
+        onReplied: (data, errorText) => {
+            root.tasksError = errorText
+            if (errorText === "") root.tasks = data
         }
     }
 
-    Process {
+    CalendarScriptProcess {
         id: writeProc
-        stdout: StdioCollector {
-            onStreamFinished: root.replyData(text)
+        onReplied: (data, errorText) => {
+            root.writeError = errorText
+            root.failedWrite = errorText === "" ? null : root.writeArgs
+            root.refresh()
         }
-        onExited: root.refresh()
     }
 }

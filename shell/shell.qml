@@ -19,6 +19,8 @@ ShellRoot {
 
     ReloadPopup {}
 
+    ShellConfigIpc {}
+
     Process {
         id: autostartProc
         command: ["python3", `${Directories.scriptPath}/hyprland/autostart.py`]
