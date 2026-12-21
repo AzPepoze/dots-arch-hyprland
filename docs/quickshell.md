@@ -138,7 +138,7 @@ What the shell does when it starts the server:
 
 Chats:
 - Sessions live in OpenCode. The shell keeps only the last open session id (`states.ai.sessionId` in the shell's persistent state).
-- Header: model picker (grouped by provider, with the context limit), session title, **☰** (chat list), **+** (new chat). The picker's popup is capped to the space above the chat area's bottom edge and scrolls.
+- Header: model picker (grouped by provider, with the context limit), session title, **☰** (chat list), **+** (new chat). The picker's popup is capped to the space above the chat area's bottom edge and scrolls. Its search field (fixed at the top, focused on open, cleared on close) filters models by name, id or provider, case-insensitive; groups with no match are hidden and "No models match" shows if none match. **Enter** picks the first visible model, **Esc** closes.
 - Chat list: opens over the whole chat area (its header replaces the chat header); the chat header and messages are hidden while it is open. The model picker closes when it opens. With no sessions it shows "No chats yet".
 - Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
