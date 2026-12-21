@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 /**
  * Calendar events and Google Tasks, read and written through
@@ -21,16 +20,16 @@ Singleton {
     property var sources: []
     property bool sourcesLoaded: false
     property string sourcesError: ""
-    property string readError: ""
+    property string eventsError: ""
+    property string tasksError: ""
     property string writeError: ""
-    readonly property string error: root.writeError || root.readError || root.sourcesError
-    readonly property bool notConnected: root.sourcesError !== "" || root.readError !== ""
-        || (root.sourcesLoaded && root.sources.length === 0)
+    readonly property string error: root.writeError || root.sourcesError || root.tasksError || root.eventsError
+    readonly property bool notConnected: root.sourcesError !== "" || (root.sourcesLoaded && root.sources.length === 0)
+    readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
     property string rangeFrom: ""
     property string rangeTo: ""
     property var writeArgs: null
     property var failedWrite: null
-    readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
 
     // ============================
     // Helpers
@@ -45,26 +44,15 @@ Singleton {
         return ["python3", "-I", root.scriptPath, ...args]
     }
 
-    // Returns { data, error }; error is "" on success. Stderr is the error when stdout has no JSON.
-    function parseReply(text, stderrText) {
-        let data
-        try {
-            data = JSON.parse(text)
-        } catch (e) {
-            return { data: null, error: stderrText.trim() || "calendar script returned invalid JSON" }
-        }
-        if (data.error !== undefined) return { data: null, error: data.error }
-        return { data: data, error: "" }
+    function runScript(proc, args) {
+        proc.start(root.scriptCommand(args))
     }
 
     // ============================
     // Main logic
     // ============================
-    function runScript(proc, args) {
-        if (proc.running) proc.running = false
-        proc.stdoutText = ""
-        proc.stderrText = ""
-        proc.exec(root.scriptCommand(args))
+    function refreshSources() {
+        root.runScript(sourcesProc, ["sources"])
     }
 
     function refreshTasks() {
@@ -74,10 +62,6 @@ Singleton {
     function refreshEvents() {
         if (root.rangeFrom === "") return
         root.runScript(eventsProc, ["events", root.rangeFrom, root.rangeTo])
-    }
-
-    function refreshSources() {
-        root.runScript(sourcesProc, ["sources"])
     }
 
     function refresh() {
@@ -97,7 +81,7 @@ Singleton {
         root.runScript(writeProc, args)
     }
 
-    // Re-runs the last failed write; otherwise re-reads tasks and events.
+    // Re-runs the last failed write; otherwise re-reads sources, tasks and events.
     function retry() {
         if (root.failedWrite !== null) root.runWrite(root.failedWrite)
         else root.refresh()
@@ -125,57 +109,37 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    Process {
+    CalendarScriptProcess {
         id: sourcesProc
-        property string stdoutText: ""
-        property string stderrText: ""
-        stdout: StdioCollector { onStreamFinished: sourcesProc.stdoutText = text }
-        stderr: StdioCollector { onStreamFinished: sourcesProc.stderrText = text }
-        onExited: {
-            const reply = root.parseReply(sourcesProc.stdoutText, sourcesProc.stderrText)
-            root.sourcesError = reply.error
-            if (reply.error !== "") return
-            root.sources = reply.data
+        onReplied: (data, errorText) => {
+            root.sourcesError = errorText
+            if (errorText !== "") return
+            root.sources = data
             root.sourcesLoaded = true
         }
     }
 
-    Process {
+    CalendarScriptProcess {
         id: eventsProc
-        property string stdoutText: ""
-        property string stderrText: ""
-        stdout: StdioCollector { onStreamFinished: eventsProc.stdoutText = text }
-        stderr: StdioCollector { onStreamFinished: eventsProc.stderrText = text }
-        onExited: {
-            const reply = root.parseReply(eventsProc.stdoutText, eventsProc.stderrText)
-            root.readError = reply.error
-            if (reply.error === "") root.events = reply.data
+        onReplied: (data, errorText) => {
+            root.eventsError = errorText
+            if (errorText === "") root.events = data
         }
     }
 
-    Process {
+    CalendarScriptProcess {
         id: tasksProc
-        property string stdoutText: ""
-        property string stderrText: ""
-        stdout: StdioCollector { onStreamFinished: tasksProc.stdoutText = text }
-        stderr: StdioCollector { onStreamFinished: tasksProc.stderrText = text }
-        onExited: {
-            const reply = root.parseReply(tasksProc.stdoutText, tasksProc.stderrText)
-            root.readError = reply.error
-            if (reply.error === "") root.tasks = reply.data
+        onReplied: (data, errorText) => {
+            root.tasksError = errorText
+            if (errorText === "") root.tasks = data
         }
     }
 
-    Process {
+    CalendarScriptProcess {
         id: writeProc
-        property string stdoutText: ""
-        property string stderrText: ""
-        stdout: StdioCollector { onStreamFinished: writeProc.stdoutText = text }
-        stderr: StdioCollector { onStreamFinished: writeProc.stderrText = text }
-        onExited: {
-            const reply = root.parseReply(writeProc.stdoutText, writeProc.stderrText)
-            root.writeError = reply.error
-            root.failedWrite = reply.error === "" ? null : root.writeArgs
+        onReplied: (data, errorText) => {
+            root.writeError = errorText
+            root.failedWrite = errorText === "" ? null : root.writeArgs
             root.refresh()
         }
     }
