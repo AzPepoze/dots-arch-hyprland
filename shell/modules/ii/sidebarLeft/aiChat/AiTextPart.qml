@@ -1,7 +1,6 @@
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.common.functions
 import QtQuick
 import QtQuick.Layouts
 
@@ -26,16 +25,14 @@ ColumnLayout {
             Repeater {
                 model: blockColumn.modelData.type === "code" ? [] : blockColumn.modelData.content.split(/\n\s*\n/).filter(paragraph => paragraph.trim().length > 0)
 
-                delegate: TextEdit {
+                delegate: StyledText {
                     required property string modelData
                     Layout.fillWidth: true
-                    readOnly: true
-                    selectByMouse: true
-                    wrapMode: TextEdit.Wrap
-                    textFormat: TextEdit.MarkdownText
-                    font.family: Appearance.font.family.main
+                    wrapMode: Text.Wrap
+                    textFormat: Text.MarkdownText
                     font.pixelSize: root.bodyPixelSize
                     lineHeight: root.bodyLineHeight
+                    lineHeightMode: Text.ProportionalHeight
                     color: Appearance.colors.colOnLayer1
                     text: modelData
                 }
