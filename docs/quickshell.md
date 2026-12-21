@@ -129,9 +129,10 @@ Setup:
 2. Add a provider in a terminal: `opencode auth login`. Models come from your OpenCode config and `opencode auth`.
 3. Open the chat. The shell starts `opencode serve` on a random localhost port with a random password, as a child process. It ends with the shell.
 
-What the shell sets when it starts the server:
-- `OPENCODE_CONFIG_DIR=~/.config/quickshell/shell/opencode` (the shell's own OpenCode plugin dir). Your normal `~/.config/opencode` is not changed.
+What the shell does when it starts the server:
 - Working folder `~/.local/share/quickshell/ai`. OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
+- Links `~/.local/share/quickshell/ai/.opencode/plugins/shell-tools.ts` to the shell's plugin (`shell/opencode/plugins/shell-tools.ts`). OpenCode loads plugins from the working folder's `.opencode/plugins/`.
+- Sets no `OPENCODE_CONFIG_DIR`. Providers, models and plugins from `~/.config/opencode` are used as is.
 
 Chats:
 - Sessions live in OpenCode. The shell keeps only the last open session id (`states.ai.sessionId` in the shell's persistent state).
@@ -149,13 +150,7 @@ Stuck?
 
 `shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs -c shell ipc call shellConfig get|set`, served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run.
 
-The plugin is not in `~/.config/opencode`, so your normal OpenCode does not load it. It loads only when OpenCode's config dir is set to the shell's folder:
-
-```
-OPENCODE_CONFIG_DIR=~/.config/quickshell/shell/opencode opencode serve
-```
-
-`OPENCODE_CONFIG_DIR` is the variable OpenCode v2.6.6 reads for its config dir. With it set, OpenCode loads the plugin from that dir's `plugins/` folder.
+The plugin loads only in the shell's working folder, `~/.local/share/quickshell/ai/.opencode/plugins/`. The shell links it there on each server start. Normal OpenCode in any other folder does not load it, and no environment variable is needed.
 
 ## Lock screen
 
