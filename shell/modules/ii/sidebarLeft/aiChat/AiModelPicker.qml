@@ -15,6 +15,8 @@ RippleButton {
     readonly property string emptyText: Translation.tr("No models. Run `opencode auth login` in a terminal, then reopen.")
     readonly property string noMatchText: Translation.tr("No models match")
     readonly property real maxPopupHeight: root.boundary.height - root.edgeGap - root.mapToItem(root.boundary, 0, root.height + 4).y
+    readonly property real popupPreferredWidth: 280
+    readonly property real maxPopupWidth: root.boundary.width - root.edgeGap
 
     implicitHeight: 28
     colBackground: Appearance.colors.colLayer2
@@ -108,7 +110,7 @@ RippleButton {
         id: popup
         y: root.height + 4
         z: 9999
-        width: 280
+        width: Math.min(root.popupPreferredWidth, root.maxPopupWidth)
         padding: 8
         height: Math.min(implicitHeight, root.maxPopupHeight)
         onOpened: searchField.forceActiveFocus()
