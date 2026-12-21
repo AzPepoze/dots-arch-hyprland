@@ -119,6 +119,18 @@ Stuck?
 - **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. Empty output means the account is not synced yet: redo step 3.
 - **"Running gnome-control-center is only supported under GNOME":** the command in step 1 was run without `XDG_CURRENT_DESKTOP=GNOME`.
 
+### OpenCode shell tools plugin
+
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`). Each tool runs `shell/scripts/calendar/eds_calendar.py`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`) ask OpenCode's permission system before they run.
+
+The plugin is not in `~/.config/opencode`, so your normal OpenCode does not load it. It loads only when OpenCode's config dir is set to the shell's folder:
+
+```
+OPENCODE_CONFIG_DIR=~/.config/quickshell/shell/opencode opencode serve
+```
+
+`OPENCODE_CONFIG_DIR` is the variable OpenCode v2.6.6 reads for its config dir. With it set, OpenCode loads the plugin from that dir's `plugins/` folder.
+
 ## Lock screen
 
 The lock screen (`shell/modules/ii/lock/LockSurface.qml`) has two views.
