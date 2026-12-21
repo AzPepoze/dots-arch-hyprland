@@ -121,7 +121,7 @@ Stuck?
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`). Each tool runs `shell/scripts/calendar/eds_calendar.py`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`) ask OpenCode's permission system before they run.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs -c shell ipc call shellConfig get|set`, served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run.
 
 The plugin is not in `~/.config/opencode`, so your normal OpenCode does not load it. It loads only when OpenCode's config dir is set to the shell's folder:
 

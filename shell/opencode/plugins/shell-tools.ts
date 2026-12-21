@@ -11,18 +11,22 @@ import { promisify } from "node:util"
 const PYTHON = "python3"
 const PYTHON_FLAGS = ["-I"]
 const EDS_SCRIPT = join(homedir(), ".config/quickshell/shell/scripts/calendar/eds_calendar.py")
+const QS = "qs"
+const QS_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
 const NO_ARGUMENTS = { type: "object", properties: {} }
 
 // ============================
 // Types
 // ============================
 
+type ToolArgs = Record<string, unknown>
+
 type ToolSpec = {
   name: string
   description: string
   input: Record<string, unknown>
   needsApproval: boolean
-  buildArgs: (args: Record<string, unknown>) => string[]
+  run: (args: ToolArgs) => Promise<string>
 }
 
 // ============================
@@ -35,14 +39,27 @@ function argText(value: unknown): string {
   return String(value ?? "")
 }
 
-async function runEdsCalendar(args: string[]): Promise<string> {
+async function runProcess(file: string, args: string[]): Promise<string> {
   try {
-    const { stdout } = await execFileAsync(PYTHON, [...PYTHON_FLAGS, EDS_SCRIPT, ...args], { encoding: "utf8" })
+    const { stdout } = await execFileAsync(file, args, { encoding: "utf8" })
     return stdout.trim()
   } catch (error) {
     const failed = error as { stdout?: string; code?: number | string }
     throw new Error(`${(failed.stdout ?? "").trim()}\n[exit code ${failed.code}]`)
   }
+}
+
+function runEdsCalendar(args: string[]): Promise<string> {
+  return runProcess(PYTHON, [...PYTHON_FLAGS, EDS_SCRIPT, ...args])
+}
+
+function runShellConfig(args: string[]): Promise<string> {
+  return runProcess(QS, [...QS_SHELL_ARGS, ...args])
+}
+
+async function setShellConfig(key: string, value: string): Promise<string> {
+  if (!key || !value) throw new Error("Invalid arguments. Must provide `key` and `value`.")
+  return runShellConfig(["set", key, value])
 }
 
 // ============================
@@ -62,14 +79,14 @@ const calendarTools: ToolSpec[] = [
       required: ["from", "to"],
     },
     needsApproval: false,
-    buildArgs: (args) => ["events", argText(args.from), argText(args.to)],
+    run: (args) => runEdsCalendar(["events", argText(args.from), argText(args.to)]),
   },
   {
     name: "tasks_list",
     description: "List all Google Tasks, with their done state and due day.",
     input: NO_ARGUMENTS,
     needsApproval: false,
-    buildArgs: () => ["tasks"],
+    run: () => runEdsCalendar(["tasks"]),
   },
   {
     name: "calendar_add_event",
@@ -84,7 +101,8 @@ const calendarTools: ToolSpec[] = [
       required: ["summary", "start", "end"],
     },
     needsApproval: true,
-    buildArgs: (args) => ["add-event", "default", argText(args.summary), argText(args.start), argText(args.end)],
+    run: (args) =>
+      runEdsCalendar(["add-event", "default", argText(args.summary), argText(args.start), argText(args.end)]),
   },
   {
     name: "tasks_add",
@@ -98,7 +116,8 @@ const calendarTools: ToolSpec[] = [
       required: ["summary"],
     },
     needsApproval: true,
-    buildArgs: (args) => (args.due ? ["add-task", argText(args.summary), argText(args.due)] : ["add-task", argText(args.summary)]),
+    run: (args) =>
+      runEdsCalendar(args.due ? ["add-task", argText(args.summary), argText(args.due)] : ["add-task", argText(args.summary)]),
   },
   {
     name: "tasks_complete",
@@ -112,15 +131,47 @@ const calendarTools: ToolSpec[] = [
       required: ["source_uid", "uid"],
     },
     needsApproval: true,
-    buildArgs: (args) => ["complete-task", argText(args.source_uid), argText(args.uid)],
+    run: (args) => runEdsCalendar(["complete-task", argText(args.source_uid), argText(args.uid)]),
+  },
+]
+
+const shellConfigTools: ToolSpec[] = [
+  {
+    name: "get_shell_config",
+    description: "Get one value from the desktop shell config by dotted key, e.g. `bar.borderless`, as JSON.",
+    input: {
+      type: "object",
+      properties: {
+        key: { type: "string", description: "Dotted config key, e.g. `bar.borderless`" },
+      },
+      required: ["key"],
+    },
+    needsApproval: false,
+    run: (args) => runShellConfig(["get", argText(args.key)]),
+  },
+  {
+    name: "set_shell_config",
+    description:
+      "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`. The user must approve it first.",
+    input: {
+      type: "object",
+      properties: {
+        key: { type: "string", description: "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting." },
+        value: { type: "string", description: "The value to set, e.g. `true`" },
+      },
+      required: ["key", "value"],
+    },
+    needsApproval: true,
+    run: (args) => setShellConfig(argText(args.key), argText(args.value)),
   },
 ]
 
 export default Plugin.define({
   id: "shell-tools",
   async setup(ctx) {
+    const tools = [...calendarTools, ...shellConfigTools]
     await ctx.tool.transform((editor) => {
-      calendarTools.forEach((spec) => {
+      tools.forEach((spec) => {
         editor.add({
           name: spec.name,
           description: spec.description,
@@ -133,10 +184,10 @@ export default Plugin.define({
                 source: { type: "tool", messageID: context.messageID, id: context.id },
                 action: spec.name,
                 resources: ["*"],
-                metadata: input as Record<string, unknown>,
+                metadata: input as ToolArgs,
               })
             }
-            return { content: await runEdsCalendar(spec.buildArgs(input as Record<string, unknown>)) }
+            return { content: await spec.run(input as ToolArgs) }
           },
         })
       })
