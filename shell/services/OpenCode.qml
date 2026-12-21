@@ -132,9 +132,11 @@ Singleton {
         return { OPENCODE_SERVER_PASSWORD: password, QS_SHELL_PID: String(Quickshell.processId) };
     }
 
+    // SplitParser can hand over a line with the blank SSE separator still in front of it.
     function handleEventLine(line) {
-        if (!line.startsWith("data: ")) return;
-        const event = root.parseJson(line.slice("data: ".length));
+        const text = line.trim();
+        if (!text.startsWith("data: ")) return;
+        const event = root.parseJson(text.slice("data: ".length));
         if (event) root.eventReceived(event);
     }
 

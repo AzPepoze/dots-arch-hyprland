@@ -14,7 +14,7 @@ Singleton {
     // ============================
     readonly property int sessionListLimit: 100
     readonly property int messageListLimit: 200
-    readonly property int refreshDebounce: 150
+    readonly property int refreshThrottle: 150
     readonly property int modelRetryInterval: 2000
     readonly property int modelRetryMaxTries: 15
 
@@ -309,6 +309,11 @@ Singleton {
     // ============================
     // Wiring
     // ============================
+    // Starts one refresh per throttle window; a restart would never fire while events keep arriving.
+    function scheduleRefresh() {
+        if (!refreshTimer.running) refreshTimer.start();
+    }
+
     // Loads models and sessions once the OpenCode server answers.
     function refreshWhenReady() {
         if (!OpenCode.ready) return;
@@ -341,13 +346,13 @@ Singleton {
             root.refreshWhenReady();
         }
         function onEventReceived(event) {
-            refreshTimer.restart();
+            root.scheduleRefresh();
         }
     }
 
     Timer {
         id: refreshTimer
-        interval: root.refreshDebounce
+        interval: root.refreshThrottle
         onTriggered: root.refreshAll()
     }
 

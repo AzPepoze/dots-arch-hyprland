@@ -143,6 +143,7 @@ Chats:
 - Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
+- **Live updates:** the chat reloads while OpenCode streams a reply, at most every 150 ms, and once more when the run ends.
 - The current model is marked with a check. Opening the picker reloads the model list.
 - With no model: the picker shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
 - After start, the shell retries the model list every 2 s, up to 15 tries, until OpenCode returns models.
