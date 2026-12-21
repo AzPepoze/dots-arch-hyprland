@@ -12,6 +12,10 @@ Item {
 
     readonly property bool isUser: root.messageData.role === "user"
     readonly property real bubbleMaxWidthRatio: 0.8
+    readonly property int bubbleHorizontalPadding: 24
+    readonly property int bubbleVerticalPadding: 16
+    readonly property int bodyPixelSize: 14
+    readonly property real bodyLineHeight: 1.4
     readonly property string plainText: root.messageData.parts
         .filter(part => part.type === "text")
         .map(part => part.text)
@@ -55,18 +59,18 @@ Item {
             visible: root.isUser
             Layout.alignment: Qt.AlignRight
             Layout.maximumWidth: root.width * root.bubbleMaxWidthRatio
-            implicitWidth: bubbleText.implicitWidth + 24
-            implicitHeight: bubbleText.implicitHeight + 16
+            implicitWidth: bubbleText.implicitWidth + root.bubbleHorizontalPadding
+            implicitHeight: bubbleText.implicitHeight + root.bubbleVerticalPadding
             radius: Appearance.rounding.normal
             color: Appearance.colors.colLayer2
 
             StyledText {
                 id: bubbleText
                 anchors.centerIn: parent
-                width: Math.min(implicitWidth, bubble.parent.width * root.bubbleMaxWidthRatio - 24)
+                width: Math.min(implicitWidth, bubble.parent.width * root.bubbleMaxWidthRatio - root.bubbleHorizontalPadding)
                 wrapMode: Text.Wrap
-                font.pixelSize: 14
-                lineHeight: 1.4
+                font.pixelSize: root.bodyPixelSize
+                lineHeight: root.bodyLineHeight
                 lineHeightMode: Text.ProportionalHeight
                 color: Appearance.colors.colOnLayer2
                 text: root.messageData.text
@@ -78,7 +82,7 @@ Item {
             visible: root.isUser && root.editing
             Layout.fillWidth: true
             wrapMode: TextEdit.Wrap
-            font.pixelSize: 14
+            font.pixelSize: root.bodyPixelSize
             color: Appearance.colors.colOnLayer2
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Escape) {
