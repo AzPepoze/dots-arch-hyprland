@@ -41,7 +41,7 @@ Singleton {
     readonly property bool serverReady: OpenCode.ready
     readonly property string serverError: OpenCode.serverError
     readonly property bool busy: root.isSessionBusy(root.currentSession)
-    readonly property var currentModelRef: root.currentSession?.model ?? root.nextSessionModelRef ?? root.defaultModelRef
+    readonly property var currentModelRef: root.pickCurrentModelRef()
 
     signal promptRequested(string text)
 
@@ -52,6 +52,14 @@ Singleton {
         const time = session?.time ?? {};
         if (time.busy === undefined) return false;
         return time.idle === undefined || time.idle < time.busy;
+    }
+
+    // The open session's model, else the model picked for the next session, else the default.
+    function pickCurrentModelRef() {
+        const sessionModel = root.currentSession?.model;
+        if (sessionModel) return sessionModel;
+        if (root.nextSessionModelRef) return root.nextSessionModelRef;
+        return root.defaultModelRef;
     }
 
     function sessionSummary(session) {
