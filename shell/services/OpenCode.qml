@@ -18,6 +18,16 @@ Singleton {
     readonly property int readyPollInterval: 500
     readonly property int readyMaxAttempts: 60
     readonly property int reconnectDelay: 2000
+    readonly property string freePortCommand: "python3 -c 'import socket; s = socket.socket(); s.bind((\"127.0.0.1\", 0)); print(s.getsockname()[1])'"
+    readonly property string passwordCommand: "head -c 24 /dev/urandom | base64 -w0"
+    readonly property string authCommand: "printf 'opencode:%s' \"$pw\" | base64 -w0"
+    // Prints "<port> <password> <base64 basic auth>" for the server to use.
+    readonly property string credentialsScript: [
+        "port=$(" + root.freePortCommand + ")",
+        "pw=$(" + root.passwordCommand + ")",
+        "auth=$(" + root.authCommand + ")",
+        "printf '%s %s %s\\n' \"$port\" \"$pw\" \"$auth\""
+    ].join("; ")
 
     // ============================
     // State
@@ -133,7 +143,7 @@ Singleton {
     // ============================
     Process {
         id: credentialsProcess
-        command: ["bash", "-c", "port=$(python3 -c 'import socket; s = socket.socket(); s.bind((\"127.0.0.1\", 0)); print(s.getsockname()[1])'); pw=$(head -c 24 /dev/urandom | base64 -w0); printf '%s %s %s\\n' \"$port\" \"$pw\" \"$(printf 'opencode:%s' \"$pw\" | base64 -w0)\""]
+        command: ["bash", "-c", root.credentialsScript]
         stdout: StdioCollector {
             onStreamFinished: root.startServer(text)
         }
