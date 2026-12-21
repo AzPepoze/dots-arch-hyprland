@@ -321,7 +321,8 @@ Normal, plus:
 - PR body: summary, main changes, what was checked. No attribution (§8 Attribution).
 - Issues (my repos):
   - Search open and closed first; comment instead of duplicating.
-  - Log decisions; close with a short note.
+  - Log decisions.
+  - Never close by hand: `Fixes #N` in the commit closes it on merge to `main` (§8 Commits).
   - Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
 
 ## 9. Writing
