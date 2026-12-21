@@ -15,6 +15,8 @@ Singleton {
     readonly property int sessionListLimit: 100
     readonly property int messageListLimit: 200
     readonly property int refreshDebounce: 150
+    readonly property int modelRetryInterval: 2000
+    readonly property int modelRetryMaxTries: 15
 
     // ============================
     // Types
@@ -34,6 +36,7 @@ Singleton {
     property var permissions: []
     property var models: []
     property var defaultModelRef: null
+    property int modelRetryTries: 0
     property var nextSessionModelRef: null
     property string pendingPrompt: ""
     property string lastError: ""
@@ -309,6 +312,7 @@ Singleton {
     // Loads models and sessions once the OpenCode server answers.
     function refreshWhenReady() {
         if (!OpenCode.ready) return;
+        root.modelRetryTries = 0;
         root.refreshModels();
         root.refreshAll();
     }
@@ -332,5 +336,17 @@ Singleton {
         id: refreshTimer
         interval: root.refreshDebounce
         onTriggered: root.refreshAll()
+    }
+
+    // Retries the model list while OpenCode has not loaded any model yet.
+    Timer {
+        id: modelRetryTimer
+        interval: root.modelRetryInterval
+        repeat: true
+        running: root.serverReady && root.models.length === 0 && root.modelRetryTries < root.modelRetryMaxTries
+        onTriggered: {
+            root.modelRetryTries += 1;
+            root.refreshModels();
+        }
     }
 }

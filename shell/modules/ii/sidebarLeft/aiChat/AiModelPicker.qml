@@ -13,7 +13,7 @@ RippleButton {
 
     implicitHeight: 28
     colBackground: Appearance.colors.colLayer2
-    onClicked: popup.open()
+    onClicked: root.openPopup()
 
     contentItem: RowLayout {
         spacing: 4
@@ -33,9 +33,16 @@ RippleButton {
         }
     }
 
+    function isSameModel(model, ref) {
+        return model.ref.id === ref?.id && model.ref.providerID === ref?.providerID;
+    }
+
+    function isCurrentModel(model) {
+        return root.isSameModel(model, Ai.currentModelRef);
+    }
+
     function findCurrentModel() {
-        const ref = Ai.currentModelRef;
-        return Ai.models.find(model => model.ref.id === ref?.id && model.ref.providerID === ref?.providerID) ?? null;
+        return Ai.models.find(model => root.isCurrentModel(model)) ?? null;
     }
 
     function groupByProvider(models) {
@@ -54,6 +61,11 @@ RippleButton {
     function formatContext(tokens) {
         if (tokens <= 0) return "";
         return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : `${tokens}`;
+    }
+
+    function openPopup() {
+        Ai.refreshModels();
+        popup.open();
     }
 
     function pick(model) {
@@ -108,6 +120,13 @@ RippleButton {
                             onClicked: root.pick(modelData)
 
                             contentItem: RowLayout {
+                                MaterialSymbol {
+                                    iconSize: Appearance.font.pixelSize.small
+                                    opacity: root.isCurrentModel(modelData) ? 1 : 0
+                                    color: Appearance.colors.colOnLayer2
+                                    text: "check"
+                                }
+
                                 StyledText {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
