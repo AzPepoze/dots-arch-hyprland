@@ -92,6 +92,13 @@ systemctl --user restart evolution-source-registry
 ```
 
 4. Press Super+G. Your events show in the calendar after a few seconds, and your tasks in the **Todo** tab.
+5. Remove the sign-in window once the account works. It is only needed to sign in. This also removes GNOME's desktop parts (GNOME Shell, mutter, GNOME Session), which change the theme and file dialogs. Your Google account and calendar stay:
+
+```
+sudo pacman -Rs gnome-control-center
+```
+
+   Type `y` when pacman asks. Check it worked: step 4 still shows your events.
 
 - **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` refreshes every 5 minutes.
 - **Only Google sources are used.** Local calendars and task lists are skipped.
