@@ -1,7 +1,8 @@
 import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
-import { homedir } from "node:os"
-import { join } from "node:path"
+import { realpathSync } from "node:fs"
+import { dirname, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
 // ============================
@@ -10,9 +11,12 @@ import { promisify } from "node:util"
 
 const PYTHON = "python3"
 const PYTHON_FLAGS = ["-I"]
-const EDS_SCRIPT = join(homedir(), ".config/quickshell/shell/scripts/calendar/eds_calendar.py")
+// The plugin file is a symlink into the server folder, so resolve its real location first.
+const PLUGIN_DIR = dirname(realpathSync(fileURLToPath(import.meta.url)))
+const EDS_SCRIPT = resolve(PLUGIN_DIR, "../../scripts/calendar/eds_calendar.py")
 const QS = "qs"
-const QS_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
+const QS_SHELL_PID_VARIABLE = "QS_SHELL_PID"
+const QS_NAMED_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
 const NO_ARGUMENTS = { type: "object", properties: {} }
 
 // ============================
@@ -53,8 +57,15 @@ function runEdsCalendar(args: string[]): Promise<string> {
   return runProcess(PYTHON, [...PYTHON_FLAGS, EDS_SCRIPT, ...args])
 }
 
+// The shell that started this server passes its pid; without it, fall back to the shell named `shell`.
+function shellConfigArgs(): string[] {
+  const pid = process.env[QS_SHELL_PID_VARIABLE]
+  if (pid) return ["ipc", "--pid", pid, "call", "shellConfig"]
+  return QS_NAMED_SHELL_ARGS
+}
+
 function runShellConfig(args: string[]): Promise<string> {
-  return runProcess(QS, [...QS_SHELL_ARGS, ...args])
+  return runProcess(QS, [...shellConfigArgs(), ...args])
 }
 
 async function setShellConfig(key: string, value: string): Promise<string> {

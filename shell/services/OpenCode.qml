@@ -4,6 +4,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.common
+import qs.modules.common.functions
 
 Singleton {
     id: root
@@ -11,9 +13,10 @@ Singleton {
     // ============================
     // Config
     // ============================
-    readonly property string workDir: Quickshell.env("HOME") + "/.local/share/quickshell/ai"
+    readonly property string workDir: FileUtils.trimFileProtocol(`${Directories.genericData}/quickshell/ai`)
     readonly property string pluginsDir: root.workDir + "/.opencode/plugins"
-    readonly property string pluginSource: Quickshell.env("HOME") + "/.config/quickshell/shell/opencode/plugins/shell-tools.ts"
+    readonly property string pluginSource: `${Quickshell.shellDir}/opencode/plugins/shell-tools.ts`
+    readonly property string serverScript: `${Quickshell.shellDir}/scripts/ai/opencode-serve.sh`
     readonly property string pluginLink: root.pluginsDir + "/shell-tools.ts"
     readonly property string username: "opencode"
     readonly property int readyPollInterval: 500
@@ -124,8 +127,9 @@ Singleton {
     }
 
     // The password reaches the server only through its environment, never its argv.
+    // The shell pid lets the server's watchdog and plugin find this shell.
     function serverEnvironment(password) {
-        return { OPENCODE_SERVER_PASSWORD: password };
+        return { OPENCODE_SERVER_PASSWORD: password, QS_SHELL_PID: String(Quickshell.processId) };
     }
 
     function handleEventLine(line) {
@@ -151,8 +155,9 @@ Singleton {
         id: serverProcess
         property string port: ""
         property string password: ""
-        // Links the shell's plugin into the server folder, so only the shell's chats load it.
-        command: ["bash", "-c", "mkdir -p \"$1\" && ln -sfn \"$2\" \"$3\" && cd \"$4\" && exec opencode serve --hostname 127.0.0.1 --port \"$5\"", "opencode-serve", root.pluginsDir, root.pluginSource, root.pluginLink, root.workDir, serverProcess.port]
+        // The script links the shell's plugin into the server folder, so only the shell's chats load it,
+        // and stops the server when the shell exits.
+        command: ["bash", root.serverScript, root.pluginsDir, root.pluginSource, root.pluginLink, root.workDir, serverProcess.port]
         environment: root.serverEnvironment(serverProcess.password)
         onStarted: {
             root.readyAttempts = 0;
