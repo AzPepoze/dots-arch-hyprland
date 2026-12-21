@@ -49,7 +49,7 @@ StyledFlickable {
     }
 
     function askAi() {
-        if (typeof Ai.openWithPrompt === "function") Ai.openWithPrompt(root.askAiPrompt())
+        Ai.openWithPrompt(root.askAiPrompt())
     }
 
     // ============================
