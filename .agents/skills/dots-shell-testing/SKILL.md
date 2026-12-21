@@ -64,4 +64,4 @@ tools/nested_hyprland.sh stop
 - Only the headless output `QSTEST` renders; the nested window itself is hidden on `special:qstest`, so `grim` on its other output fails.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
 - `qmllint` gives no usable signal here (silent on broken files). The real checks are the `qs -v` log and screenshots.
-- For AI chat tests use a local mock OpenAI server (OpenAI SSE format) and a scratch provider in the scratch `config.json`; never call a paid API.
+- For AI chat tests the shell starts its own opencode server. Isolate it with scratch XDG_DATA_HOME/XDG_STATE_HOME and copy only ~/.local/share/opencode/auth.json into the scratch data dir; never print key contents.
