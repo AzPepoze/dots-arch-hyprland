@@ -317,9 +317,22 @@ Singleton {
         root.refreshAll();
     }
 
-    Component.onCompleted: {
+    // Restores the saved session after Persistent has loaded states.json.
+    function restoreSession() {
         root.currentSessionId = Persistent.states?.ai?.sessionId ?? "";
+        if (root.serverReady) root.refreshCurrentSession();
+    }
+
+    Component.onCompleted: {
         root.refreshWhenReady();
+        if (Persistent.ready) root.restoreSession();
+    }
+
+    Connections {
+        target: Persistent
+        function onReadyChanged() {
+            if (Persistent.ready) root.restoreSession();
+        }
     }
 
     Connections {
