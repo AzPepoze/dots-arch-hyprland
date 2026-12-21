@@ -33,6 +33,10 @@ Item {
         return Ai.permissions.filter(request => !callIds.includes(request.metadata?.callID));
     }
 
+    function describePermission(request) {
+        return [request.action, ...request.resources].join(" ");
+    }
+
     function takePromptIfVisible() {
         if (!root.visible || Ai.pendingPrompt.length === 0) return;
         messageInputField.text = Ai.takePendingPrompt();
@@ -118,7 +122,7 @@ Item {
                                 wrapMode: Text.WrapAnywhere
                                 font.pixelSize: Appearance.font.pixelSize.smaller
                                 color: Appearance.colors.colSubtext
-                                text: modelData.action
+                                text: root.describePermission(modelData)
                             }
 
                             AiPermissionButtons {
@@ -143,6 +147,7 @@ Item {
                     width: messageListView.width
                     messageData: modelData
                     busy: Ai.busy
+                    awaitingText: modelData.id === Ai.awaitingUserMessageId
                     permissions: Ai.permissions
                 }
             }

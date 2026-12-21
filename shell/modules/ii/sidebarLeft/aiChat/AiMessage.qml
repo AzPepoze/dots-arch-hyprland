@@ -8,6 +8,7 @@ Item {
     id: root
     required property var messageData
     property bool busy: false
+    property bool awaitingText: false
     property var permissions: []
 
     readonly property bool isUser: root.messageData.role === "user"
@@ -16,6 +17,7 @@ Item {
     readonly property int bubbleVerticalPadding: 16
     readonly property int bodyPixelSize: 14
     readonly property real bodyLineHeight: 1.4
+    readonly property int waitingPulseDuration: 600
     readonly property string plainText: root.messageData.parts
         .filter(part => part.type === "text")
         .map(part => part.text)
@@ -77,6 +79,22 @@ Item {
             }
         }
 
+        StyledText {
+            id: waitingDots
+            visible: root.awaitingText
+            Layout.alignment: Qt.AlignRight
+            font.pixelSize: root.bodyPixelSize
+            color: Appearance.colors.colSubtext
+            text: "…"
+
+            SequentialAnimation on opacity {
+                running: waitingDots.visible
+                loops: Animation.Infinite
+                NumberAnimation { from: 0.2; to: 1; duration: root.waitingPulseDuration }
+                NumberAnimation { from: 1; to: 0.2; duration: root.waitingPulseDuration }
+            }
+        }
+
         StyledTextArea {
             id: editor
             visible: root.isUser && root.editing
@@ -109,16 +127,29 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: partLoader.item?.implicitHeight ?? 0
 
+                    function componentFor(part) {
+                        if (part.type === "tool") return toolComponent;
+                        if (part.type === "reasoning") return reasoningComponent;
+                        return textComponent;
+                    }
+
                     Loader {
                         id: partLoader
                         width: partItem.width
-                        sourceComponent: partItem.modelData.type === "tool" ? toolComponent : textComponent
+                        sourceComponent: partItem.componentFor(partItem.modelData)
                     }
 
                     Component {
                         id: textComponent
                         AiTextPart {
-                            text: partItem.modelData.text
+                            text: Ai.partText(partItem.modelData)
+                        }
+                    }
+
+                    Component {
+                        id: reasoningComponent
+                        AiReasoningPart {
+                            part: partItem.modelData
                         }
                     }
 
@@ -135,7 +166,7 @@ Item {
 
         RowLayout {
             id: actions
-            Layout.fillWidth: true
+            Layout.fillWidth: false
             Layout.alignment: root.isUser ? Qt.AlignRight : Qt.AlignLeft
             spacing: 2
             opacity: hover.hovered || root.editing ? 1 : 0

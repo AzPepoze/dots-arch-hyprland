@@ -17,11 +17,14 @@ Singleton {
     readonly property int refreshThrottle: 150
     readonly property int modelRetryInterval: 2000
     readonly property int modelRetryMaxTries: 15
+    readonly property var sessionListEvents: ["session.created", "session.renamed", "session.deleted"]
+    readonly property var deltaEventTypes: ({ "session.text.delta": "text", "session.reasoning.delta": "reasoning" })
 
     // ============================
     // Types
     // ============================
-    // Message: { id, role: "user" | "assistant", text, parts: [text | tool parts] }
+    // Message: { id, role: "user" | "assistant", text, parts: [text | reasoning | tool parts] }
+    // Text and reasoning part: { type, text, time: { created, completed } } (time is missing while streaming)
     // Tool part: { type: "tool", id, name, status, input, output, error }
     // Session: { id, title, updated, busy }
     // Model: { ref: { id, providerID }, providerName, name, context }
@@ -40,11 +43,14 @@ Singleton {
     property var nextSessionModelRef: null
     property string pendingPrompt: ""
     property string lastError: ""
+    // Bumped on every streamed delta, which changes a part's text in place.
+    property int streamRevision: 0
 
     readonly property bool serverReady: OpenCode.ready
     readonly property string serverError: OpenCode.serverError
     readonly property bool busy: root.isSessionBusy(root.currentSession)
     readonly property var currentModelRef: root.pickCurrentModelRef()
+    readonly property string awaitingUserMessageId: root.findAwaitingUserMessageId()
 
     signal promptRequested(string text)
 
@@ -55,6 +61,28 @@ Singleton {
         const time = session?.time ?? {};
         if (time.busy === undefined) return false;
         return time.idle === undefined || time.idle < time.busy;
+    }
+
+    // Reads streamRevision so a binding re-runs after a delta changes the part in place.
+    function partText(part) {
+        void root.streamRevision;
+        return part.text;
+    }
+
+    function hasText(message) {
+        return message.parts.some(part => part.type === "text" && part.text.length > 0);
+    }
+
+    // The user message whose reply has no text yet, or "" when the session is idle or a reply has started.
+    function findAwaitingUserMessageId() {
+        void root.streamRevision;
+        if (!root.busy) return "";
+        for (let index = root.messages.length - 1; index >= 0; index--) {
+            const message = root.messages[index];
+            if (message.role === "user") return message.id;
+            if (root.hasText(message)) return "";
+        }
+        return "";
     }
 
     // The open session's model, else the model picked for the next session, else the default.
@@ -107,6 +135,7 @@ Singleton {
 
     function normalizePart(part) {
         if (part.type === "text") return { type: "text", text: part.text };
+        if (part.type === "reasoning") return { type: "reasoning", text: part.text, time: part.time };
         if (part.type === "tool") return root.normalizeToolPart(part);
         return null;
     }
@@ -180,6 +209,51 @@ Singleton {
             name: model.name,
             context: model.limit?.context ?? 0
         };
+    }
+
+    // ============================
+    // Streaming (deltas edit parts in place; no refresh)
+    // ============================
+    function isRefreshEvent(event) {
+        const type = event.type ?? "";
+        if (type.endsWith(".ended")) return true;
+        if (type.startsWith("session.tool.")) return true;
+        if (type.startsWith("session.execution.")) return true;
+        if (type === "permission.asked") return true;
+        return root.sessionListEvents.includes(type);
+    }
+
+    function handleEvent(event) {
+        if (root.deltaEventTypes[event.type] !== undefined) return root.applyDelta(event);
+        if (root.isRefreshEvent(event)) root.scheduleRefresh();
+    }
+
+    function ensureAssistantMessage(messageId) {
+        const existing = root.messages.find(message => message.id === messageId);
+        if (existing) return existing;
+        const created = { id: messageId, role: "assistant", text: "", parts: [] };
+        root.messages = [...root.messages, created];
+        return created;
+    }
+
+    // Ordinal counts the parts of one kind in the message, so streamed and loaded parts line up.
+    function ensureAssistantPart(message, kind, ordinal) {
+        const count = message.parts.filter(part => part.type === kind).length;
+        for (let added = count; added <= ordinal; added++) {
+            message.parts = [...message.parts, { type: kind, text: "" }];
+        }
+        if (count <= ordinal) root.messages = [...root.messages];
+        return message.parts.filter(part => part.type === kind)[ordinal];
+    }
+
+    function applyDelta(event) {
+        const data = event.data;
+        if (data.sessionID !== root.currentSessionId) return;
+        const kind = root.deltaEventTypes[event.type];
+        const message = root.ensureAssistantMessage(data.assistantMessageID);
+        const part = root.ensureAssistantPart(message, kind, data.ordinal);
+        part.text += data.delta;
+        root.streamRevision += 1;
     }
 
     // ============================
@@ -346,7 +420,7 @@ Singleton {
             root.refreshWhenReady();
         }
         function onEventReceived(event) {
-            root.scheduleRefresh();
+            root.handleEvent(event);
         }
     }
 

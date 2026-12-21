@@ -143,7 +143,10 @@ Chats:
 - Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
-- **Live updates:** the chat reloads while OpenCode streams a reply, at most every 150 ms, and once more when the run ends.
+- **Live updates:** streamed text and reasoning deltas are appended to the open reply in place, with no reload. The chat reloads (at most every 150 ms) when a part ends, on tool and permission events, when a run starts or ends, and on session list changes.
+- **Thinking:** a reasoning part shows as a "Thinking" block above the answer, expanded with the live text while streaming. When it ends it collapses to "Thought for Ns"; click it to expand.
+- **Waiting:** while a run is busy and the reply has no text yet, a pulsing "…" shows under the latest message.
+- **Permissions:** an edit or other permission request shows Allow and Deny in its tool row, or in a banner above the input when no row matches. The shell never answers for you.
 - The current model is marked with a check. Opening the picker reloads the model list.
 - With no model: the picker shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
 - After start, the shell retries the model list every 2 s, up to 15 tries, until OpenCode returns models.
