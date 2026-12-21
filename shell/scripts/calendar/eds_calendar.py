@@ -254,7 +254,9 @@ def read_tasks():
 def create_object(client, ical_text, dry_run):
     if dry_run:
         return {"dry_run": ical_text}
-    ok, uid = client.create_object_sync(ICalGLib.Component.new_from_string(ical_text), ECal.OperationFlags.NONE, None)
+    calendar = ICalGLib.Component.new_from_string(ical_text)
+    component = calendar.get_first_component(ICalGLib.ComponentKind.ANY_COMPONENT)
+    ok, uid = client.create_object_sync(component, ECal.OperationFlags.NONE, None)
     if not ok:
         raise RuntimeError("cannot create object")
     return {"uid": uid}

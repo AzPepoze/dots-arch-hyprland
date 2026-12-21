@@ -22,15 +22,6 @@ ColumnLayout {
     readonly property int sideButtonSize: 36
     readonly property real blurRadius: 64
     readonly property real blurOpacity: 0.25
-    readonly property int centisecondsPerSecond: 100
-    readonly property string timerIcon: "timer"
-    readonly property string todoIcon: "checklist"
-    readonly property int focusIconSize: 18
-    readonly property int focusSpacing: 6
-    readonly property string timerText: root.runningTimerText()
-    readonly property string todoText: root.nextTodoText()
-    readonly property string focusText: root.timerText !== "" ? root.timerText : root.todoText
-    readonly property string focusIcon: root.timerText !== "" ? root.timerIcon : root.todoIcon
 
     spacing: 12
 
@@ -48,17 +39,6 @@ ColumnLayout {
         const minutes = Math.floor(seconds / 60)
         const rest = Math.floor(seconds % 60).toString().padStart(2, "0")
         return `${minutes}:${rest}`
-    }
-
-    function runningTimerText() {
-        if (TimerService.pomodoroRunning) return TimerService.formatSeconds(TimerService.pomodoroSecondsLeft)
-        if (TimerService.stopwatchRunning) return TimerService.formatSeconds(TimerService.stopwatchTime / root.centisecondsPerSecond)
-        return ""
-    }
-
-    function nextTodoText() {
-        const next = Todo.list.find(item => !item.done)
-        return next?.content ?? ""
     }
 
     // ============================
@@ -83,26 +63,6 @@ ColumnLayout {
                 font.pixelSize: Appearance.font.pixelSize.huge
                 color: Appearance.colors.colSubtext
                 text: DateTime.longDate
-            }
-            Item { Layout.fillWidth: true }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            visible: root.focusText !== ""
-            spacing: root.focusSpacing
-
-            Item { Layout.fillWidth: true }
-            MaterialSymbol {
-                text: root.focusIcon
-                iconSize: root.focusIconSize
-                color: Appearance.colors.colSubtext
-            }
-            StyledText {
-                Layout.maximumWidth: root.width - root.focusIconSize - root.focusSpacing
-                elide: Text.ElideRight
-                font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
-                text: root.focusText
             }
             Item { Layout.fillWidth: true }
         }

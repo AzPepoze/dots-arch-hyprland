@@ -155,6 +155,7 @@ ColumnLayout {
     // Header
     // ============================
     RowLayout {
+        visible: !CalendarSync.notConnected
         Layout.fillWidth: true
         spacing: root.headerSpacing
 
@@ -210,6 +211,7 @@ ColumnLayout {
     // Views
     // ============================
     StackLayout {
+        visible: !CalendarSync.notConnected
         Layout.fillWidth: true
         Layout.fillHeight: true
         currentIndex: root.viewMode === root.scheduleMode ? 1 : 0
@@ -248,6 +250,12 @@ ColumnLayout {
             Layout.fillHeight: true
             groups: root.scheduleGroups
         }
+    }
+
+    SystemCenterNotConnected {
+        visible: CalendarSync.notConnected
+        Layout.fillWidth: true
+        Layout.fillHeight: true
     }
 
     Component.onCompleted: root.loadVisibleRange()
