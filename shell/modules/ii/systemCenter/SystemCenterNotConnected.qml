@@ -8,12 +8,13 @@ import Quickshell
 /**
  * Shown in place of Google Calendar and Tasks when no Google account is linked or reading fails.
  */
-ColumnLayout {
+StyledFlickable {
     id: root
 
     // ============================
     // Config
     // ============================
+    property bool compact: false
     readonly property var settingsCommand: ["gnome-control-center", "online-accounts"]
     readonly property var steps: [
         Translation.tr("1. Open <b>Settings → Online Accounts</b>"),
@@ -21,16 +22,23 @@ ColumnLayout {
         Translation.tr("3. Turn on <b>Calendar</b> and <b>Tasks</b>")
     ]
     readonly property int stepSpacing: 6
+    readonly property int columnSpacing: root.compact ? 7 : 14
     readonly property int buttonSpacing: 10
 
-    spacing: 14
-    Layout.maximumWidth: parent.width
+    contentWidth: width
+    contentHeight: content.implicitHeight
+    clip: true
 
     // ============================
     // Helpers
     // ============================
+    function errorReason() {
+        if (CalendarSync.error !== "") return CalendarSync.error
+        return Translation.tr("no Google account found in Online Accounts")
+    }
+
     function askAiPrompt() {
-        return Translation.tr("My Google Calendar/Tasks won't connect in the shell. Error: %1. Help me fix it.").arg(CalendarSync.error)
+        return Translation.tr("My Google Calendar/Tasks won't connect in the shell. Error: %1. Help me fix it.").arg(root.errorReason())
     }
 
     // ============================
@@ -47,47 +55,78 @@ ColumnLayout {
     // ============================
     // Content
     // ============================
-    StyledText {
-        Layout.fillWidth: true
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        font.pixelSize: Appearance.font.pixelSize.large
-        font.weight: Font.Bold
-        color: Appearance.colors.colOnLayer1
-        text: Translation.tr("Google account not connected")
-    }
-
     ColumnLayout {
-        Layout.fillWidth: true
-        spacing: root.stepSpacing
+        id: content
+        width: root.width
+        spacing: root.columnSpacing
 
-        Repeater {
-            model: root.steps
-            delegate: StyledText {
-                required property var modelData
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignLeft
-                wrapMode: Text.Wrap
-                textFormat: Text.RichText
-                font.pixelSize: Appearance.font.pixelSize.small
-                color: Appearance.colors.colSubtext
-                text: modelData
+        StyledText {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: root.compact ? Text.NoWrap : Text.Wrap
+            elide: root.compact ? Text.ElideRight : Text.ElideNone
+            font.pixelSize: root.compact ? Appearance.font.pixelSize.normal : Appearance.font.pixelSize.large
+            font.weight: Font.Bold
+            color: Appearance.colors.colOnLayer1
+            text: root.compact ? Translation.tr("Google not connected") : Translation.tr("Google account not connected")
+        }
+
+        StyledText {
+            visible: root.compact
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.small
+            color: Appearance.colors.colSubtext
+            text: Translation.tr("Set it up in the calendar card.")
+        }
+
+        ColumnLayout {
+            visible: !root.compact
+            Layout.fillWidth: true
+            spacing: root.stepSpacing
+
+            Repeater {
+                model: root.steps
+                delegate: StyledText {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.Wrap
+                    textFormat: Text.RichText
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.colors.colSubtext
+                    text: modelData
+                }
             }
         }
-    }
 
-    RowLayout {
-        Layout.alignment: Qt.AlignHCenter
-        Layout.maximumWidth: root.width
-        spacing: root.buttonSpacing
+        Flow {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: root.buttonSpacing
 
-        DialogButton {
-            buttonText: Translation.tr("Open settings")
-            onClicked: root.openSettings()
-        }
-        DialogButton {
-            buttonText: Translation.tr("Ask AI to help")
-            onClicked: root.askAi()
+            DialogButton {
+                visible: !root.compact
+                buttonText: Translation.tr("Open settings")
+                onClicked: root.openSettings()
+            }
+            DialogButton {
+                visible: !root.compact
+                buttonText: Translation.tr("Ask AI to help")
+                onClicked: root.askAi()
+            }
+            RippleButtonWithIcon {
+                visible: root.compact
+                materialIcon: "settings"
+                mainText: Translation.tr("Settings")
+                onClicked: root.openSettings()
+            }
+            RippleButtonWithIcon {
+                visible: root.compact
+                materialIcon: "auto_awesome"
+                mainText: Translation.tr("Ask AI")
+                onClicked: root.askAi()
+            }
         }
     }
 }

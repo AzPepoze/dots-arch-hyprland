@@ -106,6 +106,7 @@ Item {
         }
 
         SystemCenterNotConnected {
+            compact: true
             visible: CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.fillHeight: true
