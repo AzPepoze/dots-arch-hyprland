@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs `opencode serve` for the shell and stops it when the shell exits.
 # Args: <plugins dir> <plugin source> <plugin link> <work dir> <port>
-# Env: QS_SHELL_PID (the shell's pid), OPENCODE_SERVER_PASSWORD (read by opencode, never in argv)
+# Env: QS_SHELL_PID (the shell's pid), XDG_RUNTIME_DIR (holds the server pid file),
+#      OPENCODE_SERVER_PASSWORD (read by opencode, never in argv)
 
 # ============================
 # Config
@@ -19,6 +20,32 @@ serverPid=""
 linkPlugin() {
     local pluginsDir="$1" pluginSource="$2" pluginLink="$3"
     mkdir -p "$pluginsDir" && ln -sfn "$pluginSource" "$pluginLink"
+}
+
+pidFileFor() {
+    local runtimeDir="$1" shellPid="$2"
+    printf '%s/quickshell-ai/server-%s.pid' "$runtimeDir" "$shellPid"
+}
+
+isOpencodeServe() {
+    local pid="$1" cmdline
+    cmdline=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 1
+    [[ "$cmdline" == *"opencode serve"* ]]
+}
+
+# A server left by a killed watchdog (qs reload) is stopped before a new one starts.
+killStaleServer() {
+    local pidFile="$1" stalePid
+    [[ -f "$pidFile" ]] || return 0
+    stalePid=$(<"$pidFile")
+    if [[ "$stalePid" =~ ^[0-9]+$ ]] && isOpencodeServe "$stalePid"; then
+        kill "$stalePid" 2>/dev/null
+    fi
+}
+
+writeServerPid() {
+    local pidFile="$1"
+    mkdir -p "$(dirname "$pidFile")" && printf '%s\n' "$serverPid" > "$pidFile"
 }
 
 shellIsRunning() {
@@ -56,10 +83,15 @@ watchShell() {
 # ============================
 main() {
     local pluginsDir="$1" pluginSource="$2" pluginLink="$3" workDir="$4" port="$5"
+    local pidFile
+    : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
+    pidFile=$(pidFileFor "$XDG_RUNTIME_DIR" "$QS_SHELL_PID")
     linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink"
     cd "$workDir" || exit 1
     trap 'stopServer; exit 0' TERM INT
+    killStaleServer "$pidFile"
     startServer "$port"
+    writeServerPid "$pidFile"
     watchShell
     stopServer
 }
