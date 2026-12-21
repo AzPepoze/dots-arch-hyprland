@@ -186,6 +186,7 @@ Normal, plus:
 - **Code changes:** a fresh `verify` agent (not the implementer).
   - Once per change, or once per merge for parallel slices.
   - Its file holds the checks and the report format.
+  - At most 3-4 drive checks per verify agent; split longer lists into parallel agents so none hits its turn limit.
 - I never run, click or simulate the app myself. Agents do every test run; I review only their final reports.
 - I read its report, spot-check the key evidence, and read the diff lines it flags.
   - Missing check or thin evidence: send it back.
@@ -237,6 +238,7 @@ Normal, plus:
 - Owned files and acceptance criteria.
 - Concrete values, never "make it look good". Can't write the values? The design isn't done.
 - Facts at the scope they were proven (one distro or case is not "all").
+- Outside facts it depends on (env vars, config merge, paths, API behaviour) proven by a quick run first, never assumed.
 - An automated check that fails on a wrong result (logic only).
 - For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` loops on and `verify` re-runs.
 - My decisions quoted verbatim, and the full scope (no step dropped).
@@ -244,6 +246,10 @@ Normal, plus:
 
 **Running agents**
 - Parallel agents each get their own worktree, test database and env file.
+  - Also their own named test instance (display, server, scratch dir).
+- The test harness is checked to run before any agent tests with it.
+- Before spawning or re-spawning: `ListAgents`. A "finished" notice after a resume may be false; an old agent may still run.
+- AI or tool tests: real write tools disabled or mocked before the run.
 - Parallel agents skip heavy steps; I run those once per merge.
 - Parallel workers share a `flock` or split CPU.
 - I filter my own output too (`head`, `grep`).
