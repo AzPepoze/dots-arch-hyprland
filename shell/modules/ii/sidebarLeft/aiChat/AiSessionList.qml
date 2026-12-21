@@ -17,6 +17,7 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.maximumHeight: implicitHeight
             spacing: 6
 
             AiMessageControlButton {
@@ -52,6 +53,7 @@ Rectangle {
             delegate: AiSessionRow {
                 required property var modelData
                 session: modelData
+                width: ListView.view.width
                 onCloseRequested: root.closeRequested()
             }
         }

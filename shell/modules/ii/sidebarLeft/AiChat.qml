@@ -174,7 +174,8 @@ Item {
 
     AiSessionList {
         id: sessionList
-        anchors.fill: parent
+        width: root.width
+        height: root.height
         x: root.sessionListOpen ? 0 : -root.width
         visible: x > -root.width
         onCloseRequested: root.sessionListOpen = false
