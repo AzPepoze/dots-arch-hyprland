@@ -22,6 +22,15 @@ linkPlugin() {
     mkdir -p "$pluginsDir" && ln -sfn "$pluginSource" "$pluginLink"
 }
 
+# The config sits in the plugin's folder (shell/opencode/), one level above plugins/.
+linkConfig() {
+    local pluginsDir="$1" pluginSource="$2"
+    local configSource configLink
+    configSource="$(dirname "$(dirname "$pluginSource")")/opencode.json"
+    configLink="$(dirname "$pluginsDir")/opencode.json"
+    ln -sfn "$configSource" "$configLink"
+}
+
 pidFileFor() {
     local runtimeDir="$1" shellPid="$2"
     printf '%s/quickshell-ai/server-%s.pid' "$runtimeDir" "$shellPid"
@@ -87,6 +96,7 @@ main() {
     : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
     pidFile=$(pidFileFor "$XDG_RUNTIME_DIR" "$QS_SHELL_PID")
     linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink"
+    linkConfig "$pluginsDir" "$pluginSource"
     cd "$workDir" || exit 1
     trap 'stopServer; exit 0' TERM INT
     killStaleServer "$pidFile"
