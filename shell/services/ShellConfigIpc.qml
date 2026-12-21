@@ -37,8 +37,8 @@ Scope {
             return root.getShellConfig(key)
         }
 
-        function set(key: string, valueJson: string): void {
-            root.setShellConfig(key, valueJson)
+        function set(key: string, valueText: string): void {
+            root.setShellConfig(key, valueText)
         }
     }
 }
