@@ -63,6 +63,7 @@ tools/nested_hyprland.sh stop
 ## Gotchas
 
 - Check a panel's monitor with `hyprctl layers` (nested env sourced): its namespace must sit under `QSTEST`.
+- `start` adds a live window rule (class `aquamarine`) so the nested window opens straight on `special:qstest` with no focus change. It stays until Hyprland reloads its config.
 - Only the headless output `QSTEST` renders; the nested window itself is hidden on `special:qstest`, so `grim` on its other output fails.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
 - `qmllint` gives no usable signal here (silent on broken files). The real checks are the `qs -v` log and screenshots.
