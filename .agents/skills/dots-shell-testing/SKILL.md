@@ -41,9 +41,10 @@ echo greeted > $C/state/quickshell/user/first_run.txt
 source "$ENV_FILE"; XDG_CONFIG_HOME=$C/config XDG_STATE_HOME=$C/state XDG_CACHE_HOME=$C/cache XDG_DATA_HOME=$C/data qs -p <scratch>/shell -v > $C/qs.log 2>&1 &
 ```
 
-4. Open a panel on it by pid:
+4. Focus the headless output, then open a panel on it by pid. Panels open on the focused monitor; without the focus step they land on the hidden nested window output and the screenshot is empty:
 
 ```
+source "$ENV_FILE"; hyprctl dispatch "hl.dsp.focus({ monitor = \"QSTEST\" })"
 source "$ENV_FILE"; qs -p <scratch>/shell ipc --pid <pid> call systemCenter toggle
 ```
 
@@ -61,6 +62,7 @@ tools/nested_hyprland.sh stop
 
 ## Gotchas
 
+- Check a panel's monitor with `hyprctl layers` (nested env sourced): its namespace must sit under `QSTEST`.
 - Only the headless output `QSTEST` renders; the nested window itself is hidden on `special:qstest`, so `grim` on its other output fails.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
 - `qmllint` gives no usable signal here (silent on broken files). The real checks are the `qs -v` log and screenshots.
