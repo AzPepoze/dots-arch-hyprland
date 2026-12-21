@@ -120,6 +120,31 @@ Stuck?
 - **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. Empty output means the account is not synced yet: redo step 3.
 - **"Running gnome-control-center is only supported under GNOME":** the command in step 1 was run without `XDG_CURRENT_DESKTOP=GNOME`.
 
+## AI chat (OpenCode)
+
+The AI chat (left sidebar **Intelligence** page and the right panel **AI** tab) is a client for [OpenCode](https://opencode.ai). The shell stores no providers, models or API keys: OpenCode owns them.
+
+Setup:
+1. Install OpenCode (`opencode` on `PATH`).
+2. Add a provider in a terminal: `opencode auth login`. Models come from your OpenCode config and `opencode auth`.
+3. Open the chat. The shell starts `opencode serve` on a random localhost port with a random password, as a child process. It ends with the shell.
+
+What the shell sets when it starts the server:
+- `OPENCODE_CONFIG_DIR=~/.config/quickshell/shell/opencode` (the shell's own OpenCode plugin dir). Your normal `~/.config/opencode` is not changed.
+- Working folder `~/.local/share/quickshell/ai`. OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
+
+Chats:
+- Sessions live in OpenCode. The shell keeps only the last open session id (`states.ai.sessionId` in the shell's persistent state).
+- Header: model picker (grouped by provider, with the context limit), session title, **☰** (chat list), **+** (new chat).
+- Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
+- Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
+- **Enter** sends, **Shift+Enter** adds a line.
+- With no model: the picker shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
+
+Stuck?
+- **Chat says "OpenCode server is not reachable" or "did not start":** run `opencode serve --help` in a terminal; check that `opencode` is on `PATH`.
+- **Picker is empty:** run `opencode auth login`, then reopen the chat.
+
 ### OpenCode shell tools plugin
 
 `shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs -c shell ipc call shellConfig get|set`, served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run.
