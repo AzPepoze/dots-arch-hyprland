@@ -16,8 +16,16 @@ Item {
     Component.onCompleted: root.takePromptIfVisible()
     onVisibleChanged: root.takePromptIfVisible()
 
+    function collectCallIds() {
+        const callIds = [];
+        for (const message of Array.from(Ai.messages)) {
+            for (const part of Array.from(message.parts)) callIds.push(part.id);
+        }
+        return callIds;
+    }
+
     function findUnmatchedPermissions() {
-        const callIds = Ai.messages.flatMap(message => message.parts.map(part => part.id));
+        const callIds = root.collectCallIds();
         return Ai.permissions.filter(request => !callIds.includes(request.metadata?.callID));
     }
 
