@@ -130,8 +130,9 @@ Setup:
 3. Open the chat. The shell starts `opencode serve` on a random localhost port with a random password, as a child process. It ends with the shell.
 
 What the shell does when it starts the server:
-- Working folder `~/.local/share/quickshell/ai`. OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
-- Links `~/.local/share/quickshell/ai/.opencode/plugins/shell-tools.ts` to the shell's plugin (`shell/opencode/plugins/shell-tools.ts`). OpenCode loads plugins from the working folder's `.opencode/plugins/`.
+- Working folder `$XDG_DATA_HOME/quickshell/ai` (default `~/.local/share/quickshell/ai`). OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
+- Runs `shell/scripts/ai/opencode-serve.sh`, which links `<working folder>/.opencode/plugins/shell-tools.ts` to the running shell's plugin (`opencode/plugins/shell-tools.ts` in the shell folder). OpenCode loads plugins from the working folder's `.opencode/plugins/`.
+- Passes the shell's pid as `QS_SHELL_PID`. The script checks that pid every 2 s and stops the server when the shell is gone; a SIGTERM to the script stops it too.
 - Sets no `OPENCODE_CONFIG_DIR`. Providers, models and plugins from `~/.config/opencode` are used as is.
 
 Chats:
@@ -150,9 +151,9 @@ Stuck?
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs -c shell ipc call shellConfig get|set`, served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run.
 
-The plugin loads only in the shell's working folder, `~/.local/share/quickshell/ai/.opencode/plugins/`. The shell links it there on each server start. Normal OpenCode in any other folder does not load it, and no environment variable is needed.
+The plugin loads only in the shell's working folder, `<working folder>/.opencode/plugins/`. The shell links it there on each server start. Normal OpenCode in any other folder does not load it, and no environment variable is needed.
 
 ## Lock screen
 
