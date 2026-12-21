@@ -11,9 +11,10 @@ Singleton {
     // ============================
     // Config
     // ============================
-    readonly property string configDirEnvName: "OPENCODE_CONFIG_DIR"
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/quickshell/shell/opencode"
     readonly property string workDir: Quickshell.env("HOME") + "/.local/share/quickshell/ai"
+    readonly property string pluginsDir: root.workDir + "/.opencode/plugins"
+    readonly property string pluginSource: Quickshell.env("HOME") + "/.config/quickshell/shell/opencode/plugins/shell-tools.ts"
+    readonly property string pluginLink: root.pluginsDir + "/shell-tools.ts"
     readonly property string username: "opencode"
     readonly property int readyPollInterval: 500
     readonly property int readyMaxAttempts: 60
@@ -124,10 +125,7 @@ Singleton {
 
     // The password reaches the server only through its environment, never its argv.
     function serverEnvironment(password) {
-        const env = {};
-        env.OPENCODE_SERVER_PASSWORD = password;
-        env[root.configDirEnvName] = root.configDir;
-        return env;
+        return { OPENCODE_SERVER_PASSWORD: password };
     }
 
     function handleEventLine(line) {
@@ -153,7 +151,8 @@ Singleton {
         id: serverProcess
         property string port: ""
         property string password: ""
-        command: ["bash", "-c", "mkdir -p \"$1\" && cd \"$1\" && exec opencode serve --hostname 127.0.0.1 --port \"$2\"", "opencode-serve", root.workDir, serverProcess.port]
+        // Links the shell's plugin into the server folder, so only the shell's chats load it.
+        command: ["bash", "-c", "mkdir -p \"$1\" && ln -sfn \"$2\" \"$3\" && cd \"$4\" && exec opencode serve --hostname 127.0.0.1 --port \"$5\"", "opencode-serve", root.pluginsDir, root.pluginSource, root.pluginLink, root.workDir, serverProcess.port]
         environment: root.serverEnvironment(serverProcess.password)
         onStarted: {
             root.readyAttempts = 0;
