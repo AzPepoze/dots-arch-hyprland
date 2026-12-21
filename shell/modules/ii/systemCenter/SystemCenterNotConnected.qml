@@ -16,14 +16,15 @@ ColumnLayout {
     // ============================
     readonly property var settingsCommand: ["gnome-control-center", "online-accounts"]
     readonly property var steps: [
-        Translation.tr("1. Open Settings → Online Accounts"),
-        Translation.tr("2. Add Google"),
-        Translation.tr("3. Turn on Calendar and Tasks")
+        Translation.tr("1. Open <b>Settings → Online Accounts</b>"),
+        Translation.tr("2. Add <b>Google</b>"),
+        Translation.tr("3. Turn on <b>Calendar</b> and <b>Tasks</b>")
     ]
     readonly property int stepSpacing: 6
     readonly property int buttonSpacing: 10
 
     spacing: 14
+    Layout.maximumWidth: parent.width
 
     // ============================
     // Helpers
@@ -57,13 +58,17 @@ ColumnLayout {
     }
 
     ColumnLayout {
-        Layout.alignment: Qt.AlignHCenter
+        Layout.fillWidth: true
         spacing: root.stepSpacing
 
         Repeater {
             model: root.steps
             delegate: StyledText {
                 required property var modelData
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignLeft
+                wrapMode: Text.Wrap
+                textFormat: Text.RichText
                 font.pixelSize: Appearance.font.pixelSize.small
                 color: Appearance.colors.colSubtext
                 text: modelData
@@ -73,6 +78,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.alignment: Qt.AlignHCenter
+        Layout.maximumWidth: root.width
         spacing: root.buttonSpacing
 
         DialogButton {

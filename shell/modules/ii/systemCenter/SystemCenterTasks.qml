@@ -72,6 +72,7 @@ Item {
 
         SecondaryTabBar {
             id: tabBar
+            visible: !CalendarSync.notConnected
             currentIndex: 0
 
             Repeater {
