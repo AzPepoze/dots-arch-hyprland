@@ -133,11 +133,13 @@ What the shell does when it starts the server:
 - Working folder `$XDG_DATA_HOME/quickshell/ai` (default `~/.local/share/quickshell/ai`). OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
 - Runs `shell/scripts/ai/opencode-serve.sh`, which links `<working folder>/.opencode/plugins/shell-tools.ts` to the running shell's plugin (`opencode/plugins/shell-tools.ts` in the shell folder). OpenCode loads plugins from the working folder's `.opencode/plugins/`.
 - Passes the shell's pid as `QS_SHELL_PID`. The script checks that pid every 2 s and stops the server when the shell is gone; a SIGTERM to the script stops it too.
+- Writes the server pid to `$XDG_RUNTIME_DIR/quickshell-ai/server-<shell pid>.pid`. On start it stops the server named in that file (only if it is still `opencode serve`), so a `qs` reload that kills the script leaves no orphan server.
 - Sets no `OPENCODE_CONFIG_DIR`. Providers, models and plugins from `~/.config/opencode` are used as is.
 
 Chats:
 - Sessions live in OpenCode. The shell keeps only the last open session id (`states.ai.sessionId` in the shell's persistent state).
 - Header: model picker (grouped by provider, with the context limit), session title, **☰** (chat list), **+** (new chat).
+- Chat list: opens over the whole chat area (its header replaces the chat header); the chat header and messages are hidden while it is open. The model picker closes when it opens.
 - Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
