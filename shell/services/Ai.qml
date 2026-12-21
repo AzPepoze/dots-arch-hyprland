@@ -306,16 +306,22 @@ Singleton {
     // ============================
     // Wiring
     // ============================
+    // Loads models and sessions once the OpenCode server answers.
+    function refreshWhenReady() {
+        if (!OpenCode.ready) return;
+        root.refreshModels();
+        root.refreshAll();
+    }
+
     Component.onCompleted: {
         root.currentSessionId = Persistent.states?.ai?.sessionId ?? "";
+        root.refreshWhenReady();
     }
 
     Connections {
         target: OpenCode
         function onReadyChanged() {
-            if (!OpenCode.ready) return;
-            root.refreshModels();
-            root.refreshAll();
+            root.refreshWhenReady();
         }
         function onEventReceived(event) {
             refreshTimer.restart();
