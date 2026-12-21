@@ -63,7 +63,7 @@ Super+G opens a full-screen panel over a slowly moving dark gradient. Press Supe
 | Column | Shows |
 |--------|-------|
 | Left | CPU, RAM, GPU (AMD) and network graphs; sound with **Output** (speaker volume, per-app volume) and **Input** (mic) tabs, device picker at the bottom |
-| Middle | Clock and date, the running timer or the next todo, the calendar, the music player |
+| Middle | Clock and date, the calendar, the music player |
 | Right | Uptime, battery and Bluetooth device battery, PC-usage heatmap, tabs: **AI**, **Todo** (Google Tasks), **Timer**, **Stopwatch**, **Notes**, **Notifications** |
 
 - **Calendar:** **Month** shows each event as a colored bar across its days; click a day to list its events on the right. **Schedule** lists the next 60 days that have events. The color comes from the event name, so the same name keeps its color.
@@ -95,6 +95,7 @@ systemctl --user restart evolution-source-registry
 
 - **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` refreshes every 5 minutes.
 - **Only Google sources are used.** Local calendars and task lists are skipped.
+- **Not connected:** with no Google source, or a failed source read, the calendar and the **Todo** tab show the steps to link a Google account, with **Open settings** and **Ask AI to help** buttons.
 - **Hide a calendar:** turn it off in evolution-data-server (for example in GNOME Calendar or Evolution). The panel shows only calendars that are on.
 - **Command line** (also what the AI tools run):
 
