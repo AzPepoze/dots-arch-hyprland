@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import qs
 import qs.modules.common
+import "ai"
 import Quickshell
 import QtQuick
 
@@ -15,19 +16,24 @@ Singleton {
     readonly property int sessionListLimit: 100
     readonly property int messageListLimit: 200
     readonly property int refreshThrottle: 150
+    readonly property int deltaFlushInterval: 50
+    readonly property int retireDelay: 1000
     readonly property int modelRetryInterval: 2000
     readonly property int modelRetryMaxTries: 15
+    readonly property string agentId: "assistant"
+    readonly property string instructionsKey: "desktop"
     readonly property var sessionListEvents: ["session.created", "session.renamed", "session.deleted"]
+    readonly property var messageEventPrefixes: ["session.step.", "session.text.", "session.reasoning.", "session.tool."]
     readonly property var deltaEventTypes: ({ "session.text.delta": "text", "session.reasoning.delta": "reasoning" })
 
     // ============================
     // Types
     // ============================
-    // Message: { id, role: "user" | "assistant", text, parts: [text | reasoning | tool parts] }
-    // Text and reasoning part: { type, text, time: { created, completed } } (time is missing while streaming)
-    // Tool part: { type: "tool", id, name, status, input, output, error }
+    // Message: AiMessageObject { id, role, text, parts, created, firstToken, completed, tokens }
+    // Part: AiPartObject { type, text, streaming, created, completed } plus tool fields { id, name, status, input, output, error }
+    // Tokens: { input, output, reasoning, cacheRead, cacheWrite }
     // Session: { id, title, updated, busy }
-    // Model: { ref: { id, providerID }, providerName, name, context }
+    // Model: { ref: { id, providerID }, providerName, name, context, variants: [variant ids] }
 
     // ============================
     // State
@@ -43,16 +49,28 @@ Singleton {
     property var nextSessionModelRef: null
     property string pendingPrompt: ""
     property string lastError: ""
-    // Bumped on every streamed delta, which changes a part's text in place.
-    property int streamRevision: 0
+    property string effort: ""
+    property string awaitingUserMessageId: ""
+    property var deltaQueue: []
+    property var retiredObjects: []
+    property var sentInstructions: ({})
 
     readonly property bool serverReady: OpenCode.ready
     readonly property string serverError: OpenCode.serverError
     readonly property bool busy: root.isSessionBusy(root.currentSession)
     readonly property var currentModelRef: root.pickCurrentModelRef()
-    readonly property string awaitingUserMessageId: root.findAwaitingUserMessageId()
+    readonly property var currentModel: root.findModelEntry(root.currentModelRef)
+    readonly property var effortLevels: root.currentModel?.variants ?? []
+    readonly property real contextLimit: root.currentModel?.context ?? 0
+    readonly property var lastFinishedMessage: root.findLastMessage(message => message.role === "assistant" && message.completed > 0)
+    readonly property real tokensPerSecond: root.computeTokensPerSecond(root.lastFinishedMessage)
+    readonly property var lastTokenMessage: root.findLastMessage(message => message.role === "assistant" && message.tokens.input !== undefined)
+    readonly property real contextUsed: root.computeContextUsed(root.lastTokenMessage)
 
     signal promptRequested(string text)
+    signal responseFinished()
+
+    onBusyChanged: root.updateAwaiting()
 
     // ============================
     // Helpers
@@ -63,19 +81,33 @@ Singleton {
         return time.idle === undefined || time.idle < time.busy;
     }
 
-    // Reads streamRevision so a binding re-runs after a delta changes the part in place.
-    function partText(part) {
-        void root.streamRevision;
-        return part.text;
+    function sameItems(first, second) {
+        return first.length === second.length && first.every((item, index) => item === second[index]);
+    }
+
+    function setIfChanged(target, key, value) {
+        if (JSON.stringify(target[key]) === JSON.stringify(value)) return;
+        target[key] = value;
     }
 
     function hasText(message) {
         return message.parts.some(part => part.type === "text" && part.text.length > 0);
     }
 
+    function findMessage(messageId) {
+        return root.messages.find(message => message.id === messageId) ?? null;
+    }
+
+    function findLastMessage(predicate) {
+        for (let index = root.messages.length - 1; index >= 0; index--) {
+            const message = root.messages[index];
+            if (predicate(message)) return message;
+        }
+        return null;
+    }
+
     // The user message whose reply has no text yet, or "" when the session is idle or a reply has started.
     function findAwaitingUserMessageId() {
-        void root.streamRevision;
         if (!root.busy) return "";
         for (let index = root.messages.length - 1; index >= 0; index--) {
             const message = root.messages[index];
@@ -85,12 +117,51 @@ Singleton {
         return "";
     }
 
+    function updateAwaiting() {
+        root.awaitingUserMessageId = root.findAwaitingUserMessageId();
+    }
+
     // The open session's model, else the model picked for the next session, else the default.
     function pickCurrentModelRef() {
         const sessionModel = root.currentSession?.model;
         if (sessionModel) return sessionModel;
         if (root.nextSessionModelRef) return root.nextSessionModelRef;
         return root.defaultModelRef;
+    }
+
+    function isSameModel(first, second) {
+        return first?.id === second?.id && first?.providerID === second?.providerID;
+    }
+
+    function findModelEntry(modelRef) {
+        return root.models.find(model => root.isSameModel(model.ref, modelRef)) ?? null;
+    }
+
+    function supportsVariant(modelRef, variant) {
+        const entry = root.findModelEntry(modelRef);
+        return entry !== null && entry.variants.includes(variant);
+    }
+
+    // Adds the chosen effort to a model reference only when that model has the variant.
+    function withEffort(modelRef) {
+        const body = { id: modelRef.id, providerID: modelRef.providerID };
+        if (!root.supportsVariant(modelRef, root.effort)) return body;
+        body.variant = root.effort;
+        return body;
+    }
+
+    function computeTokensPerSecond(message) {
+        if (!message || message.firstToken <= 0) return 0;
+        const seconds = (message.completed - message.firstToken) / 1000;
+        if (seconds <= 0) return 0;
+        return (message.tokens.output ?? 0) / seconds;
+    }
+
+    function computeContextUsed(message) {
+        if (!message) return 0;
+        const tokens = message.tokens;
+        const fresh = (tokens.input ?? 0) + (tokens.output ?? 0) + (tokens.reasoning ?? 0);
+        return fresh + (tokens.cacheRead ?? 0) + (tokens.cacheWrite ?? 0);
     }
 
     function sessionSummary(session) {
@@ -110,18 +181,179 @@ Singleton {
         root.lastError = json?.message ?? `Request failed (${status})`;
     }
 
+    // Destroyed later, so no view still holds a removed object when it goes.
+    function retireObjects(objects) {
+        root.retiredObjects = root.retiredObjects.concat(objects);
+        retireTimer.restart();
+    }
+
+    function destroyRetired() {
+        for (const object of root.retiredObjects) object.destroy();
+        root.retiredObjects = [];
+    }
+
+    function retireMessages(messages) {
+        for (const message of messages) root.retireObjects([...message.parts, message]);
+    }
+
+    function setMessages(next) {
+        if (root.sameItems(next, root.messages)) return;
+        root.messages = next;
+    }
+
+    function clearMessages() {
+        root.retireMessages(root.messages);
+        root.setMessages([]);
+    }
+
+    function dropDeltas() {
+        deltaTimer.stop();
+        root.deltaQueue = [];
+    }
+
     function clearSelection() {
+        root.dropDeltas();
         root.currentSessionId = "";
         root.currentSession = null;
-        root.messages = [];
+        root.clearMessages();
         root.permissions = [];
+        root.updateAwaiting();
         Persistent.states.ai.sessionId = "";
     }
 
     // ============================
-    // Message normalizing
+    // Message objects (created once, then updated in place)
     // ============================
-    function normalizeToolPart(part) {
+    Component {
+        id: messageFactory
+        AiMessageObject {}
+    }
+
+    Component {
+        id: partFactory
+        AiPartObject {}
+    }
+
+    function createMessage(snapshot) {
+        const message = messageFactory.createObject(root, {});
+        root.updateMessage(message, snapshot);
+        return message;
+    }
+
+    function createPart(snapshot) {
+        const part = partFactory.createObject(root, {});
+        root.updatePart(part, snapshot);
+        return part;
+    }
+
+    function updatePart(part, snapshot) {
+        const keepStreamedText = part.streaming && (snapshot.text ?? "").length < part.text.length;
+        for (const key of Object.keys(snapshot)) {
+            if (key === "text" && keepStreamedText) continue;
+            root.setIfChanged(part, key, snapshot[key]);
+        }
+        if (snapshot.completed > 0) root.setIfChanged(part, "streaming", false);
+    }
+
+    function updateMessage(message, snapshot) {
+        for (const key of Object.keys(snapshot)) {
+            if (key !== "parts") root.setIfChanged(message, key, snapshot[key]);
+        }
+        root.updateParts(message, snapshot.parts);
+    }
+
+    // Text and reasoning parts match by kind and order; tool parts match by call id.
+    function keyedParts(parts) {
+        const counts = {};
+        return parts.map(part => {
+            const count = counts[part.type] ?? 0;
+            counts[part.type] = count + 1;
+            const key = part.type === "tool" ? `tool:${part.id}` : `${part.type}:${count}`;
+            return { key: key, part: part };
+        });
+    }
+
+    function mergePart(existing, snapshot) {
+        if (!existing) return root.createPart(snapshot);
+        root.updatePart(existing, snapshot);
+        return existing;
+    }
+
+    // Reassigns message.parts only when a part was added, removed or moved.
+    function updateParts(message, snapshots) {
+        const existingByKey = {};
+        for (const entry of root.keyedParts(message.parts)) existingByKey[entry.key] = entry.part;
+        const next = root.keyedParts(snapshots).map(entry => root.mergePart(existingByKey[entry.key], entry.part));
+        const removed = message.parts.filter(part => !next.includes(part));
+        root.retireObjects(removed);
+        if (!root.sameItems(next, message.parts)) message.parts = next;
+    }
+
+    function ensureAssistantMessage(messageId) {
+        const existing = root.findMessage(messageId);
+        if (existing) return existing;
+        const created = root.createMessage({ id: messageId, role: "assistant", text: "", created: Date.now(), firstToken: 0, completed: 0, tokens: {}, parts: [] });
+        root.setMessages([...root.messages, created]);
+        return created;
+    }
+
+    // Ordinal counts the parts of one kind in the message, so streamed and loaded parts line up.
+    function ensureAssistantPart(message, kind, ordinal) {
+        const parts = message.parts.filter(part => part.type === kind);
+        if (parts.length > ordinal) return parts[ordinal];
+        const added = [];
+        for (let index = parts.length; index <= ordinal; index++) {
+            added.push(root.createPart({ type: kind, text: "", streaming: true, created: Date.now(), completed: 0 }));
+        }
+        message.parts = [...message.parts, ...added];
+        return added[added.length - 1];
+    }
+
+    function applyDelta(item) {
+        const message = root.ensureAssistantMessage(item.messageId);
+        const part = root.ensureAssistantPart(message, item.kind, item.ordinal);
+        part.text += item.delta;
+        part.streaming = true;
+    }
+
+    function queueDelta(event, kind) {
+        const data = event.data;
+        if (data.sessionID !== root.currentSessionId) return;
+        root.deltaQueue.push({ messageId: data.assistantMessageID, kind: kind, ordinal: data.ordinal, delta: data.delta });
+        if (!deltaTimer.running) deltaTimer.start();
+    }
+
+    // Applies every queued delta at once. Runs on the delta timer and on each .ended event.
+    function flushDeltas() {
+        deltaTimer.stop();
+        const queued = root.deltaQueue;
+        root.deltaQueue = [];
+        if (queued.length === 0) return;
+        for (const item of queued) root.applyDelta(item);
+        root.updateAwaiting();
+    }
+
+    function clearStreaming() {
+        for (const message of root.messages) {
+            for (const part of message.parts) part.streaming = false;
+        }
+    }
+
+    // ============================
+    // Message normalizing (server JSON to plain snapshots)
+    // ============================
+    function tokenSnapshot(tokens) {
+        if (!tokens) return {};
+        return {
+            input: tokens.input,
+            output: tokens.output,
+            reasoning: tokens.reasoning,
+            cacheRead: tokens.cache?.read ?? 0,
+            cacheWrite: tokens.cache?.write ?? 0
+        };
+    }
+
+    function toolSnapshot(part) {
         return {
             type: "tool",
             id: part.id,
@@ -133,22 +365,34 @@ Singleton {
         };
     }
 
-    function normalizePart(part) {
-        if (part.type === "text") return { type: "text", text: part.text };
-        if (part.type === "reasoning") return { type: "reasoning", text: part.text, time: part.time };
-        if (part.type === "tool") return root.normalizeToolPart(part);
+    function textSnapshot(part) {
+        return { type: part.type, text: part.text ?? "", created: part.time?.created ?? 0, completed: part.time?.completed ?? 0 };
+    }
+
+    function partSnapshot(part) {
+        if (part.type === "text" || part.type === "reasoning") return root.textSnapshot(part);
+        if (part.type === "tool") return root.toolSnapshot(part);
         return null;
     }
 
-    function normalizeMessage(raw) {
-        if (raw.type === "user") return { id: raw.id, role: "user", text: raw.text, parts: [] };
+    function messageSnapshot(raw) {
+        if (raw.type === "user") return { id: raw.id, role: "user", text: raw.text ?? "", created: raw.time?.created ?? 0, firstToken: 0, completed: 0, tokens: {}, parts: [] };
         if (raw.type !== "assistant") return null;
-        const parts = (raw.content ?? []).map(part => root.normalizePart(part)).filter(part => part !== null);
-        return { id: raw.id, role: "assistant", text: "", parts: parts };
+        const parts = (raw.content ?? []).map(part => root.partSnapshot(part)).filter(part => part !== null);
+        return {
+            id: raw.id,
+            role: "assistant",
+            text: "",
+            created: raw.time?.created ?? 0,
+            firstToken: raw.time?.firstToken ?? 0,
+            completed: raw.time?.completed ?? 0,
+            tokens: root.tokenSnapshot(raw.tokens),
+            parts: parts
+        };
     }
 
     // ============================
-    // Refresh (reads from OpenCode)
+    // Refresh (reads from OpenCode, merges by id)
     // ============================
     function refreshSessions() {
         OpenCode.request("GET", `/api/session?limit=${root.sessionListLimit}&order=desc`, undefined, (status, json) => {
@@ -158,23 +402,76 @@ Singleton {
         });
     }
 
-    function refreshCurrentSession() {
+    function applySession(session) {
+        root.currentSession = session;
+        root.effort = session.model?.variant ?? "";
+        root.syncAgent(session);
+    }
+
+    // Moves a chat that was opened with another agent onto this shell's agent.
+    function syncAgent(session) {
+        if (session.agent === undefined || session.agent === root.agentId) return;
+        OpenCode.request("POST", `/api/session/${session.id}/agent`, { agent: root.agentId }, (status, json) => {
+            if (status !== 200 && status !== 204) root.setError(status, json);
+        });
+    }
+
+    function refreshCurrentInfo() {
         if (root.currentSessionId === "") return;
         OpenCode.request("GET", `/api/session/${root.currentSessionId}`, undefined, (status, json) => {
             if (status === 404) return root.clearSelection();
             if (status !== 200) return root.setError(status, json);
-            root.currentSession = json.data;
+            root.applySession(json.data);
         });
+    }
+
+    function refreshCurrentSession() {
+        if (root.currentSessionId === "") return;
+        root.refreshCurrentInfo();
         root.refreshMessages();
         root.refreshPermissions();
     }
 
     function refreshMessages() {
-        const path = `/api/session/${root.currentSessionId}/message?order=asc&limit=${root.messageListLimit}`;
+        const sessionId = root.currentSessionId;
+        const path = `/api/session/${sessionId}/message?order=asc&limit=${root.messageListLimit}`;
         OpenCode.request("GET", path, undefined, (status, json) => {
             if (status !== 200) return root.setError(status, json);
-            root.messages = json.data.map(raw => root.normalizeMessage(raw)).filter(message => message !== null);
+            if (sessionId !== root.currentSessionId) return;
+            root.applyMessageList(json.data);
         });
+    }
+
+    function applyMessageList(rawList) {
+        const snapshots = rawList.map(raw => root.messageSnapshot(raw)).filter(snapshot => snapshot !== null);
+        const next = snapshots.map(snapshot => root.mergeMessage(snapshot));
+        root.retireMessages(root.messages.filter(message => !next.includes(message)));
+        root.setMessages(next);
+        root.updateAwaiting();
+    }
+
+    function mergeMessage(snapshot) {
+        const existing = root.findMessage(snapshot.id);
+        if (!existing) return root.createMessage(snapshot);
+        root.updateMessage(existing, snapshot);
+        return existing;
+    }
+
+    // Fetches one message while a reply runs, so the whole list is not reloaded per event.
+    function refreshMessage(sessionId, messageId) {
+        OpenCode.request("GET", `/api/session/${sessionId}/message/${messageId}`, undefined, (status, json) => {
+            if (status !== 200) return root.setError(status, json);
+            if (sessionId !== root.currentSessionId) return;
+            root.applyMessage(json.data);
+        });
+    }
+
+    function applyMessage(raw) {
+        const snapshot = root.messageSnapshot(raw);
+        if (!snapshot) return;
+        const merged = root.mergeMessage(snapshot);
+        if (!root.messages.includes(merged)) root.setMessages([...root.messages, merged]);
+        root.updateAwaiting();
     }
 
     function refreshPermissions() {
@@ -207,71 +504,82 @@ Singleton {
             ref: { id: model.id, providerID: model.providerID },
             providerName: providerName,
             name: model.name,
-            context: model.limit?.context ?? 0
+            context: model.limit?.context ?? 0,
+            variants: (model.variants ?? []).map(variant => variant.id)
         };
     }
 
     // ============================
-    // Streaming (deltas edit parts in place; no refresh)
+    // Streaming events
     // ============================
-    function isRefreshEvent(event) {
-        const type = event.type ?? "";
-        if (type.endsWith(".ended")) return true;
-        if (type.startsWith("session.tool.")) return true;
-        if (type.startsWith("session.execution.")) return true;
-        if (type === "permission.asked") return true;
-        return root.sessionListEvents.includes(type);
+    function isExecutionEnd(type) {
+        return type.startsWith("session.execution.") && !type.endsWith(".started");
+    }
+
+    function isMessageEvent(type) {
+        return root.messageEventPrefixes.some(prefix => type.startsWith(prefix));
     }
 
     function handleEvent(event) {
-        if (root.deltaEventTypes[event.type] !== undefined) return root.applyDelta(event);
-        if (root.isRefreshEvent(event)) root.scheduleRefresh();
+        const type = event.type ?? "";
+        if (root.deltaEventTypes[type] !== undefined) return root.queueDelta(event, root.deltaEventTypes[type]);
+        if (type.endsWith(".ended")) root.flushDeltas();
+        if (root.isExecutionEnd(type)) return root.finishExecution(event.data?.sessionID ?? "");
+        if (type.startsWith("permission.")) return root.refreshPermissions();
+        if (root.sessionListEvents.includes(type)) return root.handleSessionEvent(event);
+        if (root.isMessageEvent(type)) return root.refreshEventMessage(event);
     }
 
-    function ensureAssistantMessage(messageId) {
-        const existing = root.messages.find(message => message.id === messageId);
-        if (existing) return existing;
-        const created = { id: messageId, role: "assistant", text: "", parts: [] };
-        root.messages = [...root.messages, created];
-        return created;
+    function handleSessionEvent(event) {
+        root.refreshSessions();
+        if ((event.data?.sessionID ?? "") === root.currentSessionId) root.refreshCurrentInfo();
     }
 
-    // Ordinal counts the parts of one kind in the message, so streamed and loaded parts line up.
-    function ensureAssistantPart(message, kind, ordinal) {
-        const count = message.parts.filter(part => part.type === kind).length;
-        for (let added = count; added <= ordinal; added++) {
-            message.parts = [...message.parts, { type: kind, text: "" }];
-        }
-        if (count <= ordinal) root.messages = [...root.messages];
-        return message.parts.filter(part => part.type === kind)[ordinal];
+    function refreshEventMessage(event) {
+        const data = event.data ?? {};
+        const sessionId = data.sessionID ?? "";
+        const messageId = data.assistantMessageID ?? data.messageID ?? "";
+        if (messageId === "" || sessionId !== root.currentSessionId) return;
+        root.refreshMessage(sessionId, messageId);
     }
 
-    function applyDelta(event) {
-        const data = event.data;
-        if (data.sessionID !== root.currentSessionId) return;
-        const kind = root.deltaEventTypes[event.type];
-        const message = root.ensureAssistantMessage(data.assistantMessageID);
-        const part = root.ensureAssistantPart(message, kind, data.ordinal);
-        part.text += data.delta;
-        root.streamRevision += 1;
+    function finishExecution(sessionId) {
+        if (sessionId !== root.currentSessionId) return root.refreshSessions();
+        root.flushDeltas();
+        root.clearStreaming();
+        root.scheduleRefresh();
+        root.responseFinished();
+    }
+
+    // Starts one refresh per throttle window; a restart would never fire while events keep arriving.
+    function scheduleRefresh() {
+        if (!refreshTimer.running) refreshTimer.start();
     }
 
     // ============================
     // Sessions
     // ============================
     function selectSession(sessionId) {
+        root.dropDeltas();
         root.currentSessionId = sessionId;
         root.currentSession = null;
-        root.messages = [];
+        root.clearMessages();
         root.permissions = [];
         root.lastError = "";
+        root.updateAwaiting();
         Persistent.states.ai.sessionId = sessionId;
         root.refreshCurrentSession();
     }
 
+    function newSessionBody() {
+        const body = { agent: root.agentId };
+        const modelRef = root.nextSessionModelRef ?? (root.effort.length > 0 ? root.defaultModelRef : null);
+        if (modelRef) body.model = root.withEffort(modelRef);
+        return body;
+    }
+
     function newSession(onCreated) {
-        const body = root.nextSessionModelRef ? { model: root.nextSessionModelRef } : {};
-        OpenCode.request("POST", "/api/session", body, (status, json) => {
+        OpenCode.request("POST", "/api/session", root.newSessionBody(), (status, json) => {
             if (status !== 200) return root.setError(status, json);
             root.nextSessionModelRef = null;
             root.selectSession(json.data.id);
@@ -297,23 +605,57 @@ Singleton {
     }
 
     function chooseModel(modelRef) {
+        root.effort = root.supportsVariant(modelRef, root.effort) ? root.effort : "";
         if (root.currentSessionId === "") {
             root.nextSessionModelRef = modelRef;
             return;
         }
-        OpenCode.request("POST", `/api/session/${root.currentSessionId}/model`, { model: modelRef }, (status, json) => {
+        OpenCode.request("POST", `/api/session/${root.currentSessionId}/model`, { model: root.withEffort(modelRef) }, (status, json) => {
             if (status !== 200 && status !== 204) return root.setError(status, json);
             root.refreshCurrentSession();
+        });
+    }
+
+    // Level "" is the model's default; any other level must be one of effortLevels.
+    function chooseEffort(level) {
+        if (level.length > 0 && !root.effortLevels.includes(level)) return;
+        root.effort = level;
+        if (root.currentSessionId === "") return;
+        const body = { model: root.withEffort(root.currentModelRef) };
+        OpenCode.request("POST", `/api/session/${root.currentSessionId}/model`, body, (status, json) => {
+            if (status !== 200 && status !== 204) return root.setError(status, json);
+            root.refreshCurrentInfo();
+        });
+    }
+
+    function stop() {
+        if (root.currentSessionId === "") return;
+        OpenCode.request("POST", `/api/session/${root.currentSessionId}/interrupt`, undefined, (status, json) => {
+            if (status !== 200) root.setError(status, json);
         });
     }
 
     // ============================
     // Sending, editing, regenerating
     // ============================
+    // Sends the desktop context first when it changed for this session; a failed push still sends the prompt.
+    function pushInstructions(sessionId, onDone) {
+        const text = AiContext.snapshot();
+        if (text.length === 0 || root.sentInstructions[sessionId] === text) return onDone();
+        const path = `/api/experimental/session/${sessionId}/instructions/entries/${root.instructionsKey}`;
+        OpenCode.request("PUT", path, { value: text }, (status, json) => {
+            if (status === 200 || status === 204) root.sentInstructions[sessionId] = text;
+            else console.warn("[Ai] desktop context not sent, status", status);
+            onDone();
+        });
+    }
+
     function postPrompt(sessionId, text) {
-        OpenCode.request("POST", `/api/session/${sessionId}/prompt`, { text: text }, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
-            root.refreshCurrentSession();
+        root.pushInstructions(sessionId, () => {
+            OpenCode.request("POST", `/api/session/${sessionId}/prompt`, { text: text }, (status, json) => {
+                if (status !== 200) return root.setError(status, json);
+                root.refreshCurrentSession();
+            });
         });
     }
 
@@ -383,11 +725,6 @@ Singleton {
     // ============================
     // Wiring
     // ============================
-    // Starts one refresh per throttle window; a restart would never fire while events keep arriving.
-    function scheduleRefresh() {
-        if (!refreshTimer.running) refreshTimer.start();
-    }
-
     // Loads models and sessions once the OpenCode server answers.
     function refreshWhenReady() {
         if (!OpenCode.ready) return;
@@ -422,6 +759,18 @@ Singleton {
         function onEventReceived(event) {
             root.handleEvent(event);
         }
+    }
+
+    Timer {
+        id: deltaTimer
+        interval: root.deltaFlushInterval
+        onTriggered: root.flushDeltas()
+    }
+
+    Timer {
+        id: retireTimer
+        interval: root.retireDelay
+        onTriggered: root.destroyRetired()
     }
 
     Timer {

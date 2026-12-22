@@ -8,9 +8,9 @@ ColumnLayout {
     id: root
     required property var part
     property var expandedOverride: null
-    readonly property bool streaming: root.part.time?.completed === undefined
+    readonly property bool streaming: root.part.streaming
     readonly property bool expanded: root.expandedOverride ?? root.streaming
-    readonly property real thoughtSeconds: (root.part.time?.completed - root.part.time?.created) / 1000
+    readonly property real thoughtSeconds: (root.part.completed - root.part.created) / 1000
     readonly property string headerText: root.streaming
         ? Translation.tr("Thinking")
         : Translation.tr("Thought for %1s").arg(Math.round(root.thoughtSeconds))
@@ -52,6 +52,6 @@ ColumnLayout {
         lineHeight: 1.4
         lineHeightMode: Text.ProportionalHeight
         color: Appearance.colors.colSubtext
-        text: Ai.partText(root.part)
+        text: root.part.text
     }
 }

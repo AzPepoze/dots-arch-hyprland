@@ -1,6 +1,7 @@
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -119,7 +120,9 @@ Item {
             spacing: 8
 
             Repeater {
-                model: root.messageData.parts
+                model: ScriptModel {
+                    values: root.messageData.parts
+                }
 
                 delegate: Item {
                     id: partItem
@@ -142,7 +145,8 @@ Item {
                     Component {
                         id: textComponent
                         AiTextPart {
-                            text: Ai.partText(partItem.modelData)
+                            text: partItem.modelData.text
+                            streaming: partItem.modelData.streaming
                         }
                     }
 

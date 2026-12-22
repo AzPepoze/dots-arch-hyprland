@@ -8,6 +8,7 @@ import QtQuick.Layouts
 ColumnLayout {
     id: root
     required property string text
+    property bool streaming: false
     readonly property int bodyPixelSize: 14
     readonly property real bodyLineHeight: 1.4
 

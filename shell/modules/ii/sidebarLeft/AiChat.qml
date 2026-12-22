@@ -3,6 +3,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.ii.sidebarLeft.aiChat
+import Quickshell
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -92,7 +93,7 @@ Item {
             }
         }
 
-        Item { // Message list
+        Item { // Message list: newest first, laid out bottom to top so the newest message stays at the bottom
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: !root.sessionListOpen
@@ -103,43 +104,9 @@ Item {
                 anchors.fill: parent
                 spacing: 12
                 popin: false
-                model: Ai.messages
-                onCountChanged: Qt.callLater(positionViewAtEnd)
-
-                footer: ColumnLayout {
-                    width: messageListView.width
-                    spacing: 6
-
-                    Repeater {
-                        model: root.unmatchedPermissions
-
-                        delegate: ColumnLayout {
-                            required property var modelData
-                            Layout.fillWidth: true
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                wrapMode: Text.WrapAnywhere
-                                font.pixelSize: Appearance.font.pixelSize.smaller
-                                color: Appearance.colors.colSubtext
-                                text: root.describePermission(modelData)
-                            }
-
-                            AiPermissionButtons {
-                                Layout.fillWidth: true
-                                onDecided: decision => Ai.replyPermission(modelData.id, decision)
-                            }
-                        }
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        visible: Ai.lastError.length > 0
-                        wrapMode: Text.Wrap
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.m3colors.m3error
-                        text: Ai.lastError
-                    }
+                verticalLayoutDirection: ListView.BottomToTop
+                model: ScriptModel {
+                    values: [...Ai.messages].reverse()
                 }
 
                 delegate: AiMessage {
@@ -158,6 +125,44 @@ Item {
                 icon: "neurology"
                 title: Ai.serverReady ? Translation.tr("Ask OpenCode") : Translation.tr("Starting OpenCode")
                 description: Ai.serverError.length > 0 ? Ai.serverError : ""
+            }
+        }
+
+        ColumnLayout { // Pending permissions and errors, outside the message list
+            id: pendingArea
+            Layout.fillWidth: true
+            spacing: 6
+            visible: root.unmatchedPermissions.length > 0 || Ai.lastError.length > 0
+
+            Repeater {
+                model: root.unmatchedPermissions
+
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WrapAnywhere
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                        text: root.describePermission(modelData)
+                    }
+
+                    AiPermissionButtons {
+                        Layout.fillWidth: true
+                        onDecided: decision => Ai.replyPermission(modelData.id, decision)
+                    }
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: Ai.lastError.length > 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.m3colors.m3error
+                text: Ai.lastError
             }
         }
 
