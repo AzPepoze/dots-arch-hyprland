@@ -3,12 +3,14 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
+import "AiTurns.js" as AiTurns
 
 ColumnLayout {
     id: root
     required property var part
-    property var pendingPermission: null
-    property bool expanded: false
+    property bool startExpanded: false
+    property bool expanded: root.startExpanded
+    readonly property string title: AiTurns.toolNames(root.part).join(", ")
     readonly property string statusIcon: {
         if (root.part.status === "completed") return "check";
         if (root.part.status === "error") return "error";
@@ -20,8 +22,8 @@ ColumnLayout {
 
     RippleButton {
         Layout.fillWidth: true
-        implicitHeight: 28
-        colBackground: Appearance.colors.colLayer2
+        implicitHeight: 24
+        colBackground: "transparent"
         onClicked: root.expanded = !root.expanded
 
         contentItem: RowLayout {
@@ -38,8 +40,8 @@ ColumnLayout {
                 elide: Text.ElideRight
                 font.family: Appearance.font.family.monospace
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colOnLayer2
-                text: root.part.name
+                color: Appearance.colors.colSubtext
+                text: root.title
             }
 
             MaterialSymbol {
@@ -73,11 +75,5 @@ ColumnLayout {
             color: Appearance.m3colors.m3error
             text: root.part.error
         }
-    }
-
-    AiPermissionButtons {
-        Layout.fillWidth: true
-        visible: root.pendingPermission !== null
-        onDecided: decision => Ai.replyPermission(root.pendingPermission.id, decision)
     }
 }

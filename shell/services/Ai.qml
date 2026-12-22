@@ -360,7 +360,8 @@ Singleton {
             status: part.state?.status ?? "running",
             input: part.state?.input ?? {},
             output: part.state?.content ?? [],
-            error: part.state?.error?.message ?? ""
+            error: part.state?.error?.message ?? "",
+            calls: (part.state?.metadata?.toolCalls ?? []).map(call => call.tool)
         };
     }
 

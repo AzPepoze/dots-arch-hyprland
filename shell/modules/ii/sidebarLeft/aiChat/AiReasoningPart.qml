@@ -8,8 +8,9 @@ ColumnLayout {
     id: root
     required property var part
     property var expandedOverride: null
+    property bool startExpanded: false
     readonly property bool streaming: root.part.streaming
-    readonly property bool expanded: root.expandedOverride ?? root.streaming
+    readonly property bool expanded: root.expandedOverride ?? root.startExpanded
     readonly property real thoughtSeconds: (root.part.completed - root.part.created) / 1000
     readonly property string headerText: root.streaming
         ? Translation.tr("Thinking")

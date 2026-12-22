@@ -6,6 +6,7 @@ import Quickshell
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "AiTurns.js" as AiTurns
 
 Item {
     id: root
@@ -182,7 +183,8 @@ Item {
                 onContentYChanged: measureDistance()
                 onHeightChanged: Qt.callLater(restoreDistance)
                 model: ScriptModel {
-                    values: [...Ai.messages].reverse()
+                    objectProp: "id"
+                    values: AiTurns.buildTurns(Ai.messages).reverse()
                 }
 
                 delegate: AiMessage {
@@ -195,7 +197,8 @@ Item {
                         if (messageItem.index === 0) messageListView.holdPosition(messageItem.height - messageItem.lastHeight);
                         messageItem.lastHeight = messageItem.height;
                     }
-                    messageData: modelData
+                    turn: modelData
+                    isLast: index === 0
                     busy: Ai.busy
                     awaitingReply: modelData.id === Ai.awaitingUserMessageId
                     permissions: Ai.permissions

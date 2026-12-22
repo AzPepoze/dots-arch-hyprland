@@ -11,5 +11,6 @@ QtObject {
     property string status: ""
     property var input: ({})
     property var output: []
+    property var calls: []
     property string error: ""
 }

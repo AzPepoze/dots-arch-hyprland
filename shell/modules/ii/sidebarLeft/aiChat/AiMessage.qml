@@ -4,14 +4,20 @@ import qs.modules.common.widgets
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
+import "AiTurns.js" as AiTurns
 
 Item {
     id: root
-    required property var messageData
+    required property var turn
     property bool busy: false
+    property bool isLast: false
     property bool awaitingReply: false
     property var permissions: []
 
+    readonly property var messageData: root.turn.messages[0]
+    readonly property var parts: AiTurns.turnParts(root.turn.messages)
+    readonly property var segments: AiTurns.buildSegments(root.parts)
+    readonly property string errorMessage: root.firstError()
     readonly property bool isUser: root.messageData.role === "user"
     readonly property bool isAssistant: root.messageData.role === "assistant"
     readonly property bool isNotice: root.messageData.role === "notice"
@@ -20,7 +26,7 @@ Item {
     readonly property int bubbleVerticalPadding: 16
     readonly property int bodyPixelSize: 15
     readonly property real bodyLineHeight: 22.5
-    readonly property string plainText: root.messageData.parts
+    readonly property string plainText: root.parts
         .filter(part => part.type === "text")
         .map(part => part.text)
         .join("\n\n")
@@ -33,8 +39,9 @@ Item {
         id: hover
     }
 
-    function permissionFor(part) {
-        return root.permissions.find(request => request.metadata?.callID === part.id) ?? null;
+    function firstError() {
+        const errors = root.turn.messages.map(message => message.error);
+        return errors.find(error => error.length > 0) ?? "";
     }
 
     function startEditing() {
@@ -133,47 +140,41 @@ Item {
 
             Repeater {
                 model: ScriptModel {
-                    values: root.messageData.parts
+                    objectProp: "key"
+                    values: root.segments
                 }
 
                 delegate: Item {
-                    id: partItem
+                    id: segmentItem
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
-                    implicitHeight: partLoader.item?.implicitHeight ?? 0
+                    implicitHeight: segmentLoader.item?.implicitHeight ?? 0
 
-                    function componentFor(part) {
-                        if (part.type === "tool") return toolComponent;
-                        if (part.type === "reasoning") return reasoningComponent;
-                        return textComponent;
+                    function isLiveSegment() {
+                        return root.busy && root.isLast && segmentItem.index === root.segments.length - 1;
                     }
 
                     Loader {
-                        id: partLoader
-                        width: partItem.width
-                        sourceComponent: partItem.componentFor(partItem.modelData)
+                        id: segmentLoader
+                        width: segmentItem.width
+                        sourceComponent: segmentItem.modelData.type === "text" ? textComponent : activityComponent
                     }
 
                     Component {
                         id: textComponent
                         AiTextPart {
-                            text: partItem.modelData.text
-                            streaming: partItem.modelData.streaming
+                            text: segmentItem.modelData.parts[0].text
+                            streaming: segmentItem.modelData.parts[0].streaming
                         }
                     }
 
                     Component {
-                        id: reasoningComponent
-                        AiReasoningPart {
-                            part: partItem.modelData
-                        }
-                    }
-
-                    Component {
-                        id: toolComponent
-                        AiToolRow {
-                            part: partItem.modelData
-                            pendingPermission: root.permissionFor(partItem.modelData)
+                        id: activityComponent
+                        AiActivityGroup {
+                            parts: segmentItem.modelData.parts
+                            live: segmentItem.isLiveSegment()
+                            permissions: root.permissions
                         }
                     }
                 }
@@ -182,12 +183,12 @@ Item {
 
         StyledText {
             id: errorText
-            visible: root.isAssistant && root.messageData.error.length > 0
+            visible: root.isAssistant && root.errorMessage.length > 0
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.smaller
-            color: root.messageData.error === Translation.tr("Stopped") ? Appearance.colors.colSubtext : Appearance.m3colors.m3error
-            text: root.messageData.error
+            color: root.errorMessage === Translation.tr("Stopped") ? Appearance.colors.colSubtext : Appearance.m3colors.m3error
+            text: root.errorMessage
         }
 
         RowLayout {
