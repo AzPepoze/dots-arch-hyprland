@@ -2,7 +2,6 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import "AiFormat.js" as AiFormat
 
@@ -11,6 +10,7 @@ Rectangle {
     property bool compact: false
     property bool showSessionButton: true
     property bool chatShown: true
+    property real maxPanelHeight: 240
     property string openPanel: ""
     property string noticeText: ""
     property bool deleteArmed: false
@@ -216,8 +216,9 @@ Rectangle {
         root.openPanel = "";
     }
 
+    // Reads the box itself: currentText has not updated yet inside its text change handler.
     function syncCommandsPanel() {
-        if (root.commandPattern.test(root.currentText)) root.openPanel = "commands";
+        if (root.commandPattern.test(input.text)) root.openPanel = "commands";
         else if (root.openPanel === "commands") root.openPanel = "";
     }
 
@@ -312,20 +313,27 @@ Rectangle {
         root.clearText();
     }
 
+    // Keeps the text when the server cannot take it yet.
+    function sendWhenReady(send) {
+        if (Ai.serverReady) return send();
+        root.showNotice(Translation.tr("OpenCode is still starting, try again in a moment"));
+    }
+
     function submit() {
         const command = root.parseCommand(root.currentText);
         const builtin = command ? root.findBuiltin(command.name) : null;
         if (builtin) root.runBuiltin(builtin, command.rest);
         else if (command && root.isBuiltinName(command.name)) root.showNotice(Translation.tr("/%1 is not available here").arg(command.name));
-        else if (command && root.isOpenCodeCommand(command.name)) root.runOpenCodeCommand(command);
-        else root.sendMessage();
+        else if (command && root.isOpenCodeCommand(command.name)) root.sendWhenReady(() => root.runOpenCodeCommand(command));
+        else root.sendWhenReady(() => root.sendMessage());
     }
 
     // ============================
     // Keys
     // ============================
     function handleReturn() {
-        if (root.openPanel === "commands" && !root.isFullCommandText(root.currentText)) root.chooseCurrentInPanel();
+        const choosing = root.openPanel === "commands" && root.panelItems.length > 0;
+        if (choosing && !root.isFullCommandText(root.currentText)) root.chooseCurrentInPanel();
         else root.submit();
     }
 
@@ -369,6 +377,7 @@ Rectangle {
                 width: panelLoader.width
                 items: root.panelItems
                 searchable: root.openPanel === "models"
+                maxListHeight: root.maxPanelHeight
                 emptyText: root.emptyTextFor(root.openPanel)
                 onChosen: key => root.chooseInPanel(key)
                 onCloseRequested: root.closePanel()
@@ -433,6 +442,7 @@ Rectangle {
                 wrapMode: TextEdit.Wrap
                 font.pixelSize: Appearance.font.pixelSize.small
                 placeholderText: Translation.tr("Message, or / for commands")
+                Component.onCompleted: input.cursorPosition = input.length
                 onTextChanged: root.syncCommandsPanel()
                 onCursorRectangleChanged: inputScroll.showCursor()
                 Keys.onPressed: event => root.handleInputKey(event)

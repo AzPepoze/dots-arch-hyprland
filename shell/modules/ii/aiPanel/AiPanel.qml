@@ -8,6 +8,9 @@ import Quickshell.Io
 Scope {
     id: root
 
+    // Reading Ai here starts the OpenCode server with the shell, so the first message does not wait for it.
+    readonly property bool serverReady: Ai.serverReady
+
     function toggleBar() {
         if (GlobalStates.aiBarOpen) {
             GlobalStates.aiBarOpen = false;

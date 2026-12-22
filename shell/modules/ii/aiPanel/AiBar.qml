@@ -128,6 +128,7 @@ Scope {
                         anchors.fill: parent
                         anchors.margins: root.cardPadding
                         compact: true
+                        heightLimit: panelWindow.maxCardHeight - 2 * root.cardPadding
                         showSessionButton: false
                     }
                 }

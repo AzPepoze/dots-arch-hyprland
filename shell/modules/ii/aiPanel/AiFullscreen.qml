@@ -106,14 +106,12 @@ Scope {
                         showFullscreenButton: false
                         maxContentWidth: root.constants.contentMaxWidth
                     }
-                }
 
-                AiMessageControlButton {
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.margins: root.constants.edgePadding
-                    buttonIcon: "close_fullscreen"
-                    onClicked: GlobalStates.aiFullscreenOpen = false
+                    AiMessageControlButton {
+                        Layout.alignment: Qt.AlignTop
+                        buttonIcon: "close_fullscreen"
+                        onClicked: GlobalStates.aiFullscreenOpen = false
+                    }
                 }
             }
         }

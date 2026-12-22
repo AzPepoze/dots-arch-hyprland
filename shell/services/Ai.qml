@@ -17,7 +17,7 @@ Singleton {
     readonly property int messageListLimit: 200
     readonly property int refreshThrottle: 150
     readonly property int deltaFlushInterval: 50
-    readonly property int retireDelay: 1000
+    readonly property int retireDelay: 10000 // longer than a closed sidebar keeps its page (3 s)
     readonly property int modelRetryInterval: 2000
     readonly property int modelRetryMaxTries: 15
     readonly property string agentId: "assistant"

@@ -87,7 +87,9 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(list.contentHeight, root.maxListHeight)
         visible: root.visibleItems.length > 0
+        clip: true
         popin: false
+        animateAppearance: false
         spacing: 2
         model: root.visibleItems
 

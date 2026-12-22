@@ -13,6 +13,7 @@ Item {
     property bool showSessionButton: true
     property bool showFullscreenButton: true
     property real maxContentWidth: 0
+    property real heightLimit: root.height
     property bool expanded: false
     property bool sessionListOpen: false
     readonly property int edgeGap: 6
@@ -25,6 +26,9 @@ Item {
     readonly property var unmatchedPermissions: root.findUnmatchedPermissions()
     readonly property bool showStarters: !root.compact && Ai.messages.length === 0 && Ai.serverReady
     readonly property int minExpandedListHeight: 160
+    readonly property int heightOutsidePanel: 220
+    readonly property int minPanelHeight: 100
+    readonly property int maxPanelHeight: 240
     readonly property var starterPrompts: [
         Translation.tr("What's on my calendar today?"),
         Translation.tr("Which task should I do next?"),
@@ -153,14 +157,44 @@ Item {
                 anchors.fill: parent
                 spacing: 12
                 popin: false
+                animateAppearance: false
                 verticalLayoutDirection: ListView.BottomToTop
+
+                property real distanceFromNewest: 0
+                property real settledHeight: 0
+                readonly property bool atNewest: distanceFromNewest < 1
+
+                // Qt keeps the scroll position when the list is resized, which would hide the newest message.
+                function measureDistance() {
+                    if (height === settledHeight) distanceFromNewest = Math.max(0, originY + contentHeight - height - contentY);
+                }
+
+                function restoreDistance() {
+                    settledHeight = height;
+                    contentY = originY + contentHeight - height - distanceFromNewest;
+                }
+
+                // Holds the text you scrolled up to while the newest message grows below it.
+                function holdPosition(growth) {
+                    if (!atNewest) contentY -= growth;
+                }
+
+                onContentYChanged: measureDistance()
+                onHeightChanged: Qt.callLater(restoreDistance)
                 model: ScriptModel {
                     values: [...Ai.messages].reverse()
                 }
 
                 delegate: AiMessage {
+                    id: messageItem
                     required property var modelData
+                    required property int index
+                    property real lastHeight: height
                     width: messageListView.width
+                    onHeightChanged: {
+                        if (messageItem.index === 0) messageListView.holdPosition(messageItem.height - messageItem.lastHeight);
+                        messageItem.lastHeight = messageItem.height;
+                    }
                     messageData: modelData
                     busy: Ai.busy
                     awaitingText: modelData.id === Ai.awaitingUserMessageId
@@ -168,12 +202,19 @@ Item {
                 }
             }
 
-            PagePlaceholder {
-                anchors.centerIn: parent
-                shown: !root.compact && Ai.messages.length === 0
-                icon: "neurology"
-                title: Ai.serverReady ? Translation.tr("Ask OpenCode") : Translation.tr("Starting OpenCode")
-                description: Ai.serverError.length > 0 ? Ai.serverError : ""
+            Item {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: root.showStarters ? starters.top : parent.bottom
+
+                PagePlaceholder {
+                    anchors.centerIn: parent
+                    shown: !root.compact && Ai.messages.length === 0
+                    icon: "neurology"
+                    title: Ai.serverReady ? Translation.tr("Ask OpenCode") : Translation.tr("Starting OpenCode")
+                    description: Ai.serverError.length > 0 ? Ai.serverError : ""
+                }
             }
 
             ColumnLayout {
@@ -217,7 +258,7 @@ Item {
                 implicitHeight: 32
                 buttonRadius: Appearance.rounding.full
                 colBackground: Appearance.colors.colLayer2
-                visible: !messageListView.atYEnd
+                visible: !messageListView.atNewest
                 onClicked: messageListView.positionViewAtBeginning()
 
                 contentItem: MaterialSymbol {
@@ -288,6 +329,7 @@ Item {
             compact: root.compact
             showSessionButton: root.showSessionButton
             chatShown: root.bodyShown
+            maxPanelHeight: Math.max(root.minPanelHeight, Math.min(root.maxPanelHeight, root.heightLimit - root.heightOutsidePanel))
             onSessionsRequested: root.sessionListOpen = true
             onNewChatRequested: {
                 Ai.startNewChat();

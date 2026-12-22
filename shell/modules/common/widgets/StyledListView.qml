@@ -16,7 +16,7 @@ ListView {
     property bool animateAppearance: true
     property bool animateMovement: false
 
-    // Keep per-list overrides used by Anime.qml and AiChat.qml.
+    // Keep per-list overrides used by Anime.qml and AiChatView.qml.
     property real touchpadScrollFactor: Config?.options.interactions.scrolling.touchpadScrollFactor ?? 1.0
 
     function resetDrag() {
