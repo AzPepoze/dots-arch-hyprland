@@ -197,7 +197,7 @@ Item {
                     }
                     messageData: modelData
                     busy: Ai.busy
-                    awaitingText: modelData.id === Ai.awaitingUserMessageId
+                    awaitingReply: modelData.id === Ai.awaitingUserMessageId
                     permissions: Ai.permissions
                 }
             }

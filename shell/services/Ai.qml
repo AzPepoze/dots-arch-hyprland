@@ -93,10 +93,6 @@ Singleton {
         target[key] = value;
     }
 
-    function hasText(message) {
-        return message.parts.some(part => part.type === "text" && part.text.length > 0);
-    }
-
     function findMessage(messageId) {
         return root.messages.find(message => message.id === messageId) ?? null;
     }
@@ -109,13 +105,13 @@ Singleton {
         return null;
     }
 
-    // The user message whose reply has no text yet, or "" when the session is idle or a reply has started.
+    // The user message whose reply has not started, or "" when the session is idle or a reply has started.
     function findAwaitingUserMessageId() {
         if (!root.busy) return "";
         for (let index = root.messages.length - 1; index >= 0; index--) {
             const message = root.messages[index];
             if (message.role === "user") return message.id;
-            if (root.hasText(message)) return "";
+            if (message.parts.length > 0) return "";
         }
         return "";
     }

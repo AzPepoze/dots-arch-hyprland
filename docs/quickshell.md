@@ -157,6 +157,7 @@ Chats:
 - Header: **☰** (chat list), chat title, **+** (new chat), full screen button.
 - Message card: text box, attach button, model, effort, and a send button that becomes **Stop** while a reply runs. The effort button shows only for models that have effort levels.
 - The model, effort, attach and command lists open inside the card, above the text box. In the model list, type to filter by name or provider, **Enter** picks the marked row, **Esc** closes.
+- While a reply has not started: the model it waits for, and for how long.
 - Under the messages: speed of the last reply in tokens per second, and how much of the model's context (the text it can hold at once) the chat uses.
 - A new chat is saved when you send the first message. It keeps the current model and effort.
 - The **Super+H** bar starts a new chat with your first message. If a reply is still running, it shows that chat instead.

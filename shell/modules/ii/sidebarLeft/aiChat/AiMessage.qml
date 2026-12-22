@@ -9,7 +9,7 @@ Item {
     id: root
     required property var messageData
     property bool busy: false
-    property bool awaitingText: false
+    property bool awaitingReply: false
     property var permissions: []
 
     readonly property bool isUser: root.messageData.role === "user"
@@ -20,7 +20,6 @@ Item {
     readonly property int bubbleVerticalPadding: 16
     readonly property int bodyPixelSize: 15
     readonly property real bodyLineHeight: 22.5
-    readonly property int waitingPulseDuration: 600
     readonly property string plainText: root.messageData.parts
         .filter(part => part.type === "text")
         .map(part => part.text)
@@ -102,20 +101,11 @@ Item {
             }
         }
 
-        StyledText {
-            id: waitingDots
-            visible: root.awaitingText
-            Layout.alignment: Qt.AlignRight
-            font.pixelSize: root.bodyPixelSize
-            color: Appearance.colors.colSubtext
-            text: "…"
-
-            SequentialAnimation on opacity {
-                running: waitingDots.visible
-                loops: Animation.Infinite
-                NumberAnimation { from: 0.2; to: 1; duration: root.waitingPulseDuration }
-                NumberAnimation { from: 1; to: 0.2; duration: root.waitingPulseDuration }
-            }
+        AiWaitingRow {
+            visible: root.awaitingReply
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            startedAt: root.messageData.created
         }
 
         StyledTextArea {
