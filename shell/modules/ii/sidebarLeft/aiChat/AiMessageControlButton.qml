@@ -2,6 +2,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
 import QtQuick
+import QtQuick.Layouts
 
 GroupButton {
     id: button
@@ -10,6 +11,8 @@ GroupButton {
     toggled: activated
     baseHeight: 24
     baseWidth: height
+    Layout.fillWidth: false
+    Layout.fillHeight: false
     colBackgroundHover: Appearance.colors.colSecondaryContainerHover
     colBackgroundActive: Appearance.colors.colSecondaryContainerActive
 

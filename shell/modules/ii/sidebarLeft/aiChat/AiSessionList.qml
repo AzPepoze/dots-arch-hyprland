@@ -42,7 +42,7 @@ Rectangle {
                 buttonText: Translation.tr("+ New")
                 colBackground: Appearance.colors.colLayer2
                 onClicked: {
-                    Ai.newSession();
+                    Ai.startNewChat();
                     root.closeRequested();
                 }
             }

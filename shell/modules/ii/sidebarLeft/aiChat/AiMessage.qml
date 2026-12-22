@@ -13,11 +13,13 @@ Item {
     property var permissions: []
 
     readonly property bool isUser: root.messageData.role === "user"
+    readonly property bool isAssistant: root.messageData.role === "assistant"
+    readonly property bool isNotice: root.messageData.role === "notice"
     readonly property real bubbleMaxWidthRatio: 0.8
     readonly property int bubbleHorizontalPadding: 24
     readonly property int bubbleVerticalPadding: 16
-    readonly property int bodyPixelSize: 14
-    readonly property real bodyLineHeight: 1.4
+    readonly property int bodyPixelSize: 15
+    readonly property real bodyLineHeight: 22.5
     readonly property int waitingPulseDuration: 600
     readonly property string plainText: root.messageData.parts
         .filter(part => part.type === "text")
@@ -57,6 +59,26 @@ Item {
         anchors.right: parent.right
         spacing: 4
 
+        StyledText {
+            id: noticeText
+            visible: root.isNotice
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: Appearance.colors.colSubtext
+            text: root.messageData.text
+        }
+
+        StyledText {
+            id: attachedLabel
+            visible: root.isUser && root.messageData.attachmentCount > 0
+            Layout.alignment: Qt.AlignRight
+            font.pixelSize: Appearance.font.pixelSize.smallest
+            color: Appearance.colors.colSubtext
+            text: Translation.tr("%1 attached").arg(root.messageData.attachmentCount)
+        }
+
         Rectangle {
             id: bubble
             visible: root.isUser
@@ -74,7 +96,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.pixelSize: root.bodyPixelSize
                 lineHeight: root.bodyLineHeight
-                lineHeightMode: Text.ProportionalHeight
+                lineHeightMode: Text.FixedHeight
                 color: Appearance.colors.colOnLayer2
                 text: root.messageData.text
             }
@@ -115,7 +137,7 @@ Item {
         }
 
         ColumnLayout {
-            visible: !root.isUser
+            visible: root.isAssistant
             Layout.fillWidth: true
             spacing: 8
 
@@ -168,13 +190,23 @@ Item {
             }
         }
 
+        StyledText {
+            id: errorText
+            visible: root.isAssistant && root.messageData.error.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: root.messageData.error === Translation.tr("Stopped") ? Appearance.colors.colSubtext : Appearance.m3colors.m3error
+            text: root.messageData.error
+        }
+
         RowLayout {
             id: actions
             Layout.fillWidth: false
             Layout.alignment: root.isUser ? Qt.AlignRight : Qt.AlignLeft
             spacing: 2
             opacity: hover.hovered || root.editing ? 1 : 0
-            visible: !root.editing
+            visible: !root.editing && !root.isNotice
 
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
