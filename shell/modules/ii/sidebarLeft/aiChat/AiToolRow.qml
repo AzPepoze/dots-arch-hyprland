@@ -11,11 +11,8 @@ ColumnLayout {
     property bool startExpanded: false
     property bool expanded: root.startExpanded
     readonly property string title: AiTurns.toolNames(root.part).join(", ")
-    readonly property string statusIcon: {
-        if (root.part.status === "completed") return "check";
-        if (root.part.status === "error") return "error";
-        return "progress_activity";
-    }
+    readonly property bool finished: root.part.status === "completed" || root.part.status === "error"
+    readonly property string statusIcon: root.part.status === "error" ? "error" : "check"
 
     Layout.fillWidth: true
     spacing: 4
@@ -45,9 +42,14 @@ ColumnLayout {
             }
 
             MaterialSymbol {
+                visible: root.finished
                 iconSize: Appearance.font.pixelSize.small
                 color: root.part.status === "error" ? Appearance.m3colors.m3error : Appearance.colors.colSubtext
                 text: root.statusIcon
+            }
+
+            AiSpinner {
+                visible: !root.finished
             }
         }
     }

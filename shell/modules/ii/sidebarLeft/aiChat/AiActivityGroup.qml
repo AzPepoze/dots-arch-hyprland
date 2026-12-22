@@ -90,6 +90,10 @@ ColumnLayout {
                 color: Appearance.colors.colSubtext
                 text: root.label
             }
+
+            AiSpinner {
+                visible: root.live
+            }
         }
     }
 
