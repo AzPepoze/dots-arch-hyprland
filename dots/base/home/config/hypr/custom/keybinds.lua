@@ -151,3 +151,4 @@ hl.bind(mod .. " + X", hl.dsp.window.resize(), { mouse = true, description = "Wi
 -- Super+G opens the system center instead of upstream's widget overlay
 hl.unbind("SUPER + G")
 hl.bind("SUPER + G", hl.dsp.global("quickshell:systemCenterToggle"), { description = "Shell: Toggle system center" })
+hl.bind("SUPER + H", hl.dsp.global("quickshell:aiBarToggle"), { description = "Shell: Toggle AI bar" })
