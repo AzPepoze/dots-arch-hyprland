@@ -107,6 +107,7 @@ Unsure between Small and Normal? Pick Normal.
 - Before each tool call of my own, ask "could an agent do this?"
 - After 3 of my own calls on one request with no agent spawned → stop and hand the rest off, unless it is still Small or mine by rule.
 - Check calls (reading cited lines, diffs, test output) don't count.
+- A follow-up question that needs logs, a database or test runs is a new request: size it again, and send that work to agents.
 
 **Re-size** whenever the scope grows (new file, new cause, new request), not only at the start.
 
@@ -250,6 +251,7 @@ Normal, plus:
   - None yet and the task needs app runs? Build it first, as its own slice, and prove it with one run.
   - Agents never hand-write a driver. The harness lacks something? Extend it once, for everyone.
   - It waits for a ready signal, never a fixed sleep.
+  - Before blaming the code for a failed check, prove the harness step itself worked (screenshot or log).
 - Before spawning or re-spawning: `ListAgents`. A "finished" notice after a resume may be false; an old agent may still run.
 - AI or tool tests: real write tools disabled or mocked before the run.
 - Parallel agents skip heavy steps; I run those once per merge.
