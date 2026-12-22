@@ -162,7 +162,7 @@ Chats:
 - A new chat is saved when you send the first message. It keeps the current model and effort.
 - The **Super+H** bar starts a new chat with your first message. If a reply is still running, it shows that chat instead.
 - Chat list: opens over the whole chat area. With no sessions it shows "No chats yet".
-- Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
+- Chat list: click a row to switch. Point at a row to see its pencil (rename) and bin (delete, click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
 - **Live updates:** messages are long-lived objects. Streamed text is collected and added to its own part every 50 ms, and only the last block of the reply is drawn again. The list is laid out from the bottom up, so it rests on the newest message. Do not add a jump to the end when a message arrives: that froze the whole shell.

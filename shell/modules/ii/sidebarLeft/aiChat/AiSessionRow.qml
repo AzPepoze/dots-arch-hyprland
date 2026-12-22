@@ -11,6 +11,7 @@ Rectangle {
     readonly property string shownTitle: root.session.title.length > 0 ? root.session.title : Translation.tr("New chat")
     property bool renaming: false
     property bool confirmingDelete: false
+    readonly property bool showActions: (rowHover.hovered && !root.renaming) || root.confirmingDelete
 
     Layout.fillWidth: true
     implicitHeight: 40
@@ -50,6 +51,10 @@ Rectangle {
         id: confirmTimer
         interval: 3000
         onTriggered: root.confirmingDelete = false
+    }
+
+    HoverHandler {
+        id: rowHover
     }
 
     MouseArea {
@@ -104,11 +109,13 @@ Rectangle {
         }
 
         AiMessageControlButton {
+            visible: root.showActions
             buttonIcon: "edit"
             onClicked: root.startRename()
         }
 
         AiMessageControlButton {
+            visible: root.showActions
             buttonIcon: root.confirmingDelete ? "delete_forever" : "delete"
             onClicked: root.deleteOrConfirm()
         }
