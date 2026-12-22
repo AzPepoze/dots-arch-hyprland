@@ -80,6 +80,28 @@ Rectangle {
         return typeof value === "string" ? value : JSON.stringify(value);
     }
 
+    function dayBefore(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+    }
+
+    // An all-day end is the day after the last day, so the last day is one day earlier.
+    function allDayWhen(startValue, endValue) {
+        const first = root.parseDate(startValue);
+        const last = root.dayBefore(root.parseDate(endValue));
+        if (!root.isValidDate(first) || !root.isValidDate(last)) return `${root.textOf(startValue)} – ${root.textOf(endValue)}`;
+        if (first.toDateString() === last.toDateString()) return root.dayText(first);
+        return `${root.dayText(first)} – ${root.dayText(last)}`;
+    }
+
+    function currentWhen(current) {
+        if (current.allDay === true) return root.allDayWhen(current.start, current.end);
+        return root.eventWhen(current.start, current.end);
+    }
+
+    function summaryOf(current) {
+        return root.textOr(current.summary, Translation.tr("(no title)"));
+    }
+
     function findTask() {
         const m = root.metadata;
         return CalendarSync.tasks.find(task => task.uid === m.uid && task.source_uid === m.source_uid) ?? null;
@@ -113,11 +135,73 @@ Rectangle {
     }
 
     function taskCompleteCard() {
+        const m = root.metadata;
+        const c = m.current ?? {};
         const task = root.findTask();
+        const lookupTitle = task ? root.textOr(task.summary, Translation.tr("(no title)")) : Translation.tr("Unknown task");
+        const lookupList = task ? root.textOf(task.list) : "";
         return {
             heading: Translation.tr("Mark task as done?"),
-            title: task ? root.textOr(task.summary, Translation.tr("(no title)")) : Translation.tr("Unknown task"),
-            detail: task ? root.textOf(task.list) : ""
+            title: root.textOr(c.summary, lookupTitle),
+            detail: root.textOr(c.list, lookupList)
+        };
+    }
+
+    function eventUpdateCard() {
+        const m = root.metadata;
+        const c = m.current ?? {};
+        const lines = [Translation.tr("Now: %1").arg(root.currentWhen(c))];
+        if (m.summary !== undefined) lines.push(Translation.tr("New title: %1").arg(root.textOf(m.summary)));
+        if (m.start !== undefined) lines.push(Translation.tr("New time: %1").arg(root.eventWhen(m.start, m.end)));
+        return {
+            heading: Translation.tr("Change event?"),
+            title: root.summaryOf(c),
+            detail: lines.join("\n")
+        };
+    }
+
+    function eventDeleteCard() {
+        const c = root.metadata.current ?? {};
+        return {
+            heading: Translation.tr("Delete event?"),
+            title: root.summaryOf(c),
+            detail: root.currentWhen(c)
+        };
+    }
+
+    function dueChangeText(due) {
+        if (root.textOf(due).length === 0) return Translation.tr("Remove due day");
+        return Translation.tr("New due day: %1").arg(root.dayOrRaw(due));
+    }
+
+    function doneChangeText(done) {
+        if (done === true) return Translation.tr("Mark as done");
+        return Translation.tr("Mark as not done");
+    }
+
+    function taskUpdateCard() {
+        const m = root.metadata;
+        const c = m.current ?? {};
+        const lines = [];
+        if (m.summary !== undefined) lines.push(Translation.tr("New title: %1").arg(root.textOf(m.summary)));
+        if (m.due !== undefined) lines.push(root.dueChangeText(m.due));
+        if (m.done !== undefined) lines.push(root.doneChangeText(m.done));
+        return {
+            heading: Translation.tr("Change task?"),
+            title: root.summaryOf(c),
+            detail: lines.join("\n")
+        };
+    }
+
+    function taskDeleteCard() {
+        const c = root.metadata.current ?? {};
+        const lines = [];
+        if (root.textOf(c.due).length > 0) lines.push(Translation.tr("Due %1").arg(root.dayOrRaw(c.due)));
+        lines.push(root.textOf(c.list));
+        return {
+            heading: Translation.tr("Delete task?"),
+            title: root.summaryOf(c),
+            detail: lines.filter(line => line.length > 0).join("\n")
         };
     }
 
@@ -147,7 +231,11 @@ Rectangle {
     function cardFor(action) {
         const builders = {
             calendar_add_event: root.eventCard,
+            calendar_update_event: root.eventUpdateCard,
+            calendar_delete_event: root.eventDeleteCard,
             tasks_add: root.taskAddCard,
+            tasks_update: root.taskUpdateCard,
+            tasks_delete: root.taskDeleteCard,
             tasks_complete: root.taskCompleteCard,
             set_shell_config: root.shellConfigCard
         };

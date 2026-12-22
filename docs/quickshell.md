@@ -121,7 +121,9 @@ The AI chat (left sidebar and the **AI** tab) can call tools, several in one rep
 | Tool | Needs **Approve** |
 |------|-------------------|
 | `calendar_events`, `tasks_list`, `get_shell_config` | No |
-| `calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config` | Yes |
+| `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config` | Yes |
+
+The AI can add, change and delete events and tasks. Repeating events must be changed in Google Calendar.
 
 Stuck?
 - **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. Empty output means the account is not synced yet: redo step 3.
@@ -240,7 +242,7 @@ qs -c shell ipc call aiPanel toggleFullscreen
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent goes further and denies them, with the other coding tools. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. The update, delete and complete tools first read the current item, so the approval card shows its real title and time. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent goes further and denies them, with the other coding tools. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
 
 The plugin and the config load only in the shell's working folder, `<working folder>/.opencode/`. The shell links both there on each server start. Normal OpenCode in any other folder loads neither, and no environment variable is needed.
 

@@ -18,6 +18,8 @@ const QS = "qs"
 const QS_SHELL_PID_VARIABLE = "QS_SHELL_PID"
 const QS_NAMED_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
 const NO_ARGUMENTS = { type: "object", properties: {} }
+// Same text as REPEATING_REFUSAL in scripts/calendar/eds_calendar.py.
+const REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
 
 // ============================
 // Types
@@ -30,6 +32,8 @@ type ToolSpec = {
   description: string
   input: Record<string, unknown>
   needsApproval: boolean
+  // Reads the item before the user is asked, so the approval card shows what is really there.
+  describe?: (args: ToolArgs) => Promise<Record<string, unknown>>
   run: (args: ToolArgs) => Promise<string>
 }
 
@@ -41,6 +45,42 @@ const execFileAsync = promisify(execFile)
 
 function argText(value: unknown): string {
   return String(value ?? "")
+}
+
+function parseJsonObject(text: string): Record<string, unknown> {
+  return JSON.parse(text) as Record<string, unknown>
+}
+
+async function currentEvent(args: ToolArgs): Promise<Record<string, unknown>> {
+  const event = parseJsonObject(await runEdsCalendar(["get-event", argText(args.source_uid), argText(args.uid)]))
+  if (event.repeats === true) throw new Error(REPEATING_REFUSAL)
+  return event
+}
+
+async function currentTask(args: ToolArgs): Promise<Record<string, unknown>> {
+  return parseJsonObject(await runEdsCalendar(["get-task", argText(args.source_uid), argText(args.uid)]))
+}
+
+async function approvalMetadata(spec: ToolSpec, args: ToolArgs): Promise<ToolArgs> {
+  if (!spec.describe) return args
+  return { ...args, current: await spec.describe(args) }
+}
+
+// Only the fields the AI gave are sent, so the script leaves every other field as it is.
+function eventChanges(args: ToolArgs): string {
+  const changes: Record<string, string> = {}
+  for (const key of ["summary", "start", "end"]) {
+    if (args[key] !== undefined) changes[key] = argText(args[key])
+  }
+  return JSON.stringify(changes)
+}
+
+function taskChanges(args: ToolArgs): string {
+  const changes: Record<string, string | boolean> = {}
+  if (args.summary !== undefined) changes.summary = argText(args.summary)
+  if (args.due !== undefined) changes.due = argText(args.due)
+  if (args.done !== undefined) changes.done = args.done === true
+  return JSON.stringify(changes)
 }
 
 async function runProcess(file: string, args: string[]): Promise<string> {
@@ -142,7 +182,77 @@ const calendarTools: ToolSpec[] = [
       required: ["source_uid", "uid"],
     },
     needsApproval: true,
+    describe: currentTask,
     run: (args) => runEdsCalendar(["complete-task", argText(args.source_uid), argText(args.uid)]),
+  },
+  {
+    name: "calendar_update_event",
+    description:
+      "Change an event's title, start or end. Use source_uid and uid from calendar_events. Give start and end together. Repeating events cannot be changed here. The user must approve it first.",
+    input: {
+      type: "object",
+      properties: {
+        source_uid: { type: "string", description: "source_uid of the event" },
+        uid: { type: "string", description: "uid of the event" },
+        summary: { type: "string", description: "New event title" },
+        start: { type: "string", description: "New start as ISO date-time, e.g. 2030-01-15T09:00:00" },
+        end: { type: "string", description: "New end as ISO date-time, after start" },
+      },
+      required: ["source_uid", "uid"],
+    },
+    needsApproval: true,
+    describe: currentEvent,
+    run: (args) => runEdsCalendar(["update-event", argText(args.source_uid), argText(args.uid), eventChanges(args)]),
+  },
+  {
+    name: "calendar_delete_event",
+    description:
+      "Delete an event. Use source_uid and uid from calendar_events. Repeating events cannot be deleted here. The user must approve it first.",
+    input: {
+      type: "object",
+      properties: {
+        source_uid: { type: "string", description: "source_uid of the event" },
+        uid: { type: "string", description: "uid of the event" },
+      },
+      required: ["source_uid", "uid"],
+    },
+    needsApproval: true,
+    describe: currentEvent,
+    run: (args) => runEdsCalendar(["delete-event", argText(args.source_uid), argText(args.uid)]),
+  },
+  {
+    name: "tasks_update",
+    description:
+      "Change a Google Task's title, due day or done state. Use source_uid and uid from tasks_list. Give only the fields to change. An empty due removes the due day. The user must approve it first.",
+    input: {
+      type: "object",
+      properties: {
+        source_uid: { type: "string", description: "source_uid of the task" },
+        uid: { type: "string", description: "uid of the task" },
+        summary: { type: "string", description: "New task title" },
+        due: { type: "string", description: "New due day, YYYY-MM-DD, or an empty string to remove it" },
+        done: { type: "boolean", description: "true to mark the task done, false to mark it not done" },
+      },
+      required: ["source_uid", "uid"],
+    },
+    needsApproval: true,
+    describe: currentTask,
+    run: (args) => runEdsCalendar(["update-task", argText(args.source_uid), argText(args.uid), taskChanges(args)]),
+  },
+  {
+    name: "tasks_delete",
+    description: "Delete a Google Task. Use source_uid and uid from tasks_list. The user must approve it first.",
+    input: {
+      type: "object",
+      properties: {
+        source_uid: { type: "string", description: "source_uid of the task" },
+        uid: { type: "string", description: "uid of the task" },
+      },
+      required: ["source_uid", "uid"],
+    },
+    needsApproval: true,
+    describe: currentTask,
+    run: (args) => runEdsCalendar(["delete-task", argText(args.source_uid), argText(args.uid)]),
   },
 ]
 
@@ -188,6 +298,8 @@ export default Plugin.define({
           description: spec.description,
           input: spec.input,
           execute: async (input, context) => {
+            const args = input as ToolArgs
+            const metadata = await approvalMetadata(spec, args)
             if (spec.needsApproval) {
               await ctx.permission.assert({
                 sessionID: context.sessionID,
@@ -195,10 +307,10 @@ export default Plugin.define({
                 source: { type: "tool", messageID: context.messageID, id: context.id },
                 action: spec.name,
                 resources: ["*"],
-                metadata: input as ToolArgs,
+                metadata,
               })
             }
-            return { content: await spec.run(input as ToolArgs) }
+            return { content: await spec.run(args) }
           },
         })
       })

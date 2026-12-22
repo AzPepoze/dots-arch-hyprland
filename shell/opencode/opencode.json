@@ -4,6 +4,10 @@
     { "action": "calendar_add_event", "resource": "*", "effect": "ask" },
     { "action": "tasks_add", "resource": "*", "effect": "ask" },
     { "action": "tasks_complete", "resource": "*", "effect": "ask" },
+    { "action": "calendar_update_event", "resource": "*", "effect": "ask" },
+    { "action": "calendar_delete_event", "resource": "*", "effect": "ask" },
+    { "action": "tasks_update", "resource": "*", "effect": "ask" },
+    { "action": "tasks_delete", "resource": "*", "effect": "ask" },
     { "action": "set_shell_config", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "edit", "resource": "*", "effect": "ask" }
