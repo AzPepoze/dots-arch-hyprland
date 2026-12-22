@@ -26,7 +26,7 @@ ColumnLayout {
     // ============================
     // State
     // ============================
-    property string viewMode: root.monthMode
+    readonly property string viewMode: viewTabs.currentIndex === 1 ? root.scheduleMode : root.monthMode
     property int monthShift: 0
     property date selectedDate: new Date()
     readonly property date today: new Date()
@@ -159,15 +159,10 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: root.headerSpacing
 
-        SystemCenterTab {
-            text: Translation.tr("Month")
-            selected: root.viewMode === root.monthMode
-            onClicked: root.viewMode = root.monthMode
-        }
-        SystemCenterTab {
-            text: Translation.tr("Schedule")
-            selected: root.viewMode === root.scheduleMode
-            onClicked: root.viewMode = root.scheduleMode
+        UnderlineTabBar {
+            id: viewTabs
+            tabSpacing: root.headerSpacing
+            tabs: [{ name: Translation.tr("Month") }, { name: Translation.tr("Schedule") }]
         }
         Item { Layout.fillWidth: true }
 
@@ -210,11 +205,11 @@ ColumnLayout {
     // ============================
     // Views
     // ============================
-    StackLayout {
+    FadingTabStack {
         visible: !CalendarSync.notConnected
         Layout.fillWidth: true
         Layout.fillHeight: true
-        currentIndex: root.viewMode === root.scheduleMode ? 1 : 0
+        targetIndex: viewTabs.currentIndex
 
         RowLayout {
             Layout.fillWidth: true

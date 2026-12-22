@@ -10,69 +10,61 @@ ColumnLayout {
     id: root
 
     required property var screen
-    property bool isOutputTab: true
 
     spacing: 8
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 18
-
-        SystemCenterTab {
-            text: Translation.tr("Output")
-            selected: root.isOutputTab
-            onClicked: root.isOutputTab = true
-        }
-        SystemCenterTab {
-            text: Translation.tr("Input")
-            selected: !root.isOutputTab
-            onClicked: root.isOutputTab = false
-        }
+    UnderlineTabBar {
+        id: tabBar
+        tabs: [{ name: Translation.tr("Output") }, { name: Translation.tr("Input") }]
     }
 
-    ColumnLayout {
+    FadingTabStack {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: root.isOutputTab
-        spacing: 8
+        targetIndex: tabBar.currentIndex
 
-        SystemCenterSliderRow {
-            Layout.fillWidth: true
-            icon: "volume_up"
-            sliderEnabled: Boolean(Audio.sink)
-            value: Audio.sink?.audio?.volume ?? 0
-            onMoved: newValue => {
-                Audio.sink.audio.volume = newValue;
-            }
-        }
-        VolumeDialogContent {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            isSink: true
-            compact: true
-        }
-    }
+            spacing: 8
 
-    ColumnLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        visible: !root.isOutputTab
-        spacing: 8
-
-        SystemCenterSliderRow {
-            Layout.fillWidth: true
-            icon: "mic"
-            sliderEnabled: Boolean(Audio.source)
-            value: Audio.source?.audio?.volume ?? 0
-            onMoved: newValue => {
-                Audio.source.audio.volume = newValue;
+            SystemCenterSliderRow {
+                Layout.fillWidth: true
+                icon: "volume_up"
+                sliderEnabled: Boolean(Audio.sink)
+                value: Audio.sink?.audio?.volume ?? 0
+                onMoved: newValue => {
+                    Audio.sink.audio.volume = newValue;
+                }
+            }
+            VolumeDialogContent {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                isSink: true
+                compact: true
             }
         }
-        VolumeDialogContent {
+
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            isSink: false
-            compact: true
+            spacing: 8
+
+            SystemCenterSliderRow {
+                Layout.fillWidth: true
+                icon: "mic"
+                sliderEnabled: Boolean(Audio.source)
+                value: Audio.source?.audio?.volume ?? 0
+                onMoved: newValue => {
+                    Audio.source.audio.volume = newValue;
+                }
+            }
+            VolumeDialogContent {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                isSink: false
+                compact: true
+            }
         }
     }
 }

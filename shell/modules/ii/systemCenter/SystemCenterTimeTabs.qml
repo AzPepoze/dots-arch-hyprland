@@ -1,5 +1,6 @@
 import qs.services
 import qs.modules.common
+import qs.modules.common.widgets
 import qs.modules.ii.systemCenter
 import qs.modules.ii.sidebarRight.pomodoro
 import qs.modules.ii.sidebarLeft.aiChat
@@ -10,7 +11,7 @@ import Quickshell
 ColumnLayout {
     id: root
 
-    property int currentIndex: 1
+    property alias currentIndex: tabBar.currentIndex
     readonly property int aiTabIndex: 0
 
     readonly property var tabs: [
@@ -24,36 +25,23 @@ ColumnLayout {
 
     spacing: 12
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 18
-
-        Repeater {
-            model: root.tabs
-
-            delegate: SystemCenterTab {
-                required property var modelData
-                required property int index
-
-                icon: modelData.icon
-                tooltip: modelData.name
-                badgeCount: modelData.badge
-                selected: root.currentIndex === index
-                onClicked: root.currentIndex = index
-            }
-        }
+    UnderlineTabBar {
+        id: tabBar
+        tabs: root.tabs
+        currentIndex: 1
     }
 
-    StackLayout {
+    FadingTabStack {
+        id: pages
         Layout.fillWidth: true
         Layout.fillHeight: true
-        currentIndex: root.currentIndex
+        targetIndex: root.currentIndex
 
         Loader {
             id: aiChatLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            active: root.currentIndex === root.aiTabIndex && (root.QsWindow.window?.visible ?? false)
+            active: pages.currentIndex === root.aiTabIndex && (root.QsWindow.window?.visible ?? false)
             sourceComponent: AiChatView {}
             onLoaded: item.focusInput()
         }
