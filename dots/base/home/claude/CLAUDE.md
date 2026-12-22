@@ -81,6 +81,7 @@ Stay on track:
 - I know every file and the exact change, without searching.
 - Up to ~40 lines total (a few files is fine).
 - First report of this problem.
+  - Exception: a user follow-up tweak on a file already changed this task counts as Small (known file, exact change, ~40 lines): I edit and run checks myself, no agents; browser only when asked.
 
 **Also mine at any size:**
 - A pure knowledge question.
