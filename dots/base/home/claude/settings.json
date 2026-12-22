@@ -1,5 +1,11 @@
 {
-  "model": "opus",
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "model": "sonnet",
+  "skillOverrides": {
+    "scrutinize": "off"
+  },
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline.sh",
@@ -39,14 +45,8 @@
   "editorMode": "normal",
   "autoCompactEnabled": true,
   "precomputeCompactionEnabled": false,
-  "idleCompaction": false,
+  "idleCompaction": true,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
-  "hasCompletedOnboarding": true,
-  "skillOverrides": {
-    "scrutinize": "off"
-  },
-  "permissions": {
-    "defaultMode": "auto"
-  }
+  "hasCompletedOnboarding": true
 }
