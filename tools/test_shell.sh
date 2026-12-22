@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a test QuickShell shell inside the hidden nested Hyprland from tools/nested_hyprland.sh.
-# Usage: test_shell.sh start <name> [--from <shell dir>] [--hook <qml file>=<snippet file>]... [--live-tools]
+# Usage: test_shell.sh start <name> [--from <shell dir>] [--hook <qml file>=<snippet file>]... [--live-tools] [--opencode-config <dir>]
 #        test_shell.sh ipc <name> <target> <function> [args...] | shot <name> [out.png] | log <name> | stop <name>
 # Stdout carries only the result; logs go to stderr.
 
@@ -27,6 +27,7 @@ STOP_TIMEOUT_SECONDS=5
 START_FROM=""
 START_HOOKS=()
 START_LIVE_TOOLS=false
+START_OPENCODE_CONFIG=""
 
 # ============================
 # Helpers
@@ -36,7 +37,7 @@ log() {
 }
 
 usage() {
-    echo "Usage: $0 start <name> [--from <shell dir>] [--hook <qml file>=<snippet file>]... [--live-tools] | ipc <name> <target> <function> [args...] | shot <name> [out.png] | log <name> | stop <name>" >&2
+    echo "Usage: $0 start <name> [--from <shell dir>] [--hook <qml file>=<snippet file>]... [--live-tools] [--opencode-config <dir>] | ipc <name> <target> <function> [args...] | shot <name> [out.png] | log <name> | stop <name>" >&2
 }
 
 now_us() {
@@ -199,6 +200,7 @@ parse_start_args() {
     START_FROM="$DEFAULT_FROM"
     START_HOOKS=()
     START_LIVE_TOOLS=false
+    START_OPENCODE_CONFIG="$HOME/.config/opencode"
     while (( $# > 0 )); do
         case "$1" in
             --from)
@@ -209,6 +211,14 @@ parse_start_args() {
             --hook)
                 require_value "$@" || return 2
                 START_HOOKS+=("$2")
+                shift 2
+                ;;
+            --opencode-config)
+                if [[ ! -d "${2:-}" ]]; then
+                    log ERROR "--opencode-config needs an existing directory."
+                    return 1
+                fi
+                START_OPENCODE_CONFIG="$(realpath "$2")"
                 shift 2
                 ;;
             --live-tools)
@@ -292,8 +302,8 @@ make_profile() {
     mkdir -p "$profile/config" "$profile/state" "$profile/cache" "$profile/data"
     mkdir -p "$profile/state/quickshell/user"
     echo greeted > "$profile/state/quickshell/user/first_run.txt"
-    if [[ -e "$HOME/.config/opencode" ]]; then
-        ln -s "$HOME/.config/opencode" "$profile/config/opencode"
+    if [[ -e "$START_OPENCODE_CONFIG" ]]; then
+        ln -s "$START_OPENCODE_CONFIG" "$profile/config/opencode"
     fi
 }
 

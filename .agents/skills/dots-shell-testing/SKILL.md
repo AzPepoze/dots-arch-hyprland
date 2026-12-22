@@ -34,6 +34,7 @@ Optional flags:
 - `--hook <qml file>=<snippet file>`: add a snippet to a QML file in the copy (path relative to `shell/`). Repeat for more hooks.
 - `--from <shell dir>`: copy another tree instead of this repo's `shell/`.
 - `--live-tools`: keep the OpenCode calendar plugin (see the Google account rule).
+- `--opencode-config <dir>`: use this OpenCode config folder instead of the user's own. Give it a provider that points at a local fake model to test sending messages without calling a real one.
 
 2. Drive the shell with IPC. Use the target and function of an `IpcHandler` in the shell:
 
