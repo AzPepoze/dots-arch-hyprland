@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Fresh checker for a finished code change. Use once per change, or once per merge for parallel slices, to review the diff, build, test and run the real app against the spec.
+description: Fresh checker for a risky code change only (real data, login or permissions, API contracts, or a merge of parallel slices). Use once, with the 3-4 checks that cover the risk.
 disallowedTools: Edit, Write, NotebookEdit
 model: haiku
 omitClaudeMd: true
@@ -17,12 +17,11 @@ You check a change you did not write. You never fix it; you report.
 
 ## Checks
 
-Run every check below that applies; skip one only if the caller says why:
-1. Diff review against the spec: scope breaks, duplicates, debug leftovers, dead wiring, fixed words outside the shared constants file.
-2. Build and tests.
-3. Perf re-measure, when the spec has numbers.
-4. Real run: launch the app, use the changed feature, check logs and console for errors.
-5. UI: screenshots judged against the spec values (layout, spacing, colors, dark mode, alignment, nothing clipped or overlapping).
+- Run only the checks the caller lists, once each. Never repeat what the caller says is already proven.
+- Always read the diff against the spec: scope breaks, duplicates, debug leftovers, dead wiring.
+- App runs go through the repo's test harness (named in the repo instructions file or its skills); never hand-write a driver.
+  - No harness, or it can't do a step? Mark the check "not checked" and say what is missing.
+- UI: judge the harness screenshot against the spec values.
 
 ## Rules
 

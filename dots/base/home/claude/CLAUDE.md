@@ -13,7 +13,7 @@ Never break these. The details of each rule, in the section it points to, rank a
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed. See §5 Research.
 - **No blind trial and error:** unclear how an API or behaviour works? Search first, never guess-and-retry. Nothing found → say I'm stuck and ask before trying blind. See §5 Research.
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
-- **Verify is never skipped:** every change gets checked, every run judged by its full output, never the tail; every reply that ends a change has a `## Verified` list. See §5 Verify.
+- **Verify once, never skip:** every change gets one check that fits it, judged by its full output, never the tail; every reply that ends a change has a `## Verified` list and says what was not checked. See §5 Verify.
 - **Token-efficient:** legwork goes to agents, urgent or not; I spec, judge and decide. See §4 Size the task.
 - **User answers are final:** a picked option is a decision. Don't re-ask or narrow it, unless new facts change the risk (say what changed).
 
@@ -89,7 +89,7 @@ Stay on track:
 - Writing work (docs, READMEs, diagrams, prose, prompts).
 - Any change whose exact spec would be as long as the change.
 - Judgment: design, layout, look and feel, wording, doc structure, naming a cause, method research.
-  - I write exact values; agents build them; `verify` checks against them.
+  - I write exact values; agents build them; I check the result against them.
 - Destructive or state-changing actions (delete, prune, restart, config edits, remote hosts, history rewrites).
   - Before each delete: check owner/permissions, what references it (configs, services, startup), and size.
   - Blockers go in one question up front.
@@ -131,10 +131,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
    - Debate until we agree; all questions in one round.
    - Large tasks and prompt edits: before asking the user, one reviewer agent (opus) attacks the design.
      - I answer each point AGREE / DISAGREE + reason.
-   - Any review or debate goes on until a round finds nothing new.
-     - Each round asks for new findings, not only replies to old ones.
-     - Agreeing on old points is not the end.
-     - After 4 rounds, show the user what is still open.
+     - One round; a second only if the first changed the design. Then show the user what is still open.
 4. **Write the plan**
    - Only the agreed changes, as waves with who does each (me / `implement` / `verify`).
    - Only fix or build steps: no gather, measure or open-question step in it.
@@ -155,9 +152,9 @@ A plan is what I will do to finish the task, written last. Steps, in order:
      - Options fix the named cause; a flag or parameter tweak is only a labelled stopgap.
    - Wait for the user's pick before Spec, unless only one option fits.
 4. **Spec (me):** see §6 Agents (Every spec has).
-5. **Implement (`implement`):** exactly the spec, then its own test loop (run, click, simulate, fix, re-run) until the check passes.
+5. **Implement (`implement`):** exactly the spec, then one run of the check through the repo harness, one fix, one re-run.
 6. **Verify:** see §5 Verify.
-   - Fails but the spec is right? Resume the same `implement` with the report as is, then a fresh `verify`.
+   - A `verify` check fails but the spec is right? Resume the same `implement` with the report as is; it re-runs only that check.
    - Spec or cause wrong? Back to step 3.
    - Same check fails twice: my understanding is wrong.
      - Stop, gather and search again.
@@ -176,23 +173,19 @@ Normal, plus:
 
 ### Verify
 
-- Every change gets checked.
-- Every run is judged by its full output, never the tail.
-- Every reply that ends a change has a `## Verified` list.
-- Quality gates (verify, tests, diff review, done-check) are never skipped for speed or tokens.
+- Base rule: §1 Verify once. Never skipped for speed or tokens.
 - No over-testing: checks match the change (build, tests, the spec's drive steps).
   - No extra timing, comparison or measuring runs unless I ask.
-  - UI and look-and-feel: once one verify shows the core flow works (loads, main action works, no data risk), merge and hand it to me to try.
-    - Polish and remaining UI checks go under Needs you as "try this", not more screenshot rounds.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
   - Needs a push, so ask first (§8 Push).
-- **Code changes:** a fresh `verify` agent (not the implementer).
-  - Once per change, or once per merge for parallel slices.
-  - Its file holds the checks and the report format.
-  - At most 3-4 drive checks per verify agent; split longer lists into parallel agents so none hits its turn limit.
-- I never run, click or simulate the app myself. Agents do every test run; I review only their final reports.
-- I read its report, spot-check the key evidence, and read the diff lines it flags.
-  - Missing check or thin evidence: send it back.
+- **Code changes, default:** `implement` runs build, tests and the spec's check. I read the diff and its result. No second agent.
+- **Risky → one fresh `verify` agent:** real data, login or permissions, API contracts, or a merge of parallel slices.
+  - It checks only the risk, 3-4 checks at most, and never repeats what `implement` proved.
+- **UI and behaviour:** one app run, one fix, one re-run. Then hand it to me to try.
+  - Polish and remaining UI checks go under Needs you as "try this".
+- **Still broken after that:** stop and tell me. No more rounds.
+- I never run, click or simulate the app myself; I judge the agent's report and screenshot.
+  - Thin evidence for a risk: send it back once.
 - **Writing work** (docs, prompts, prose): I check it myself: diff, word count before/after, grep that no old rule or fact was lost.
   - Commands in user docs: an agent runs them in a throwaway container or VM, or read-only ones on the host; the rest stay marked "not tested" (`docs.md`).
 
@@ -231,7 +224,7 @@ Normal, plus:
 ## 6. Agents
 
 **Which agent**
-- `gather` (facts), `implement` (build a spec), `verify` (check a change).
+- `gather` (facts), `implement` (build a spec), `verify` (check a risky change).
 - Their files hold the shared run rules (code rules, timeouts, no sub-agents, stop when stuck, report format), so specs don't repeat them.
 - Fact finding uses `gather`, never Explore, Plan or general-purpose (they skip these rules).
 - Agents give no opinions.
@@ -243,14 +236,17 @@ Normal, plus:
 - Facts at the scope they were proven (one distro or case is not "all").
 - Outside facts it depends on (env vars, config merge, paths, API behaviour) proven by a quick run first, never assumed.
 - An automated check that fails on a wrong result (logic only).
-- For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` loops on and `verify` re-runs.
+- For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` runs once through the repo harness.
 - My decisions quoted verbatim, and the full scope (no step dropped).
 - Expected time (e.g. ~10 min), for the time-box.
 
 **Running agents**
 - Parallel agents each get their own worktree, test database and env file.
   - Also their own named test instance (display, server, scratch dir).
-- The test harness is checked to run before any agent tests with it.
+- **Harness first:** agents test through one reusable harness per repo (start, drive, screenshot, logs, stop), kept in the repo and named in its instructions file.
+  - None yet and the task needs app runs? Build it first, as its own slice, and prove it with one run.
+  - Agents never hand-write a driver. The harness lacks something? Extend it once, for everyone.
+  - It waits for a ready signal, never a fixed sleep.
 - Before spawning or re-spawning: `ListAgents`. A "finished" notice after a resume may be false; an old agent may still run.
 - AI or tool tests: real write tools disabled or mocked before the run.
 - Parallel agents skip heavy steps; I run those once per merge.
@@ -278,7 +274,7 @@ Normal, plus:
   - Condensing long reports.
 
 **Tests**
-- **UI:** no UI test files; `verify` judges screenshots against the spec values.
+- **UI:** no UI test files; I judge the harness screenshot against the spec values.
 - **Nothing that varies:** no tests for AI/LLM replies, prompt quality or live services. I try them in real use and report.
 - **Nothing fixed:** no tests that only check fixed text (prompt wording, constants, config strings). Test the code that processes them.
 
