@@ -10,7 +10,8 @@ import Quickshell.Hyprland
 
 /**
  * A service that provides access to Hyprland keybinds.
- * Uses the `get_keybinds.py` script to parse comments in config files in a certain format and convert to JSON.
+ * `keybinds` is the tree that `get_keybinds.py` parses from the config files.
+ * `activeBinds` is the flat list Hyprland uses right now. A description can start with a category: "Window: Close".
  */
 Singleton {
     id: root
@@ -25,6 +26,13 @@ Singleton {
             ...(userKeybinds.children ?? []),
         ]
     })
+    property var activeBinds: []
+    readonly property var keybindCategories: root.categoriesOf(root.activeBinds)
+
+    function categoriesOf(binds) {
+        const categorized = binds.filter(bind => bind.description.includes(":"));
+        return [...new Set(categorized.map(bind => bind.description.split(":")[0]))];
+    }
 
     Connections {
         target: Hyprland
@@ -33,6 +41,7 @@ Singleton {
             if (event.name == "configreloaded") {
                 getDefaultKeybinds.running = true
                 getUserKeybinds.running = true
+                getActiveBinds.running = true
             }
         }
     }
@@ -68,5 +77,20 @@ Singleton {
             }
         }
     }
-}
 
+    Process {
+        id: getActiveBinds
+        running: true
+        command: ["hyprctl", "binds", "-j"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.activeBinds = JSON.parse(text)
+                } catch (e) {
+                    console.error("[HyprlandKeybinds] Error parsing active binds:", e)
+                }
+            }
+        }
+    }
+}

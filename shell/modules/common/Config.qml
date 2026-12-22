@@ -634,6 +634,18 @@ Singleton {
                 property string locale: "en-GB"
             }
 
+            property JsonObject cheatsheet: JsonObject {
+                property string superKey: "" // a Nerd Font symbol to show for Super; empty = the default symbol
+                property bool useMacSymbol: false
+                property bool splitButtons: false
+                property bool useMouseSymbol: false
+                property bool useFnSymbol: false
+                property JsonObject fontSize: JsonObject {
+                    property int key: Appearance.font.pixelSize.smaller
+                    property int comment: Appearance.font.pixelSize.smaller
+                }
+            }
+
             property JsonObject conflictKiller: JsonObject {
                 property bool autoKillNotificationDaemons: false
                 property bool autoKillTrays: false

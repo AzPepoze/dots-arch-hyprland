@@ -56,6 +56,12 @@ The shell is in `shell/`. Its changes (game mode toggle, Super+V panels, kded6 h
 | `ensure_shell_link` | on | Link `~/.config/quickshell/shell` to `shell/` if missing |
 | `patch_hypr_shadow_render_power` | on | Shadow `render_power` fix |
 
+## Cheatsheet (Super+/)
+
+Super+/ shows all your keyboard shortcuts, read live from Hyprland. Press Super+/ again or Esc to close it.
+
+To list your own shortcut there, give it a description in the Hyprland config. The part before `:` is the group, for example `Window: Close`.
+
 ## System center (Super+G)
 
 Super+G opens a full-screen panel over a slowly moving dark gradient. Press Super+G again or Esc to close it.
