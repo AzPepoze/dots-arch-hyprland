@@ -25,32 +25,22 @@ StyledOverlayWidget {
             }
             spacing: 8
 
-            SecondaryTabBar {
+            UnderlineTabBar {
                 id: tabBar
-
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 6
+                showNames: true
+                tabs: [
+                    { icon: "media_output", name: Translation.tr("Output") },
+                    { icon: "mic", name: Translation.tr("Input") }
+                ]
                 currentIndex: Persistent.states.overlay.volumeMixer.tabIndex
-                onCurrentIndexChanged: {
-                    Persistent.states.overlay.volumeMixer.tabIndex = tabBar.currentIndex;
-                }
-
-                SecondaryTabButton {
-                    buttonIcon: "media_output"
-                    buttonText: Translation.tr("Output")
-                }
-                SecondaryTabButton {
-                    buttonIcon: "mic"
-                    buttonText: Translation.tr("Input")
-                }
+                onCurrentIndexChanged: Persistent.states.overlay.volumeMixer.tabIndex = tabBar.currentIndex
             }
-            SwipeView {
-                id: swipeView
+            FadingTabStack {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                currentIndex: Persistent.states.overlay.volumeMixer.tabIndex
-                onCurrentIndexChanged: {
-                    Persistent.states.overlay.volumeMixer.tabIndex = swipeView.currentIndex;
-                }
-                clip: true
+                targetIndex: tabBar.currentIndex
 
                 PaddedVolumeDialogContent { 
                     isSink: true 

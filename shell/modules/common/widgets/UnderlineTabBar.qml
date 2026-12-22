@@ -4,7 +4,8 @@ import QtQuick
 
 /**
  * Compact tab bar with an underline that slides to the selected tab.
- * `tabs` is a list of { name, icon, badge }. A tab with an icon shows the icon and has its name as a tooltip.
+ * `tabs` is a list of { name, icon, badge }. A tab with an icon shows only the icon, with its name as a tooltip,
+ * unless `showNames` is on. Scrolling over the bar also changes the tab.
  * Use with FadingTabStack for the pages.
  */
 Item {
@@ -13,13 +14,30 @@ Item {
     required property var tabs
     property int currentIndex: 0
     property real tabSpacing: 18
+    property bool showNames: false
 
     readonly property int underlineHeight: 3
     readonly property int underlineGap: 6
     readonly property Item currentTab: repeater.count > 0 ? repeater.itemAt(root.currentIndex) : null
 
+    function incrementCurrentIndex() {
+        root.currentIndex = Math.min(root.currentIndex + 1, root.tabs.length - 1);
+    }
+
+    function decrementCurrentIndex() {
+        root.currentIndex = Math.max(root.currentIndex - 1, 0);
+    }
+
     implicitWidth: tabRow.implicitWidth
     implicitHeight: tabRow.implicitHeight + root.underlineGap + root.underlineHeight
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            if (event.angleDelta.y < 0) root.incrementCurrentIndex();
+            else if (event.angleDelta.y > 0) root.decrementCurrentIndex();
+        }
+    }
 
     Row {
         id: tabRow
@@ -35,6 +53,7 @@ Item {
                 required property int index
                 readonly property var tabData: root.tabs[tab.index]
                 readonly property string icon: tab.tabData.icon ?? ""
+                readonly property bool nameShown: root.showNames || tab.icon === ""
                 readonly property int badge: tab.tabData.badge ?? 0
                 property color tabColor: tab.index === root.currentIndex ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
 
@@ -56,7 +75,8 @@ Item {
                         color: tab.tabColor
                     }
                     StyledText {
-                        visible: tab.icon === ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: tab.nameShown
                         font.pixelSize: Appearance.font.pixelSize.normal
                         color: tab.tabColor
                         text: tab.tabData.name
@@ -81,8 +101,8 @@ Item {
 
                 StyledToolTip {
                     // MouseArea has containsMouse, not hovered, so the tip needs the extra condition.
-                    text: tab.icon === "" ? "" : tab.tabData.name
-                    extraVisibleCondition: mouseArea.containsMouse && tab.icon !== ""
+                    text: tab.nameShown ? "" : tab.tabData.name
+                    extraVisibleCondition: mouseArea.containsMouse && !tab.nameShown
                 }
             }
         }

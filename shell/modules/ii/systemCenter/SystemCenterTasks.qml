@@ -28,17 +28,9 @@ Item {
     readonly property var openTasks: CalendarSync.tasks.filter(task => !task.done)
     readonly property var doneTasks: CalendarSync.tasks.filter(task => task.done)
     readonly property var tabs: [
-        { icon: "checklist", name: Translation.tr("To do") },
-        { icon: "check_circle", name: Translation.tr("Done") }
+        { icon: "checklist", name: Translation.tr("To do"), badge: root.openTasks.length },
+        { icon: "check_circle", name: Translation.tr("Done"), badge: root.doneTasks.length }
     ]
-    readonly property int currentTab: tabBar.currentIndex
-    readonly property var shownTasks: root.currentTab === 0 ? root.openTasks : root.doneTasks
-    readonly property bool listEmpty: root.shownTasks.length === 0
-    readonly property string placeholderIcon: root.currentTab === 0 ? "check_circle" : "checklist"
-    readonly property string placeholderText: {
-        if (CalendarSync.loading) return Translation.tr("Loading…")
-        return root.currentTab === 0 ? Translation.tr("Nothing to do") : Translation.tr("Nothing done yet")
-    }
 
     // ============================
     // Helpers
@@ -51,10 +43,6 @@ Item {
 
     function formatDue(due) {
         return Qt.formatDate(root.dueDate(due), root.dueFormat)
-    }
-
-    function tabCount(index) {
-        return index === 0 ? root.openTasks.length : root.doneTasks.length
     }
 
     // ============================
@@ -70,20 +58,11 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        SecondaryTabBar {
+        UnderlineTabBar {
             id: tabBar
             visible: !CalendarSync.notConnected
-            currentIndex: 0
-
-            Repeater {
-                model: root.tabs
-                delegate: SecondaryTabButton {
-                    required property var modelData
-                    required property int index
-                    buttonText: `${modelData.name} (${root.tabCount(index)})`
-                    buttonIcon: modelData.icon
-                }
-            }
+            showNames: true
+            tabs: root.tabs
         }
 
         RowLayout {
@@ -141,107 +120,22 @@ Item {
             }
         }
 
-        Item {
-            id: listArea
+        FadingTabStack {
             visible: !CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: 10
+            targetIndex: tabBar.currentIndex
 
-            StyledListView {
-                id: listView
-                anchors.fill: parent
-                bottomMargin: root.listBottomMargin
-                animateAppearance: false
-                // Switching To do/Done swaps the whole list; the shared remove/displace
-                // transitions get interrupted and leave stale rows behind.
-                add: null
-                addDisplaced: null
-                displaced: null
-                move: null
-                moveDisplaced: null
-                remove: null
-                removeDisplaced: null
-                model: ScriptModel {
-                    values: root.shownTasks
-                }
-
-                delegate: Rectangle {
-                    id: taskRow
-                    required property var modelData
-
-                    width: ListView.view.width
-                    implicitHeight: rowLayout.implicitHeight + root.rowPadding * 2
-                    color: Appearance.colors.colLayer2
-                    radius: Appearance.rounding.small
-
-                    RowLayout {
-                        id: rowLayout
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: root.rowPadding + 2
-                        anchors.rightMargin: root.rowPadding
-                        spacing: 8
-
-                        MaterialSymbol {
-                            text: taskRow.modelData.done ? "check_box" : "check_box_outline_blank"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: taskRow.modelData.done ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
-
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: !taskRow.modelData.done
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: CalendarSync.completeTask(taskRow.modelData.source_uid, taskRow.modelData.uid)
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                color: Appearance.colors.colOnLayer1
-                                text: taskRow.modelData.summary
-                            }
-                            StyledText {
-                                visible: Boolean(taskRow.modelData.due)
-                                font.pixelSize: Appearance.font.pixelSize.smaller
-                                color: Appearance.colors.colSubtext
-                                text: taskRow.modelData.due ? root.formatDue(taskRow.modelData.due) : ""
-                            }
-                        }
-                    }
-                }
+            TaskPage {
+                tasks: root.openTasks
+                emptyIcon: "check_circle"
+                emptyText: Translation.tr("Nothing to do")
             }
-
-            Item {
-                anchors.fill: parent
-                anchors.bottomMargin: root.listBottomMargin
-                visible: root.listEmpty
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    MaterialSymbol {
-                        Layout.alignment: Qt.AlignHCenter
-                        visible: !CalendarSync.loading
-                        iconSize: 55
-                        color: Appearance.m3colors.m3outline
-                        text: root.placeholderIcon
-                    }
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        font.pixelSize: Appearance.font.pixelSize.normal
-                        color: Appearance.m3colors.m3outline
-                        text: root.placeholderText
-                    }
-                }
+            TaskPage {
+                tasks: root.doneTasks
+                emptyIcon: "checklist"
+                emptyText: Translation.tr("Nothing done yet")
             }
         }
     }
@@ -262,5 +156,101 @@ Item {
 
         onClicked: root.showAddField = true
         iconText: "add"
+    }
+
+    // ============================
+    // Task page
+    // ============================
+    component TaskPage: Item {
+        id: page
+        required property var tasks
+        required property string emptyIcon
+        required property string emptyText
+
+        StyledListView {
+            anchors.fill: parent
+            bottomMargin: root.listBottomMargin
+            animateAppearance: false
+            model: ScriptModel {
+                values: page.tasks
+            }
+
+            delegate: Rectangle {
+                id: taskRow
+                required property var modelData
+
+                width: ListView.view.width
+                implicitHeight: rowLayout.implicitHeight + root.rowPadding * 2
+                color: Appearance.colors.colLayer2
+                radius: Appearance.rounding.small
+
+                RowLayout {
+                    id: rowLayout
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: root.rowPadding + 2
+                    anchors.rightMargin: root.rowPadding
+                    spacing: 8
+
+                    MaterialSymbol {
+                        text: taskRow.modelData.done ? "check_box" : "check_box_outline_blank"
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: taskRow.modelData.done ? Appearance.colors.colSubtext : Appearance.colors.colOnLayer1
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !taskRow.modelData.done
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: CalendarSync.completeTask(taskRow.modelData.source_uid, taskRow.modelData.uid)
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            color: Appearance.colors.colOnLayer1
+                            text: taskRow.modelData.summary
+                        }
+                        StyledText {
+                            visible: Boolean(taskRow.modelData.due)
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colSubtext
+                            text: taskRow.modelData.due ? root.formatDue(taskRow.modelData.due) : ""
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            anchors.bottomMargin: root.listBottomMargin
+            visible: page.tasks.length === 0
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 5
+
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: !CalendarSync.loading
+                    iconSize: 55
+                    color: Appearance.m3colors.m3outline
+                    text: page.emptyIcon
+                }
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    color: Appearance.m3colors.m3outline
+                    text: CalendarSync.loading ? Translation.tr("Loading…") : page.emptyText
+                }
+            }
+        }
     }
 }
