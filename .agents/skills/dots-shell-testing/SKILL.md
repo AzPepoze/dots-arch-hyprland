@@ -1,76 +1,103 @@
 ---
 name: dots-shell-testing
-description: Test QuickShell shell changes in this dots repo safely, in a hidden nested Hyprland with a headless output, never on the user's live desktop. Use before running, screenshotting or checking any change under shell/.
+description: Test QuickShell shell changes in this dots repo safely with tools/test_shell.sh, in a hidden nested Hyprland with a headless output, never on the user's live desktop. Use before running, screenshotting or checking any change under shell/.
 ---
 
 # Testing the shell without touching the live desktop
 
-A test shell started on the live session draws over the user's screen, can run first-run scripts (welcome window, wallpaper switch) and can receive stray input. Test only inside a hidden nested Hyprland.
+A test shell started on the live session draws over the user's screen, can run first-run scripts (welcome window, wallpaper switch) and can receive stray input. Test only inside a hidden nested Hyprland. `tools/test_shell.sh` does this for you: it starts the nested Hyprland, copies `shell/`, adds your hooks to the copy, runs the shell, and stops everything again.
 
 ## Rules
 
-- **Never on the live session.** Before starting `qs`, `grim` or `hyprctl`, source the nested env file and check `echo $WAYLAND_DISPLAY` is the nested display it printed. Abort otherwise.
-- **If the env file is missing, stop.** Never run `hyprctl`, `qs` or `grim` without sourcing it: without it they hit the live session.
-- **Parallel agents use their own instance name.** Pass the same `<name>` to `start`, `stop` and `env`. Each name has its own state dir (`$XDG_RUNTIME_DIR/dots-nested-hyprland/<name>/`), and `stop` only stops that instance. Never stop another name's instance.
-- **No input tools** (`ydotool`, `wtype`, `xdotool`) at all: they go to the user's focused window. Drive the shell with IPC, or with a temporary IPC function in a copy.
-- **Never edit the repo for test hooks.** `shell/` hot-reloads the live shell. Copy the tree and add hooks to the copy:
-
-```
-cp -r shell <scratch>/shell
-```
-
-- **Kill only what you started**, by pid. Never touch the live shell (`qs -c shell`).
-- **No writes to the user's Google account** while testing; use `--dry-run` or a mock.
+- **Never on the live session.** The script refuses (exit 1) when the nested env file points at your own display, and when the env file is missing. If it refuses, stop and report. Do not run `qs`, `grim` or `hyprctl` by hand to get around it.
+- **Never hand-write a launch, hook or screenshot script.** If the harness lacks something, extend `tools/test_shell.sh`.
+- **Parallel agents use their own instance name.** Pass the same `<name>` to every command. Each name has its own state dir (`$XDG_RUNTIME_DIR/dots-test-shell/<name>/`), and `stop` only stops that instance. Never stop another name's instance.
+- **No input tools** (`ydotool`, `wtype`, `xdotool`) at all: they go to the user's focused window. Drive the shell with `ipc`, or with a hook that adds an IPC function to the copy.
+- **Never edit the repo for test hooks.** `shell/` hot-reloads the live shell. Use `--hook`: the script adds the hook to the copy only.
+- **Kill only what you started.** `stop` kills by saved pid after checking the pid's command line, never by name. Never touch the live shell (`qs -c shell`).
+- **No writes to the user's Google account** while testing. The script deletes `opencode/plugins/shell-tools.ts` from the copy unless you pass `--live-tools`. Do not pass it for a test that does not need the calendar plugin.
+  - That only blocks the AI's tools. The panel's own add and complete buttons still reach the real account: never trigger them; use `--dry-run` or a mock.
 
 ## Steps
 
 `<name>` is your instance name (use `default` if you are the only agent).
 
-1. Start the nested Hyprland with your name (reuses it if it is running; exits 1 if the `QSTEST` output does not appear within 5 s):
+1. Start the test shell. It starts the nested Hyprland, copies `shell/`, makes a scratch profile (so the welcome window and wallpaper scripts do not run), launches `qs`, and waits up to 30 s for the shell to answer. It prints the shell's log errors and warnings to stderr. Stdout stays empty:
 
 ```
-ENV_FILE=$(tools/nested_hyprland.sh start <name>)
+tools/test_shell.sh start <name>
 ```
 
-2. Make a scratch profile so the welcome window and wallpaper scripts don't run:
+Check it worked: the last stderr line says `Test shell '<name>' ready.` Exit code 0.
+
+Optional flags:
+- `--hook <qml file>=<snippet file>`: add a snippet to a QML file in the copy (path relative to `shell/`). Repeat for more hooks.
+- `--from <shell dir>`: copy another tree instead of this repo's `shell/`.
+- `--live-tools`: keep the OpenCode calendar plugin (see the Google account rule).
+
+2. Drive the shell with IPC. Use the target and function of an `IpcHandler` in the shell:
 
 ```
-C=<scratch>/qs; mkdir -p $C/{config,state,cache,data}/ $C/state/quickshell/user
-echo greeted > $C/state/quickshell/user/first_run.txt
+tools/test_shell.sh ipc <name> systemCenter toggle
 ```
 
-3. Start the test shell inside it (source the env file in the same command):
+Check it worked: the command prints nothing and exits 0. `<name>` is the instance name from step 1, `systemCenter` is the IPC target, `toggle` is the function.
+
+3. Screenshot the headless output and read the image. Without a path it writes `shot.png` in the instance's state dir:
 
 ```
-source "$ENV_FILE"; XDG_CONFIG_HOME=$C/config XDG_STATE_HOME=$C/state XDG_CACHE_HOME=$C/cache XDG_DATA_HOME=$C/data qs -p <scratch>/shell -v > $C/qs.log 2>&1 &
+tools/test_shell.sh shot <name> <out.png>
 ```
 
-4. Open a panel by pid. No focus step is needed: the nested window's own output is disabled, so `QSTEST` is the only monitor and panels open there:
+Check it worked: the command prints the path it wrote. Open that image and look at it. `<out.png>` is a file path outside the repo, for example in your scratch dir.
+
+4. Read the log. The command prints the `error` and `warn` lines of the shell's log, with ANSI codes removed. Look only for lines from the files you changed:
 
 ```
-source "$ENV_FILE"; qs -p <scratch>/shell ipc --pid <pid> call systemCenter toggle
+tools/test_shell.sh log <name>
 ```
 
-5. Check the panel's monitor, then screenshot the headless output and read the image:
+5. Stop the shell and its nested Hyprland, and remove the state dir. Copy any screenshot out first, because `stop` deletes it:
 
 ```
-source "$ENV_FILE"; hyprctl layers
-source "$ENV_FILE"; grim -o QSTEST $C/shot.png
+tools/test_shell.sh stop <name>
 ```
 
-6. Check the full log for lines from the changed files, then stop your shell. Stop your nested Hyprland when done:
+Check it worked: exit 0, and the state dir is gone.
+
+## Test code with a hook
+
+Put test code in a snippet file outside the repo (for example in your scratch dir). The script inserts the snippet before the last `}` of the copied QML file, and adds `import Quickshell.Io` when the file lacks it. Example snippet, an IPC function that answers `pong`:
 
 ```
-tools/nested_hyprland.sh stop <name>
+    IpcHandler {
+        target: "probe"
+
+        function ping(): string {
+            return "pong"
+        }
+    }
 ```
+
+Start with the hook on `services/Ai.qml` (the QML path is relative to `shell/`), then call it:
+
+```
+tools/test_shell.sh start <name> --hook services/Ai.qml=<snippet file>
+tools/test_shell.sh ipc <name> probe ping
+```
+
+`<snippet file>` is the path to the snippet above. Check it worked: the `ipc` command prints `pong`.
+
+If the harness cannot do what you need (another hook point, another output, a missing command), extend `tools/test_shell.sh` and document it here. Do not write a one-off script.
 
 ## Gotchas
 
-- In `hyprctl layers`, the panel's namespace (`quickshell:<panel>`) must sit under `Monitor QSTEST:`.
-- `start` disables the nested window's own output (`hl.monitor({ output = ..., disabled = true })`, from the Hyprland 0.57 monitors wiki), so no focus change is needed.
-- `start` adds a live window rule per name (`dots-nested-hyprland-<name>`, class `aquamarine`) so the nested window opens straight on `special:qstest`. It stays until Hyprland reloads its config.
-- The live session is found with `hyprctl instances`: the oldest instance no state dir owns. Live calls use `hyprctl -i <live signature>`.
-- Every instance has its own `QSTEST` output (outputs belong to one compositor), so use the env file, not the name, to pick the output.
+- Many warnings are normal in the scratch profile: missing config files, a notification server that is already registered, a user avatar that is not there. Look only for lines from the changed files.
+- In `hyprctl layers`, the panel's namespace (`quickshell:<panel>`) must sit under `Monitor QSTEST:`. Run it with the env file sourced: `source "$(tools/nested_hyprland.sh env <name>)"; hyprctl layers`. Check that the env path is not empty first.
+- `start` disables the nested window's own output, so `QSTEST` is the only monitor and panels open there. It also adds a window rule per name (`dots-nested-hyprland-<name>`, class `aquamarine`) so the nested window opens on `special:qstest`. The rule stays until Hyprland reloads its config.
+- The live session is the oldest Hyprland instance that no nested state dir owns (`hyprctl instances`). The nested script handles this; do not call `hyprctl -i` on the live signature yourself.
+- Each instance has its own `QSTEST` output. The script picks the right one by name.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
-- `qmllint` gives no usable signal here (silent on broken files). The real checks are the `qs -v` log and screenshots.
-- For AI chat tests the shell starts its own opencode server. Isolate it with scratch XDG_DATA_HOME/XDG_STATE_HOME. The scratch XDG_CONFIG_HOME hides ~/.config/opencode (providers and models), so symlink it into the scratch config dir: `ln -s ~/.config/opencode $C/config/opencode`. Use it read-only; never print key contents.
+- `qmllint` gives no usable signal here (silent on broken files). The real checks are the `log` output and screenshots.
+- For AI chat tests the script starts an OpenCode server for the test shell, with its data and state in the scratch profile, and links `~/.config/opencode` into the profile. Use the linked config read-only and never print key contents.
+- `stop` removes the state dir, including `shot.png`. Copy screenshots out before you stop.

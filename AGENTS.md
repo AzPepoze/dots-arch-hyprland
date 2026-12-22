@@ -58,7 +58,7 @@ Skills live in `.agents/skills/<name>/SKILL.md` (read by OpenCode and other agen
 |---|---|
 | `dots-calendar` | Read and change Google Calendar and Tasks |
 | `dots-shell-control` | Call the running shell's IPC, find its logs |
-| `dots-shell-testing` | Test shell changes in a hidden nested Hyprland (`tools/nested_hyprland.sh`), never on the live desktop |
+| `dots-shell-testing` | Test shell changes in a hidden nested Hyprland (`tools/test_shell.sh`), never on the live desktop |
 
 ## Verify after an update
 
