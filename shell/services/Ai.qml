@@ -23,6 +23,7 @@ Singleton {
     readonly property string agentId: "assistant"
     readonly property string instructionsKey: "desktop"
     readonly property var sessionListEvents: ["session.created", "session.renamed", "session.deleted"]
+    readonly property var historyChangeEvents: ["session.compaction.ended", "session.revert.committed"]
     readonly property var messageEventPrefixes: ["session.step.", "session.text.", "session.reasoning.", "session.tool."]
     readonly property var deltaEventTypes: ({ "session.text.delta": "text", "session.reasoning.delta": "reasoning" })
 
@@ -516,7 +517,9 @@ Singleton {
         return type.startsWith("session.execution.") && !type.endsWith(".started");
     }
 
+    // A tool's streamed input arrives as many deltas; its .ended event brings the whole input.
     function isMessageEvent(type) {
+        if (type.endsWith(".delta")) return false;
         return root.messageEventPrefixes.some(prefix => type.startsWith(prefix));
     }
 
@@ -525,14 +528,28 @@ Singleton {
         if (root.deltaEventTypes[type] !== undefined) return root.queueDelta(event, root.deltaEventTypes[type]);
         if (type.endsWith(".ended")) root.flushDeltas();
         if (root.isExecutionEnd(type)) return root.finishExecution(event.data?.sessionID ?? "");
+        if (type === "session.execution.started") return root.handleExecutionStart(event);
+        if (root.historyChangeEvents.includes(type)) return root.handleHistoryChange(event);
         if (type.startsWith("permission.")) return root.refreshPermissions();
         if (root.sessionListEvents.includes(type)) return root.handleSessionEvent(event);
         if (root.isMessageEvent(type)) return root.refreshEventMessage(event);
     }
 
+    function isCurrentSessionEvent(event) {
+        return (event.data?.sessionID ?? "") === root.currentSessionId;
+    }
+
+    function handleExecutionStart(event) {
+        if (root.isCurrentSessionEvent(event)) root.refreshCurrentInfo();
+    }
+
+    function handleHistoryChange(event) {
+        if (root.isCurrentSessionEvent(event)) root.scheduleRefresh();
+    }
+
     function handleSessionEvent(event) {
         root.refreshSessions();
-        if ((event.data?.sessionID ?? "") === root.currentSessionId) root.refreshCurrentInfo();
+        if (root.isCurrentSessionEvent(event)) root.refreshCurrentInfo();
     }
 
     function refreshEventMessage(event) {
