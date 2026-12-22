@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 /**
  * Undo for the calendar changes the AI made. Reads the journal that
