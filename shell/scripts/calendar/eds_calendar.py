@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """Google calendar events and tasks through Evolution Data Server, printed as JSON."""
 import datetime
+import fcntl
+import hashlib
 import json
+import os
+import re
 import sys
+import tempfile
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from typing import NamedTuple
 
 import gi
 
 gi.require_version("ECal", "2.0")
 gi.require_version("EDataServer", "1.2")
 gi.require_version("ICalGLib", "4.0")
-from gi.repository import ECal, EDataServer, ICalGLib  # noqa: E402
+from gi.repository import ECal, EDataServer, GLib, ICalGLib  # noqa: E402
 
 # ============================
 # Config
@@ -21,20 +29,69 @@ CONNECT_TIMEOUT_SECONDS = 5
 NO_CONNECT_WAIT = 0xFFFFFFFF
 PRODID = "-//dots-arch-hyprland//eds_calendar//EN"
 DRY_RUN_FLAG = "--dry-run"
+JOURNAL_FLAG = "--journal"
+EXPECT_FLAG = "--expect"
+WRITE_OPTIONS = {DRY_RUN_FLAG, JOURNAL_FLAG}
+CHANGE_OPTIONS = {DRY_RUN_FLAG, JOURNAL_FLAG, EXPECT_FLAG}
+JOURNAL_LIMIT = 10
+JOURNAL_LOCK_SUFFIX = ".lock"
+REVISION_LENGTH = 16
+EVENT_KIND = "event"
+TASK_KIND = "task"
+DEFAULT_STATUS = {EVENT_KIND: ICalGLib.PropertyStatus.CONFIRMED, TASK_KIND: ICalGLib.PropertyStatus.NEEDSACTION}
+NOT_FOUND_DOMAIN = "e-cal-client-error-quark"
 CALENDAR_EXTENSION = EDataServer.SOURCE_EXTENSION_CALENDAR
 TASK_EXTENSION = EDataServer.SOURCE_EXTENSION_TASK_LIST
 GOOGLE_BACKENDS = {CALENDAR_EXTENSION: "caldav", TASK_EXTENSION: "gtasks"}
 REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
+EXPECT_REFUSAL = "the item changed since it was shown, read it again and ask again"
+UNCONFIRMED = "the change could not be confirmed"
+UNDO_REFUSAL = "it was changed after the AI did, so it was not undone"
 EVENT_CHANGE_TYPES = {"summary": str, "start": str, "end": str}
 TASK_CHANGE_TYPES = {"summary": str, "due": str, "done": bool}
+TIME_FIELDS = ("start", "end", "due")
+DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+RESTORED_PROPERTIES = [
+    ICalGLib.PropertyKind.SUMMARY_PROPERTY,
+    ICalGLib.PropertyKind.DTSTART_PROPERTY,
+    ICalGLib.PropertyKind.DTEND_PROPERTY,
+    ICalGLib.PropertyKind.DUE_PROPERTY,
+    ICalGLib.PropertyKind.STATUS_PROPERTY,
+    ICalGLib.PropertyKind.COMPLETED_PROPERTY,
+    ICalGLib.PropertyKind.PERCENTCOMPLETE_PROPERTY,
+]
+X_EVOLUTION_PREFIX = "X-EVOLUTION"
 
 # ============================
-# Helpers
+# Types
 # ============================
 class UsageError(Exception):
     pass
 
 
+class Options(NamedTuple):
+    dry_run: bool
+    journal: str | None
+    expect: str | None
+
+
+class Target(NamedTuple):
+    kind: str
+    source: object
+    client: object
+    uid: str
+    comp: object
+
+
+class Change(NamedTuple):
+    action: str
+    changed: dict
+    extra: dict
+
+
+# ============================
+# Helpers
+# ============================
 def emit(payload):
     print(json.dumps(payload, ensure_ascii=False))
 
@@ -121,12 +178,32 @@ def registry():
     return EDataServer.SourceRegistry.new_sync(None)
 
 
-def read_component(client, uid, kind):
-    ok, icomp = client.get_object_sync(uid, None, None)
-    if not ok:
-        raise RuntimeError(f"no {kind} with uid {uid}")
+def wrap_component(icomp):
     comp = ECal.Component.new()
     comp.set_icalcomponent(icomp)
+    return comp
+
+
+def is_not_found(error):
+    return error.domain == NOT_FOUND_DOMAIN and error.code == ECal.ClientError.OBJECT_NOT_FOUND
+
+
+def find_component(client, uid):
+    try:
+        ok, icomp = client.get_object_sync(uid, None, None)
+    except GLib.Error as error:
+        if is_not_found(error):
+            return None
+        raise
+    if not ok:
+        return None
+    return wrap_component(icomp)
+
+
+def read_component(client, uid, kind):
+    comp = find_component(client, uid)
+    if comp is None:
+        raise RuntimeError(f"no {kind} with uid {uid}")
     return comp
 
 
@@ -143,6 +220,16 @@ def component_time_iso(client, comp_datetime):
         if not ok:
             raise RuntimeError("cannot read time zone")
     return epoch_to_iso(value.as_timet_with_zone(zone), False)
+
+
+def icalendar_text(comp):
+    return comp.get_icalcomponent().as_ical_string()
+
+
+def component_from_text(text):
+    icomp = ICalGLib.Component.new_from_string(text)
+    first = icomp.get_first_component(ICalGLib.ComponentKind.ANY_COMPONENT)
+    return first.clone() if first is not None else icomp
 
 
 # ============================
@@ -223,7 +310,7 @@ def source_rows():
 
 
 # ============================
-# Events
+# Reads
 # ============================
 def read_components(client, sexp):
     ok, comps = client.get_object_list_as_comps_sync(sexp, None)
@@ -312,30 +399,6 @@ def event_detail(source, client, comp):
     }
 
 
-def get_event(source_uid, uid):
-    source, client = find_readable_source_by_uid(CALENDAR_EXTENSION, source_uid, ECal.ClientSourceType.EVENTS)
-    return event_detail(source, client, read_component(client, uid, "event"))
-
-
-def utc_datetime(moment):
-    value = ICalGLib.Time.new_from_timet_with_zone(int(moment.timestamp()), False, ICalGLib.Timezone.get_utc_timezone())
-    return ECal.ComponentDateTime.new(value, "UTC")
-
-
-def apply_event_changes(comp, changes):
-    if "summary" in changes:
-        comp.set_summary(ECal.ComponentText.new(changes["summary"], None))
-    if ("start" in changes) != ("end" in changes):
-        fail("start and end must be given together")
-    if "start" in changes:
-        start, end = parse_span(changes["start"], changes["end"])
-        comp.set_dtstart(utc_datetime(start))
-        comp.set_dtend(utc_datetime(end))
-
-
-# ============================
-# Tasks
-# ============================
 def task_row(source, client, comp):
     return {
         "uid": comp.get_uid(),
@@ -358,71 +421,278 @@ def read_tasks():
     return read_all_sources(TASK_EXTENSION, read_source_tasks)
 
 
+def get_event(source_uid, uid):
+    source, client = find_readable_source_by_uid(CALENDAR_EXTENSION, source_uid, ECal.ClientSourceType.EVENTS)
+    comp = read_component(client, uid, EVENT_KIND)
+    return {**event_detail(source, client, comp), "revision": item_revision(EVENT_KIND, comp, client)}
+
+
 def get_task(source_uid, uid):
     source, client = find_readable_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
-    return task_row(source, client, read_component(client, uid, "task"))
+    comp = read_component(client, uid, TASK_KIND)
+    return {**task_row(source, client, comp), "revision": item_revision(TASK_KIND, comp, client)}
 
 
-def due_datetime(day_text):
-    if day_text == "":
+# ============================
+# Revisions
+# ============================
+def description_texts(comp):
+    texts = [text.get_value() or "" for text in comp.get_descriptions()]
+    return [text for text in texts if text]
+
+
+# The server fills in a default status, so a missing one counts as that default.
+def revision_status(kind, comp):
+    status = comp.get_status()
+    if status != ICalGLib.PropertyStatus.NONE:
+        return int(status)
+    return int(DEFAULT_STATUS[kind])
+
+
+def revision_location(comp):
+    return comp.get_location() or None
+
+
+def recurrence_texts(comp):
+    return [prop.get_value_as_string() for prop in comp.get_rrule_properties()]
+
+
+def item_fields(kind, comp, client):
+    fields = {"summary": summary_text(comp)}
+    if kind == EVENT_KIND:
+        fields["start"] = component_time_iso(client, comp.get_dtstart())
+        fields["end"] = component_time_iso(client, comp.get_dtend())
+        return fields
+    fields["due"] = component_time_iso(client, comp.get_due())
+    fields["done"] = comp.get_status() == ICalGLib.PropertyStatus.COMPLETED
+    return fields
+
+
+def item_revision(kind, comp, client):
+    meaning = {
+        **item_fields(kind, comp, client),
+        "status": revision_status(kind, comp),
+        "description": description_texts(comp),
+        "location": revision_location(comp),
+        "recurrence": recurrence_texts(comp),
+    }
+    digest = hashlib.sha256(json.dumps(meaning, sort_keys=True).encode("utf-8")).hexdigest()
+    return digest[:REVISION_LENGTH]
+
+
+def same_moment(expected, actual):
+    if DATE_ONLY.fullmatch(expected) or DATE_ONLY.fullmatch(actual):
+        return expected == actual
+    return datetime.datetime.fromisoformat(expected).timestamp() == datetime.datetime.fromisoformat(actual).timestamp()
+
+
+def same_value(key, expected, actual):
+    if key not in TIME_FIELDS or expected is None or actual is None:
+        return expected == actual
+    return same_moment(expected, actual)
+
+
+def same_fields(expected, actual):
+    return all(same_value(key, value, actual.get(key)) for key, value in expected.items())
+
+
+# ============================
+# Journal
+# ============================
+@contextmanager
+def journal_lock(path):
+    lock_fd = open_journal_lock(path)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        read_journal(path)
+        yield
+    finally:
+        os.close(lock_fd)
+
+
+def open_journal_lock(path):
+    try:
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        if os.path.exists(path) and not os.access(path, os.W_OK):
+            fail("the undo journal is not writable")
+        return os.open(path + JOURNAL_LOCK_SUFFIX, os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as error:
+        fail(f"the undo journal cannot be written: {error.strerror}")
+
+
+def read_journal(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            records = json.load(handle)
+    except FileNotFoundError:
+        return []
+    except ValueError:
+        fail("the undo journal is not valid JSON")
+    if not isinstance(records, list):
+        fail("the undo journal is not a list")
+    return records
+
+
+def write_journal(path, records):
+    fd, temp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".ai-undo-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(records[-JOURNAL_LIMIT:], handle)
+        os.replace(temp_path, path)
+    except BaseException:
+        os.unlink(temp_path)
+        raise
+
+
+@contextmanager
+def write_session(options):
+    if options.dry_run or options.journal is None:
+        yield
+        return
+    with journal_lock(options.journal):
+        yield
+
+
+def record_revision(target, after):
+    if after is None:
         return None
-    day = parse_day(day_text)
-    value = ICalGLib.Time.new_from_string(f"{day:%Y%m%d}")
-    return ECal.ComponentDateTime.new(value, None)
+    return item_revision(target.kind, after, target.client)
 
 
-def remove_percent_complete(comp):
-    icomp = comp.get_icalcomponent()
-    prop = icomp.get_first_property(ICalGLib.PropertyKind.PERCENTCOMPLETE_PROPERTY)
-    if prop is not None:
-        icomp.remove_property(prop)
+def append_record(journal, action, target, summary, before, after):
+    if journal is None:
+        return
+    record = {
+        "id": str(uuid.uuid4()),
+        "time": int(time.time() * 1000),
+        "action": action,
+        "kind": target.kind,
+        "source_uid": target.source.get_uid(),
+        "uid": target.uid,
+        "summary": summary,
+        "before": before,
+        "revision": record_revision(target, after),
+    }
+    records = read_journal(journal)
+    records.append(record)
+    write_journal(journal, records)
 
 
-def set_task_done(comp, done):
-    if done:
-        comp.set_status(ICalGLib.PropertyStatus.COMPLETED)
-        comp.set_completed(ICalGLib.Time.new_current_with_zone(ICalGLib.Timezone.get_utc_timezone()))
-    else:
-        comp.set_status(ICalGLib.PropertyStatus.NEEDSACTION)
-        comp.set_completed(None)
-        remove_percent_complete(comp)
-
-
-def apply_task_changes(comp, changes):
-    if "summary" in changes:
-        comp.set_summary(ECal.ComponentText.new(changes["summary"], None))
-    if "due" in changes:
-        comp.set_due(due_datetime(changes["due"]))
-    if "done" in changes:
-        set_task_done(comp, changes["done"])
+def find_record(records, record_id):
+    for record in records:
+        if record["id"] == record_id:
+            return record
+    fail(f"no undo record with id {record_id}")
 
 
 # ============================
-# Writes
+# Confirmed writes
 # ============================
-def create_object(client, ical_text, dry_run):
-    if dry_run:
-        return {"dry_run": ical_text}
-    calendar = ICalGLib.Component.new_from_string(ical_text)
-    component = calendar.get_first_component(ICalGLib.ComponentKind.ANY_COMPONENT)
-    ok, uid = client.create_object_sync(component, ECal.OperationFlags.NONE, None)
+def confirmed(client, payload):
+    return {**payload, "verified": True, "online": client.is_online()}
+
+
+def read_after_write(client, uid):
+    try:
+        return find_component(client, uid)
+    except GLib.Error:
+        fail(UNCONFIRMED)
+
+
+def verify_item(kind, client, uid, expected):
+    comp = read_after_write(client, uid)
+    if comp is None or not same_fields(expected, item_fields(kind, comp, client)):
+        fail(UNCONFIRMED)
+    return comp
+
+
+def verify_removed(client, uid):
+    if read_after_write(client, uid) is not None:
+        fail(UNCONFIRMED)
+
+
+def check_expected(target, expect):
+    if expect is None:
+        return
+    if item_revision(target.kind, target.comp, target.client) != expect:
+        fail(EXPECT_REFUSAL)
+
+
+def write_modify(target):
+    target.client.modify_object_sync(target.comp.get_icalcomponent(), ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
+
+
+def remove_from_calendar(target):
+    target.client.remove_object_sync(target.uid, None, ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
+
+
+def create_component(client, icomp):
+    ok, uid = client.create_object_sync(icomp, ECal.OperationFlags.NONE, None)
     if not ok:
         raise RuntimeError("cannot create object")
-    return {"uid": uid}
+    return uid
 
 
-def save_changes(client, comp, uid, changes, command, dry_run):
-    if dry_run:
-        return {"dry_run": command, "uid": uid, "changes": changes}
-    client.modify_object_sync(comp.get_icalcomponent(), ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
-    return {"uid": uid, "updated": True}
+def add_item(kind, source, client, ical_text, expected, summary, options):
+    uid = create_component(client, component_from_text(ical_text))
+    after = verify_item(kind, client, uid, expected)
+    append_record(options.journal, "add", Target(kind, source, client, uid, after), summary, None, after)
+    return confirmed(client, {"uid": uid})
 
 
-def remove_object(client, uid, dry_run):
-    if dry_run:
-        return {"dry_run": "delete", "uid": uid}
-    client.remove_object_sync(uid, None, ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
-    return {"deleted": uid}
+def change_item(target, options, change, apply):
+    before_fields = item_fields(target.kind, target.comp, target.client)
+    before_text = icalendar_text(target.comp)
+    check_expected(target, options.expect)
+    apply(target.comp)
+    if options.dry_run:
+        return {"dry_run": change.action, "uid": target.uid, "changes": change.changed}
+    write_modify(target)
+    expected = {**before_fields, **change.changed}
+    after = verify_item(target.kind, target.client, target.uid, expected)
+    append_record(options.journal, change.action, target, expected["summary"], before_text, after)
+    return confirmed(target.client, {"uid": target.uid, **change.extra})
+
+
+def delete_item(target, options):
+    before_fields = item_fields(target.kind, target.comp, target.client)
+    before_text = icalendar_text(target.comp)
+    check_expected(target, options.expect)
+    if options.dry_run:
+        return {"dry_run": "delete", "uid": target.uid}
+    remove_from_calendar(target)
+    verify_removed(target.client, target.uid)
+    append_record(options.journal, "delete", target, before_fields["summary"], before_text, None)
+    return confirmed(target.client, {"deleted": target.uid})
+
+
+# ============================
+# Events
+# ============================
+def utc_datetime(moment):
+    value = ICalGLib.Time.new_from_timet_with_zone(int(moment.timestamp()), False, ICalGLib.Timezone.get_utc_timezone())
+    return ECal.ComponentDateTime.new(value, "UTC")
+
+
+def event_changed(changes):
+    if ("start" in changes) != ("end" in changes):
+        fail("start and end must be given together")
+    changed = {}
+    if "summary" in changes:
+        changed["summary"] = changes["summary"]
+    if "start" in changes:
+        start, end = parse_span(changes["start"], changes["end"])
+        changed["start"] = start.isoformat()
+        changed["end"] = end.isoformat()
+    return changed
+
+
+def apply_event_changes(comp, changed):
+    if "summary" in changed:
+        comp.set_summary(ECal.ComponentText.new(changed["summary"], None))
+    if "start" in changed:
+        comp.set_dtstart(utc_datetime(parse_moment(changed["start"])))
+        comp.set_dtend(utc_datetime(parse_moment(changed["end"])))
 
 
 def event_ics(uid, summary, start, end):
@@ -436,6 +706,86 @@ def event_ics(uid, summary, start, end):
         f"DTEND:{ics_utc(end)}",
         "END:VEVENT",
     ])
+
+
+def event_target(source_uid, uid):
+    source, client = find_source_by_uid(CALENDAR_EXTENSION, source_uid, ECal.ClientSourceType.EVENTS)
+    comp = read_component(client, uid, EVENT_KIND)
+    refuse_repeating(comp)
+    return Target(EVENT_KIND, source, client, uid, comp)
+
+
+def add_event(source_name, summary, start_text, end_text, options):
+    start, end = parse_span(start_text, end_text)
+    ical_text = event_ics(str(uuid.uuid4()), summary, start, end)
+    with write_session(options):
+        if source_name == "default":
+            source, client = pick_writable_source(CALENDAR_EXTENSION, ECal.ClientSourceType.EVENTS)
+        else:
+            source, client = find_source_by_name(CALENDAR_EXTENSION, source_name, ECal.ClientSourceType.EVENTS)
+        if options.dry_run:
+            return {"dry_run": ical_text}
+        expected = {"summary": summary, "start": start.isoformat(), "end": end.isoformat()}
+        return add_item(EVENT_KIND, source, client, ical_text, expected, summary, options)
+
+
+def update_event(source_uid, uid, changes_text, options):
+    changed = event_changed(parse_changes(changes_text, EVENT_CHANGE_TYPES))
+    with write_session(options):
+        target = event_target(source_uid, uid)
+        change = Change("update", changed, {"updated": True})
+        return change_item(target, options, change, lambda comp: apply_event_changes(comp, changed))
+
+
+def delete_event(source_uid, uid, options):
+    with write_session(options):
+        return delete_item(event_target(source_uid, uid), options)
+
+
+# ============================
+# Tasks
+# ============================
+def due_datetime(day_text):
+    if day_text is None:
+        return None
+    value = ICalGLib.Time.new_from_string(day_text.replace("-", ""))
+    return ECal.ComponentDateTime.new(value, None)
+
+
+def remove_property_kind(icomp, kind):
+    prop = icomp.get_first_property(kind)
+    if prop is not None:
+        icomp.remove_property(prop)
+
+
+def set_task_done(comp, done):
+    if done:
+        comp.set_status(ICalGLib.PropertyStatus.COMPLETED)
+        comp.set_completed(ICalGLib.Time.new_current_with_zone(ICalGLib.Timezone.get_utc_timezone()))
+    else:
+        comp.set_status(ICalGLib.PropertyStatus.NEEDSACTION)
+        comp.set_completed(None)
+        remove_property_kind(comp.get_icalcomponent(), ICalGLib.PropertyKind.PERCENTCOMPLETE_PROPERTY)
+
+
+def task_changed(changes):
+    changed = {}
+    if "summary" in changes:
+        changed["summary"] = changes["summary"]
+    if "due" in changes:
+        changed["due"] = parse_day(changes["due"]).isoformat() if changes["due"] else None
+    if "done" in changes:
+        changed["done"] = changes["done"]
+    return changed
+
+
+def apply_task_changes(comp, changed):
+    if "summary" in changed:
+        comp.set_summary(ECal.ComponentText.new(changed["summary"], None))
+    if "due" in changed:
+        comp.set_due(due_datetime(changed["due"]))
+    if "done" in changed:
+        set_task_done(comp, changed["done"])
 
 
 def task_ics(uid, summary, due):
@@ -452,66 +802,162 @@ def task_ics(uid, summary, due):
     ])
 
 
-def add_event(source_name, summary, start_text, end_text, dry_run):
-    start, end = parse_span(start_text, end_text)
-    if source_name == "default":
-        source, client = pick_writable_source(CALENDAR_EXTENSION, ECal.ClientSourceType.EVENTS)
-    else:
-        source, client = find_source_by_name(CALENDAR_EXTENSION, source_name, ECal.ClientSourceType.EVENTS)
-    return create_object(client, event_ics(str(uuid.uuid4()), summary, start, end), dry_run)
+def task_target(source_uid, uid):
+    source, client = find_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
+    return Target(TASK_KIND, source, client, uid, read_component(client, uid, TASK_KIND))
 
 
-def add_task(summary, due_text, dry_run):
+def add_task(summary, due_text, options):
     due = parse_day(due_text) if due_text else None
-    source, client = pick_writable_source(TASK_EXTENSION, ECal.ClientSourceType.TASKS)
-    return create_object(client, task_ics(str(uuid.uuid4()), summary, due), dry_run)
+    ical_text = task_ics(str(uuid.uuid4()), summary, due)
+    with write_session(options):
+        source, client = pick_writable_source(TASK_EXTENSION, ECal.ClientSourceType.TASKS)
+        if options.dry_run:
+            return {"dry_run": ical_text}
+        expected = {"summary": summary, "due": due.isoformat() if due else None, "done": False}
+        return add_item(TASK_KIND, source, client, ical_text, expected, summary, options)
 
 
-def update_event(source_uid, uid, changes_text, dry_run):
-    changes = parse_changes(changes_text, EVENT_CHANGE_TYPES)
-    source, client = find_source_by_uid(CALENDAR_EXTENSION, source_uid, ECal.ClientSourceType.EVENTS)
-    comp = read_component(client, uid, "event")
-    refuse_repeating(comp)
-    apply_event_changes(comp, changes)
-    return save_changes(client, comp, uid, changes, "update-event", dry_run)
+def update_task(source_uid, uid, changes_text, options):
+    changed = task_changed(parse_changes(changes_text, TASK_CHANGE_TYPES))
+    with write_session(options):
+        target = task_target(source_uid, uid)
+        change = Change("update", changed, {"updated": True})
+        return change_item(target, options, change, lambda comp: apply_task_changes(comp, changed))
 
 
-def update_task(source_uid, uid, changes_text, dry_run):
-    changes = parse_changes(changes_text, TASK_CHANGE_TYPES)
-    source, client = find_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
-    comp = read_component(client, uid, "task")
-    apply_task_changes(comp, changes)
-    return save_changes(client, comp, uid, changes, "update-task", dry_run)
+def complete_task(source_uid, uid, options):
+    with write_session(options):
+        target = task_target(source_uid, uid)
+        change = Change("complete", {"done": True}, {"done": True})
+        return change_item(target, options, change, lambda comp: set_task_done(comp, True))
 
 
-def complete_task(source_uid, uid, dry_run):
-    source, client = find_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
-    if dry_run:
-        return {"dry_run": "complete", "uid": uid}
-    comp = read_component(client, uid, "task")
-    set_task_done(comp, True)
-    client.modify_object_sync(comp.get_icalcomponent(), ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
-    return {"uid": uid, "done": True}
+def delete_task(source_uid, uid, options):
+    with write_session(options):
+        return delete_item(task_target(source_uid, uid), options)
 
 
-def delete_event(source_uid, uid, dry_run):
-    source, client = find_source_by_uid(CALENDAR_EXTENSION, source_uid, ECal.ClientSourceType.EVENTS)
-    refuse_repeating(read_component(client, uid, "event"))
-    return remove_object(client, uid, dry_run)
+# ============================
+# Undo
+# ============================
+def target_for(kind, source_uid, uid):
+    if kind == EVENT_KIND:
+        return event_target(source_uid, uid)
+    return task_target(source_uid, uid)
 
 
-def delete_task(source_uid, uid, dry_run):
-    source, client = find_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
-    return remove_object(client, uid, dry_run)
+def check_revision(target, record):
+    if item_revision(target.kind, target.comp, target.client) != record["revision"]:
+        fail(UNDO_REFUSAL)
+
+
+def undo_add(record):
+    target = target_for(record["kind"], record["source_uid"], record["uid"])
+    check_revision(target, record)
+    remove_from_calendar(target)
+    verify_removed(target.client, target.uid)
+    return confirmed(target.client, {"undone": "add", "uid": target.uid, "summary": record["summary"]})
+
+
+def restore_properties(icomp, before):
+    for kind in RESTORED_PROPERTIES:
+        remove_property_kind(icomp, kind)
+        prop = before.get_first_property(kind)
+        if prop is not None:
+            icomp.add_property(prop.clone())
+
+
+def undo_modify(record):
+    target = target_for(record["kind"], record["source_uid"], record["uid"])
+    check_revision(target, record)
+    before = component_from_text(record["before"])
+    expected = item_fields(target.kind, wrap_component(before.clone()), target.client)
+    restore_properties(target.comp.get_icalcomponent(), before)
+    write_modify(target)
+    verify_item(target.kind, target.client, target.uid, expected)
+    return confirmed(target.client, {"undone": record["action"], "uid": target.uid, "summary": expected["summary"]})
+
+
+def remove_evolution_properties(icomp):
+    props = []
+    prop = icomp.get_first_property(ICalGLib.PropertyKind.ANY_PROPERTY)
+    while prop is not None:
+        props.append(prop)
+        prop = icomp.get_next_property(ICalGLib.PropertyKind.ANY_PROPERTY)
+    for prop in props:
+        if prop.get_property_name().startswith(X_EVOLUTION_PREFIX):
+            icomp.remove_property(prop)
+
+
+def copy_with_new_uid(icomp):
+    remove_property_kind(icomp, ICalGLib.PropertyKind.UID_PROPERTY)
+    icomp.set_uid(str(uuid.uuid4()))
+    remove_evolution_properties(icomp)
+
+
+def undo_delete(record):
+    ext = CALENDAR_EXTENSION if record["kind"] == EVENT_KIND else TASK_EXTENSION
+    client_type = ECal.ClientSourceType.EVENTS if record["kind"] == EVENT_KIND else ECal.ClientSourceType.TASKS
+    _source, client = find_source_by_uid(ext, record["source_uid"], client_type)
+    before = component_from_text(record["before"])
+    expected = item_fields(record["kind"], wrap_component(before.clone()), client)
+    copy_with_new_uid(before)
+    uid = create_component(client, before)
+    verify_item(record["kind"], client, uid, expected)
+    return confirmed(client, {"undone": "delete", "uid": uid, "summary": expected["summary"]})
+
+
+UNDO_ACTIONS = {
+    "add": undo_add,
+    "update": undo_modify,
+    "complete": undo_modify,
+    "delete": undo_delete,
+}
+
+
+def undo(journal, record_id):
+    with journal_lock(journal):
+        records = read_journal(journal)
+        record = find_record(records, record_id)
+        result = UNDO_ACTIONS[record["action"]](record)
+        write_journal(journal, [item for item in records if item["id"] != record_id])
+    return result
 
 
 # ============================
 # Entry point
 # ============================
-def take_flag(args, flag):
-    if flag in args:
-        return True, [arg for arg in args if arg != flag]
-    return False, args
+def parse_options(tokens, allowed, usage):
+    values = {}
+    while tokens:
+        name = tokens.pop(0)
+        if name not in allowed:
+            fail(f"unknown option: {name}")
+        if name == DRY_RUN_FLAG:
+            values[name] = True
+        elif tokens:
+            values[name] = tokens.pop(0)
+        else:
+            fail(f"usage: {usage}")
+    return values
+
+
+# Positional arguments come first; an option is read only after them, so a title such as "--dry-run" stays a title.
+def split_args(args, low, high, usage, allowed):
+    if len(args) < low:
+        fail(f"usage: {usage}")
+    positional = list(args[:low])
+    rest = list(args[low:])
+    while rest and len(positional) < high and not rest[0].startswith("--"):
+        positional.append(rest.pop(0))
+    values = parse_options(rest, allowed, usage)
+    options = Options(
+        dry_run=values.get(DRY_RUN_FLAG, False),
+        journal=values.get(JOURNAL_FLAG),
+        expect=values.get(EXPECT_FLAG),
+    )
+    return positional, options
 
 
 def expect_args(args, low, high, usage):
@@ -519,11 +965,7 @@ def expect_args(args, low, high, usage):
         fail(f"usage: {usage}")
 
 
-def run_command(argv):
-    if not argv:
-        fail("usage: eds_calendar.py events|tasks|sources|get-event|get-task|add-event|add-task|update-event|update-task|complete-task|delete-event|delete-task")
-    command = argv[0]
-    dry_run, args = take_flag(argv[1:], DRY_RUN_FLAG)
+def run_read_command(command, args):
     if command == "events":
         expect_args(args, 2, 2, "events <YYYY-MM-DD> <YYYY-MM-DD>")
         return read_events(parse_day(args[0]), parse_day(args[1]))
@@ -537,27 +979,50 @@ def run_command(argv):
     if command == "get-task":
         expect_args(args, 2, 2, "get-task <source_uid> <uid>")
         return get_task(args[0], args[1])
+    return None
+
+
+def run_write_command(command, args):
     if command == "add-event":
-        expect_args(args, 4, 4, "add-event <source_name|default> <summary> <start ISO> <end ISO>")
-        return add_event(args[0], args[1], args[2], args[3], dry_run)
+        positional, options = split_args(args, 4, 4, "add-event <source_name|default> <summary> <start ISO> <end ISO> [--journal <file>] [--dry-run]", WRITE_OPTIONS)
+        return add_event(positional[0], positional[1], positional[2], positional[3], options)
     if command == "add-task":
-        expect_args(args, 1, 2, "add-task <summary> [due YYYY-MM-DD]")
-        return add_task(args[0], args[1] if len(args) == 2 else None, dry_run)
+        positional, options = split_args(args, 1, 2, "add-task <summary> [due YYYY-MM-DD] [--journal <file>] [--dry-run]", WRITE_OPTIONS)
+        return add_task(positional[0], positional[1] if len(positional) == 2 else None, options)
     if command == "update-event":
-        expect_args(args, 3, 3, "update-event <source_uid> <uid> <changes JSON: summary, start, end>")
-        return update_event(args[0], args[1], args[2], dry_run)
+        positional, options = split_args(args, 3, 3, "update-event <source_uid> <uid> <changes JSON: summary, start, end> [--expect <revision>] [--journal <file>] [--dry-run]", CHANGE_OPTIONS)
+        return update_event(positional[0], positional[1], positional[2], options)
     if command == "update-task":
-        expect_args(args, 3, 3, "update-task <source_uid> <uid> <changes JSON: summary, due, done>")
-        return update_task(args[0], args[1], args[2], dry_run)
+        positional, options = split_args(args, 3, 3, "update-task <source_uid> <uid> <changes JSON: summary, due, done> [--expect <revision>] [--journal <file>] [--dry-run]", CHANGE_OPTIONS)
+        return update_task(positional[0], positional[1], positional[2], options)
     if command == "complete-task":
-        expect_args(args, 2, 2, "complete-task <source_uid> <uid>")
-        return complete_task(args[0], args[1], dry_run)
+        positional, options = split_args(args, 2, 2, "complete-task <source_uid> <uid> [--expect <revision>] [--journal <file>] [--dry-run]", CHANGE_OPTIONS)
+        return complete_task(positional[0], positional[1], options)
     if command == "delete-event":
-        expect_args(args, 2, 2, "delete-event <source_uid> <uid>")
-        return delete_event(args[0], args[1], dry_run)
+        positional, options = split_args(args, 2, 2, "delete-event <source_uid> <uid> [--expect <revision>] [--journal <file>] [--dry-run]", CHANGE_OPTIONS)
+        return delete_event(positional[0], positional[1], options)
     if command == "delete-task":
-        expect_args(args, 2, 2, "delete-task <source_uid> <uid>")
-        return delete_task(args[0], args[1], dry_run)
+        positional, options = split_args(args, 2, 2, "delete-task <source_uid> <uid> [--expect <revision>] [--journal <file>] [--dry-run]", CHANGE_OPTIONS)
+        return delete_task(positional[0], positional[1], options)
+    return None
+
+
+def run_undo_command(args):
+    positional, _options = split_args(args, 2, 2, "undo <journal file> <record id>", set())
+    return undo(positional[0], positional[1])
+
+
+def run_command(argv):
+    if not argv:
+        fail("usage: eds_calendar.py events|tasks|sources|get-event|get-task|add-event|add-task|update-event|update-task|complete-task|delete-event|delete-task|undo")
+    command = argv[0]
+    args = argv[1:]
+    if command == "undo":
+        return run_undo_command(args)
+    for run in (run_read_command, run_write_command):
+        result = run(command, args)
+        if result is not None:
+            return result
     fail(f"unknown command: {command}")
 
 
