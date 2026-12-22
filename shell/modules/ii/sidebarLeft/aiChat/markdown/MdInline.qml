@@ -11,7 +11,7 @@ Text {
     required property string markdown
     required property real lineRatio
 
-    text: Blocks.escapeMarkers(root.markdown)
+    text: Blocks.inlineMarkdown(root.markdown)
     textFormat: Text.MarkdownText
     wrapMode: Text.Wrap
     lineHeightMode: Text.FixedHeight

@@ -20,15 +20,13 @@ Item {
         width: root.list.markerWidth
         height: label.implicitHeight
 
-        StyledText {
+        MdInline {
             visible: root.block.checked === null
-            anchors.fill: parent
-            verticalAlignment: Text.AlignTop
-            text: root.block.marker
+            width: parent.width
+            markdown: root.block.marker
             color: Appearance.colors.colSubtext
             font.pixelSize: root.body.pixelSize
-            lineHeight: root.body.pixelSize * root.body.lineHeight
-            lineHeightMode: Text.FixedHeight
+            lineRatio: root.body.lineHeight
         }
 
         MaterialSymbol {

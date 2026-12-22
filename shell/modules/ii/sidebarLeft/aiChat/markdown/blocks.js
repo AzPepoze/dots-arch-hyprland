@@ -17,6 +17,7 @@ var FENCE_OPEN = /^\s{0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 var INDENTED_TEXT = /^\s{2,}\S/;
 var SEPARATOR_CELL = /^:?-+:?$/;
 var LEADING_MARKER = /^(\s*)([#>*+\-]|\d+[.)])(?=\s|$)/gm;
+var CODE_OR_UNDERSCORES = /(`+[^`]*`+)|(^|[\s(\["'*])(_{1,2})(?=[^\s_])([^_\n]*[^\s_])\3(?!\w)/g;
 
 // ============================
 // Lines
@@ -277,6 +278,19 @@ function escapeMarker(marker) {
 
 function escapeMarkers(text) {
     return text.replace(LEADING_MARKER, (match, indent, marker) => indent + escapeMarker(marker));
+}
+
+// Qt draws _text_ as underlined, so emphasis is written with asterisks. Code spans stay as they are.
+function underscoresToAsterisks(text) {
+    return text.replace(CODE_OR_UNDERSCORES, (match, code, before, marker, inner) => {
+        if (code) return code;
+        var asterisks = "*".repeat(marker.length);
+        return before + asterisks + inner + asterisks;
+    });
+}
+
+function inlineMarkdown(text) {
+    return underscoresToAsterisks(escapeMarkers(text));
 }
 
 function isSafeLink(url) {
