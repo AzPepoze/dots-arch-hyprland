@@ -45,27 +45,19 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        SecondaryTabBar {
+        UnderlineTabBar {
             id: tabBar
-            currentIndex: swipeView.currentIndex
-
-            Repeater {
-                model: root.tabButtonList
-                delegate: SecondaryTabButton {
-                    buttonText: modelData.name
-                    buttonIcon: modelData.icon
-                }
-            }
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 8
+            showNames: true
+            tabs: root.tabButtonList
         }
 
-        SwipeView {
-            id: swipeView
+        FadingTabStack {
             Layout.topMargin: 10
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 10
-            clip: true
-            currentIndex: tabBar.currentIndex
+            targetIndex: tabBar.currentIndex
 
             // Tabs
             PomodoroTimer {}

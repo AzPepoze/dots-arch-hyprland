@@ -49,29 +49,30 @@ StyledOverlayWidget {
             }
             spacing: 8
 
-            SecondaryTabBar {
+            UnderlineTabBar {
                 id: tabBar
-
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 6
+                showNames: true
+                tabs: root.resources
                 currentIndex: Persistent.states.overlay.resources.tabIndex
-                onCurrentIndexChanged: {
-                    Persistent.states.overlay.resources.tabIndex = tabBar.currentIndex;
-                }
+                onCurrentIndexChanged: Persistent.states.overlay.resources.tabIndex = tabBar.currentIndex
+            }
+
+            FadingTabStack {
+                Layout.margins: 8
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                targetIndex: tabBar.currentIndex
 
                 Repeater {
                     model: root.resources.length
-                    delegate: SecondaryTabButton {
+                    delegate: ResourceSummary {
                         required property int index
-                        property var modelData: root.resources[index]
-                        buttonIcon: modelData.icon
-                        buttonText: modelData.name
+                        history: root.resources[index].history
+                        maxAvailableString: root.resources[index].maxAvailableString
                     }
                 }
-            }
-
-            ResourceSummary {
-                Layout.margins: 8
-                history: root.resources[tabBar.currentIndex]?.history ?? []
-                maxAvailableString: root.resources[tabBar.currentIndex]?.maxAvailableString ?? "--"
             }
         }
     }
@@ -123,7 +124,7 @@ StyledOverlayWidget {
             }
             Graph {
                 anchors.fill: parent
-                values: root.resources[tabBar.currentIndex]?.history ?? []
+                values: resourceSummary.history
                 points: ResourceUsage.historyLength
                 alignment: Graph.Alignment.Right
             }
