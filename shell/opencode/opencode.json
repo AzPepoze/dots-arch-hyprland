@@ -21,7 +21,9 @@
         { "action": "grep", "resource": "*", "effect": "deny" },
         { "action": "skill", "resource": "*", "effect": "deny" },
         { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "question", "resource": "*", "effect": "deny" }
+        { "action": "question", "resource": "*", "effect": "deny" },
+        { "action": "generate_image", "resource": "*", "effect": "deny" },
+        { "action": "generate_video", "resource": "*", "effect": "deny" }
       ]
     }
   }

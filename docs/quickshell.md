@@ -218,7 +218,7 @@ The switches are in `~/.config/illogical-impulse/config.json`, under `sidebar.ai
 The clipboard and selected text are never sent by themselves. Click the attach button and choose **Clipboard** or **Selected text** to add them to your next message.
 
 - **Code:** `shell/services/AiContext.qml` builds the summary, `shell/services/AiAttachments.qml` reads the clipboard.
-- **Assistant instructions:** the `assistant` agent in `shell/opencode/opencode.json`. It has no coding tools; it can search the web and use the shell tools below. Your normal `opencode` in a terminal is not changed.
+- **Assistant instructions:** the `assistant` agent in `shell/opencode/opencode.json`. It has no coding tools and no image or video generation; it can search the web and use the shell tools below. Your normal `opencode` in a terminal is not changed.
 - **`CLAUDE.md` is not sent:** the server starts with `OPENCODE_DISABLE_CLAUDE_CODE=1`.
 
 ### Code layout
