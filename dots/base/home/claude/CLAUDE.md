@@ -180,7 +180,7 @@ Normal, plus:
   - Needs a push, so ask first (§8 Push).
 - **Code changes, default:** `implement` runs build, tests and the spec's check. I read the diff and its result. No second agent.
 - **Risky → one fresh `verify` agent:** real data, login or permissions, API contracts, or a merge of parallel slices.
-  - It checks only the risk, 3-4 checks at most, and never repeats what `implement` proved.
+  - It checks only the risk (§6 check limit) and never repeats what `implement` proved.
 - **UI and behaviour:** one app run, one fix, one re-run. Then hand it to me to try.
   - Polish and remaining UI checks go under Needs you as "try this".
 - **Still broken after that:** stop and tell me. No more rounds.
@@ -218,6 +218,7 @@ Normal, plus:
 
 - Needs all three: read the code path, reproduced or measured it, evidence linking them.
 - My report (a screenshot, "Ctrl+R fixed it") counts as a repro.
+- A suspect is a cause only when switching it off makes the problem go away, or a trace shows the exact point where it goes wrong. Until then, call it a suspect.
 - Missing a piece? Get it first (logic test, live read, or ask me for one quick check).
 - "Unverified" only for what truly can't be reached.
 
@@ -232,6 +233,8 @@ Normal, plus:
 
 **Every spec has**
 - Owned files and acceptance criteria.
+- 3-4 checks at most per agent, `gather` included; split longer lists.
+- Limits name the exact program or path ("don't run `qs`"), never a vague word like "shell".
 - Concrete values, never "make it look good". Can't write the values? The design isn't done.
 - Facts at the scope they were proven (one distro or case is not "all").
 - Outside facts it depends on (env vars, config merge, paths, API behaviour) proven by a quick run first, never assumed.
@@ -371,6 +374,10 @@ Two readers, two rule files:
 - Don't silently follow a rule that hurts the result.
 
 **Suggest changes**
+- **Reflect at the end of every Normal or Large task:** what cost extra rounds, what an agent misread, what I got wrong, which rule didn't help.
+  - Each finding: the evidence, the rule to change, its exact new text.
+  - Ask me first, one option per edit. Never change a prompt before I pick.
+  - Nothing found: say so in one line.
 - When I correct how you work or write in a way that applies beyond this task (even once), or a recurring problem shows up (wasted tokens, repeated mistakes, slow loops).
   - Note each one in the task list (Small task: keep it for the report); skip one-off taste for a single file.
   - At the end, list them under Needs you, then ask with the question tool, one option per edit.
