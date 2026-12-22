@@ -9,8 +9,8 @@ The shell syncs Google Calendar and Google Tasks through GNOME Online Accounts a
 
 ## Rules
 
-- **Read freely.** `events`, `tasks` and `sources` change nothing.
-- **Ask before every write.** `add-event`, `add-task`, `complete-task`, `delete-event` and `delete-task` change the user's real Google account. Show what you will send first (run it with `--dry-run`), then wait for a yes.
+- **Read freely.** `events`, `tasks`, `sources`, `get-event` and `get-task` change nothing.
+- **Ask before every write.** `add-event`, `add-task`, `update-event`, `update-task`, `complete-task`, `delete-event` and `delete-task` change the user's real Google account. Show what you will send first (run it with `--dry-run`), then wait for a yes.
 - **Never quote titles outside the chat.** Event and task titles are private: not in commits, logs, docs or issues.
 - **Dates:** always use the full year. Check today with `date +%F`; never guess it.
 
@@ -22,8 +22,12 @@ Run from the repo root. Output is JSON on stdout; an error is `{"error": "..."}`
 python3 -I shell/scripts/calendar/eds_calendar.py sources
 python3 -I shell/scripts/calendar/eds_calendar.py events <YYYY-MM-DD> <YYYY-MM-DD>
 python3 -I shell/scripts/calendar/eds_calendar.py tasks
+python3 -I shell/scripts/calendar/eds_calendar.py get-event <source_uid> <uid>
+python3 -I shell/scripts/calendar/eds_calendar.py get-task <source_uid> <uid>
 python3 -I shell/scripts/calendar/eds_calendar.py add-event <calendar name|default> <summary> <start ISO> <end ISO> [--dry-run]
 python3 -I shell/scripts/calendar/eds_calendar.py add-task <summary> [YYYY-MM-DD] [--dry-run]
+python3 -I shell/scripts/calendar/eds_calendar.py update-event <source_uid> <uid> '<changes JSON>' [--dry-run]
+python3 -I shell/scripts/calendar/eds_calendar.py update-task <source_uid> <uid> '<changes JSON>' [--dry-run]
 python3 -I shell/scripts/calendar/eds_calendar.py complete-task <source_uid> <uid> [--dry-run]
 python3 -I shell/scripts/calendar/eds_calendar.py delete-event <source_uid> <uid> [--dry-run]
 python3 -I shell/scripts/calendar/eds_calendar.py delete-task <source_uid> <uid> [--dry-run]
