@@ -20,9 +20,17 @@ RowLayout {
     }
 
     RippleButton {
+        id: allowButton
         implicitHeight: 24
         buttonText: Translation.tr("Allow")
         colBackground: Appearance.colors.colPrimary
+        colBackgroundHover: Appearance.colors.colPrimaryHover
+        colRipple: Appearance.colors.colPrimaryActive
         onClicked: root.decided("once")
+
+        contentItem: StyledText {
+            color: Appearance.colors.colOnPrimary
+            text: allowButton.buttonText
+        }
     }
 }
