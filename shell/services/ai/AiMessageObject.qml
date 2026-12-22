@@ -9,4 +9,7 @@ QtObject {
     property real firstToken: 0
     property real completed: 0
     property var tokens: ({})
+    property string error: ""
+    property string attachedText: ""
+    property int attachmentCount: 0
 }

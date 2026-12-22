@@ -23,17 +23,18 @@ Singleton {
     readonly property string agentId: "assistant"
     readonly property string instructionsKey: "desktop"
     readonly property var sessionListEvents: ["session.created", "session.renamed", "session.deleted"]
-    readonly property var historyChangeEvents: ["session.compaction.ended", "session.revert.committed"]
+    readonly property var historyChangeEvents: ["session.compaction.started", "session.compaction.ended", "session.compaction.failed", "session.revert.committed"]
     readonly property var messageEventPrefixes: ["session.step.", "session.text.", "session.reasoning.", "session.tool."]
     readonly property var deltaEventTypes: ({ "session.text.delta": "text", "session.reasoning.delta": "reasoning" })
 
     // ============================
     // Types
     // ============================
-    // Message: AiMessageObject { id, role, text, parts, created, firstToken, completed, tokens }
+    // Message: AiMessageObject { id, role: user|assistant|notice, text, parts, created, firstToken, completed, tokens, error, attachedText, attachmentCount }
     // Part: AiPartObject { type, text, streaming, created, completed } plus tool fields { id, name, status, input, output, error }
     // Tokens: { input, output, reasoning, cacheRead, cacheWrite }
     // Session: { id, title, updated, busy }
+    // Command: { name, description }
     // Model: { ref: { id, providerID }, providerName, name, context, variants: [variant ids] }
 
     // ============================
@@ -45,6 +46,7 @@ Singleton {
     property var messages: []
     property var permissions: []
     property var models: []
+    property var commands: []
     property var defaultModelRef: null
     property int modelRetryTries: 0
     property var nextSessionModelRef: null
@@ -293,7 +295,7 @@ Singleton {
     function ensureAssistantMessage(messageId) {
         const existing = root.findMessage(messageId);
         if (existing) return existing;
-        const created = root.createMessage({ id: messageId, role: "assistant", text: "", created: Date.now(), firstToken: 0, completed: 0, tokens: {}, parts: [] });
+        const created = root.createMessage({ id: messageId, role: "assistant", created: Date.now(), parts: [] });
         root.setMessages([...root.messages, created]);
         return created;
     }
@@ -376,20 +378,55 @@ Singleton {
         return null;
     }
 
-    function messageSnapshot(raw) {
-        if (raw.type === "user") return { id: raw.id, role: "user", text: raw.text ?? "", created: raw.time?.created ?? 0, firstToken: 0, completed: 0, tokens: {}, parts: [] };
-        if (raw.type !== "assistant") return null;
+    function userSnapshot(raw) {
+        const split = AiAttachments.splitPrompt(raw.text ?? "");
+        return {
+            id: raw.id,
+            role: "user",
+            text: split.text,
+            attachedText: split.attachedText,
+            attachmentCount: split.count + (raw.files ?? []).length,
+            created: raw.time?.created ?? 0,
+            parts: []
+        };
+    }
+
+    // An interrupted reply is not an error: the user pressed Stop.
+    function errorText(error) {
+        if (!error) return "";
+        if (error.type === "aborted") return Translation.tr("Stopped");
+        return error.message ?? error.type;
+    }
+
+    function assistantSnapshot(raw) {
         const parts = (raw.content ?? []).map(part => root.partSnapshot(part)).filter(part => part !== null);
         return {
             id: raw.id,
             role: "assistant",
-            text: "",
             created: raw.time?.created ?? 0,
             firstToken: raw.time?.firstToken ?? 0,
             completed: raw.time?.completed ?? 0,
             tokens: root.tokenSnapshot(raw.tokens),
+            error: root.errorText(raw.error),
             parts: parts
         };
+    }
+
+    function compactionText(raw) {
+        if (raw.status === "running") return Translation.tr("Compacting the chat…");
+        if (raw.status === "failed") return Translation.tr("Could not compact the chat: %1").arg(root.errorText(raw.error));
+        return Translation.tr("Chat compacted");
+    }
+
+    function compactionSnapshot(raw) {
+        return { id: raw.id, role: "notice", text: root.compactionText(raw), created: raw.time?.created ?? 0, parts: [] };
+    }
+
+    function messageSnapshot(raw) {
+        if (raw.type === "user") return root.userSnapshot(raw);
+        if (raw.type === "assistant") return root.assistantSnapshot(raw);
+        if (raw.type === "compaction") return root.compactionSnapshot(raw);
+        return null;
     }
 
     // ============================
@@ -435,11 +472,11 @@ Singleton {
 
     function refreshMessages() {
         const sessionId = root.currentSessionId;
-        const path = `/api/session/${sessionId}/message?order=asc&limit=${root.messageListLimit}`;
+        const path = `/api/session/${sessionId}/message?order=desc&limit=${root.messageListLimit}`;
         OpenCode.request("GET", path, undefined, (status, json) => {
             if (status !== 200) return root.setError(status, json);
             if (sessionId !== root.currentSessionId) return;
-            root.applyMessageList(json.data);
+            root.applyMessageList(json.data.reverse());
         });
     }
 
@@ -497,6 +534,13 @@ Singleton {
         });
         OpenCode.request("GET", "/api/model/default", undefined, (status, json) => {
             if (status === 200 && json.data) root.defaultModelRef = { id: json.data.id, providerID: json.data.providerID };
+        });
+    }
+
+    // Called again when the command menu opens: the server lists none right after it starts.
+    function refreshCommands() {
+        OpenCode.request("GET", "/api/command", undefined, (status, json) => {
+            if (status === 200) root.commands = json.data;
         });
     }
 
@@ -605,6 +649,47 @@ Singleton {
         });
     }
 
+    // Shows an empty chat that keeps the current model and effort; the session is made on the first message.
+    function startNewChat() {
+        const modelRef = root.currentModelRef;
+        const effort = root.effort;
+        root.clearSelection();
+        root.lastError = "";
+        root.nextSessionModelRef = modelRef;
+        root.effort = effort;
+    }
+
+    function withSession(action) {
+        if (root.currentSessionId === "") return root.newSession(action);
+        action(root.currentSessionId);
+    }
+
+    function compactChat() {
+        if (root.currentSessionId === "") return;
+        OpenCode.request("POST", `/api/session/${root.currentSessionId}/compact`, {}, (status, json) => {
+            if (status !== 200) return root.setError(status, json);
+            root.scheduleRefresh();
+        });
+    }
+
+    // Copies the chat into a new one and opens the copy.
+    function forkChat() {
+        if (root.currentSessionId === "") return;
+        OpenCode.request("POST", `/api/session/${root.currentSessionId}/fork`, {}, (status, json) => {
+            if (status !== 200) return root.setError(status, json);
+            root.selectSession(json.data.id);
+            root.refreshSessions();
+        });
+    }
+
+    // Removes the last message and its reply, and puts the message back in the input.
+    function undoLast() {
+        const message = root.findLastMessage(item => item.role === "user");
+        if (!message || root.busy) return;
+        const text = message.text;
+        root.revertFrom(message.id, () => root.requestPrompt(text));
+    }
+
     function renameSession(sessionId, title) {
         OpenCode.request("PATCH", `/api/session/${sessionId}`, { title: title }, (status, json) => {
             if (status !== 204 && status !== 200) return root.setError(status, json);
@@ -667,23 +752,37 @@ Singleton {
         });
     }
 
-    function postPrompt(sessionId, text) {
+    function postPrompt(sessionId, text, files, onSent) {
         root.pushInstructions(sessionId, () => {
-            OpenCode.request("POST", `/api/session/${sessionId}/prompt`, { text: text }, (status, json) => {
+            const body = { text: text };
+            if (files?.length > 0) body.files = files;
+            OpenCode.request("POST", `/api/session/${sessionId}/prompt`, body, (status, json) => {
                 if (status !== 200) return root.setError(status, json);
                 root.refreshCurrentSession();
+                onSent?.();
             });
         });
     }
 
+    // Sends the text with every pending attachment.
     function sendUserMessage(text) {
         const trimmed = text.trim();
-        if (trimmed.length === 0) return;
-        if (root.currentSessionId === "") {
-            root.newSession(sessionId => root.postPrompt(sessionId, trimmed));
-            return;
-        }
-        root.postPrompt(root.currentSessionId, trimmed);
+        const attachments = AiAttachments.take();
+        if (trimmed.length === 0 && attachments.length === 0) return;
+        root.lastError = "";
+        const prompt = AiAttachments.buildPrompt(attachments, trimmed);
+        const files = AiAttachments.promptFiles(attachments);
+        root.withSession(sessionId => root.postPrompt(sessionId, prompt, files, () => AiAttachments.discard(attachments)));
+    }
+
+    function runCommand(name, text) {
+        root.lastError = "";
+        root.withSession(sessionId => root.pushInstructions(sessionId, () => {
+            OpenCode.request("POST", `/api/session/${sessionId}/command`, { name: name, text: text }, (status, json) => {
+                if (status !== 204 && status !== 200) return root.setError(status, json);
+                root.refreshCurrentSession();
+            });
+        }));
     }
 
     // Drops the message and everything after it, then runs onDone.
@@ -705,14 +804,16 @@ Singleton {
     function editMessage(messageId, text) {
         const trimmed = text.trim();
         if (trimmed.length === 0) return;
-        root.revertFrom(messageId, () => root.postPrompt(root.currentSessionId, trimmed));
+        const attachedText = root.findMessage(messageId)?.attachedText ?? "";
+        root.revertFrom(messageId, () => root.postPrompt(root.currentSessionId, attachedText + trimmed));
     }
 
+    // Runs the user message before this reply again, even when the reply took several steps.
     function regenerate(assistantMessageId) {
         const index = root.messages.findIndex(message => message.id === assistantMessageId);
-        const userMessage = root.messages[index - 1];
-        if (index < 1 || userMessage?.role !== "user") return;
-        const text = userMessage.text;
+        const userMessage = root.messages.slice(0, Math.max(index, 0)).reverse().find(message => message.role === "user");
+        if (!userMessage) return;
+        const text = userMessage.attachedText + userMessage.text;
         root.revertFrom(userMessage.id, () => root.postPrompt(root.currentSessionId, text));
     }
 
@@ -728,8 +829,13 @@ Singleton {
     // Prompt from other features
     // ============================
     function openWithPrompt(text) {
-        root.pendingPrompt = text;
         GlobalStates.sidebarLeftOpen = true;
+        root.requestPrompt(text);
+    }
+
+    // Puts text in the input of the chat view that is showing.
+    function requestPrompt(text) {
+        root.pendingPrompt = text;
         root.promptRequested(text);
     }
 
@@ -747,6 +853,7 @@ Singleton {
         if (!OpenCode.ready) return;
         root.modelRetryTries = 0;
         root.refreshModels();
+        root.refreshCommands();
         root.refreshAll();
     }
 
