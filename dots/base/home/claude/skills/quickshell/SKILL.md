@@ -14,6 +14,9 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
   - Fix: `verticalLayoutDirection: ListView.BottomToTop` with the newest row first, so the list rests on the newest row by itself.
 - A `BottomToTop` list does not keep its bottom edge when the list itself is resized. Store the distance from the newest row and restore it after a resize.
 - An `add` animation on rows that change height leaves rows overlapping. Proved: gone when the animation was switched off.
+- A `remove: Transition` with an empty `animations` list leaves every second visible row on screen when the model is cleared.
+  - Proved: 4 rows, clear, 2 rows stayed; 0 stayed with `enabled: false` on the transition.
+  - Fix: switch a transition off with `enabled`, never with an empty `animations` list.
 
 ## Text
 
