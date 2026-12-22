@@ -7,6 +7,13 @@ local hyprScripts = archSetupRoot .. "/hypr/keybinds"
 local utilScripts = archSetupRoot .. "/tools/utils"
 
 -------------------------------------------------------
+-- Removed Upstream Keys
+-------------------------------------------------------
+-- First in this file: unbind drops every bind on the key, so the binds below stay.
+hl.unbind("SUPER + W") -- browser
+hl.unbind("SUPER + C") -- code editor
+
+-------------------------------------------------------
 -- Release Guard
 -------------------------------------------------------
 -- Any Super+key cancels the "Super alone" overview toggle on release.
