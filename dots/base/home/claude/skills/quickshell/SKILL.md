@@ -27,10 +27,12 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 ## Layouts and singletons
 
 - A layout nested in a layout fills by default. Set `Layout.fillWidth` / `Layout.fillHeight` to `false` to stop it.
+- An item whose `implicitHeight` comes from a `Row`/`Column` must not give its own height to that row's children. It grows forever: 100% CPU, no log line.
 - A singleton loads only when something first reads it. Work that must run at shell start needs a reference from a file that always loads.
 
 ## Hot reload
 
 - A reload that starts while git is still writing files can fail with `<Type> is not a type`; the old version keeps running. Touch `shell.qml` to reload again.
+- Adding an inline `component Foo: Item {}` to a file that is already loaded failed every hot reload with `Foo is not a type`, while a fresh start loaded it. Put the component in its own file.
 - Once a version has loaded, touching a file without changing its content does not reload. Change the content (add a blank line, then remove it).
 - `qs ipc call` can print "Target not found" and still exit 0. Check the output, not the exit code.
