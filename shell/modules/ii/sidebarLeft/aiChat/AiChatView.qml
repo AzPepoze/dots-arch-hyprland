@@ -259,7 +259,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 6
-            visible: Ai.permissions.length > 0 || Ai.lastError.length > 0
+            visible: Ai.permissions.length > 0 || Ai.lastError.length > 0 || AiUndo.latest !== null
 
             Repeater {
                 model: Ai.permissions.slice(0, 1)
@@ -271,6 +271,11 @@ Item {
                     requestCount: Ai.permissions.length
                     onDecided: decision => Ai.replyPermission(modelData.id, decision)
                 }
+            }
+
+            AiUndoBar {
+                Layout.fillWidth: true
+                visible: Ai.permissions.length === 0 && AiUndo.latest !== null
             }
 
             StyledText {

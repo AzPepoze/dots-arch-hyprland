@@ -171,6 +171,15 @@ Chats:
 - **Thinking and tool calls:** the thoughts and tool calls between two pieces of answer text are one small line such as `+ 1 thought, 2 calendar_events`; click it to open the run. Thoughts show "Thinking" while they stream and "Thought for Ns" when done; a pending permission is not shown here; see Permissions.
 - **Waiting:** until the reply starts, three pulsing dots, the model name and the seconds waited show under your message.
 - **Permissions:** every request that needs approval shows as a card above the message box with what will really happen: the event's title, day and time, or the task, setting or raw request. The card has Deny and Allow. Several requests show one after another, with a count. The shell never answers for you.
+- **Calendar changes:** the card shows the item as it really is now, read from your calendar, and the change it would make. The change is refused if the item changed after the card was shown: read it again and ask again.
+- **Read back:** after a change, the script reads the item again. The AI hears that it worked only when the read-back matches what was asked.
+- **Undo bar:** after a calendar change the AI made, a bar above the message box says what changed, with **Undo** and a close button. It shows for one hour, or until you close it. Only the newest change is shown.
+  - **Added** an event or task: Undo deletes it.
+  - **Changed** an event or task: Undo puts back the old title, times, due day or done state.
+  - **Deleted** an event or task: Undo creates it again as a new copy. Its guests' replies may be lost, and its uid changes.
+  - **Marked as done:** Undo marks it not done.
+  - Undo refuses if the item was edited after the AI's change. The bar then shows why, and the change stays for you to fix by hand.
+- **Undo journal:** the changes are kept in `${XDG_STATE_HOME:-~/.local/state}/quickshell/ai-undo.json`. It keeps the last 10 changes.
 - **Stopped or failed replies** show the reason under the reply.
 - The current model is marked with a check. Opening the model list reloads it.
 - With no model: the list shows ``No models. Run `opencode auth login` in a terminal, then reopen.``

@@ -1,7 +1,8 @@
 import { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
 import { realpathSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { homedir } from "node:os"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 
@@ -20,6 +21,11 @@ const QS_NAMED_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
 const NO_ARGUMENTS = { type: "object", properties: {} }
 // Same text as REPEATING_REFUSAL in scripts/calendar/eds_calendar.py.
 const REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
+const DRY_RUN_FLAG = "--dry-run"
+const JOURNAL_FLAG = "--journal"
+const EXPECT_FLAG = "--expect"
+// Same file the shell's undo bar reads (services/AiUndo.qml).
+const UNDO_JOURNAL = join(process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "quickshell", "ai-undo.json")
 
 // ============================
 // Types
@@ -32,9 +38,11 @@ type ToolSpec = {
   description: string
   input: Record<string, unknown>
   needsApproval: boolean
+  // Rejects a bad request before anything is read or asked.
+  check?: (args: ToolArgs) => void
   // Reads the item before the user is asked, so the approval card shows what is really there.
-  describe?: (args: ToolArgs) => Promise<Record<string, unknown>>
-  run: (args: ToolArgs) => Promise<string>
+  describe?: (args: ToolArgs) => Promise<ToolArgs>
+  run: (args: ToolArgs, current?: ToolArgs) => Promise<string>
 }
 
 // ============================
@@ -61,9 +69,14 @@ async function currentTask(args: ToolArgs): Promise<Record<string, unknown>> {
   return parseJsonObject(await runEdsCalendar(["get-task", argText(args.source_uid), argText(args.uid)]))
 }
 
-async function approvalMetadata(spec: ToolSpec, args: ToolArgs): Promise<ToolArgs> {
-  if (!spec.describe) return args
-  return { ...args, current: await spec.describe(args) }
+async function currentItem(spec: ToolSpec, args: ToolArgs): Promise<ToolArgs | undefined> {
+  if (!spec.describe) return undefined
+  return spec.describe(args)
+}
+
+function withCurrent(args: ToolArgs, current: ToolArgs | undefined): ToolArgs {
+  if (current === undefined) return args
+  return { ...args, current }
 }
 
 // Only the fields the AI gave are sent, so the script leaves every other field as it is.
@@ -81,6 +94,45 @@ function taskChanges(args: ToolArgs): string {
   if (args.due !== undefined) changes.due = argText(args.due)
   if (args.done !== undefined) changes.done = args.done === true
   return JSON.stringify(changes)
+}
+
+function journalArgs(): string[] {
+  return [JOURNAL_FLAG, UNDO_JOURNAL]
+}
+
+// The revision of the item as it was read before the approval; the script refuses if it changed since.
+function expectArgs(current: ToolArgs | undefined): string[] {
+  if (current === undefined) throw new Error("The item was not read before the change.")
+  return [EXPECT_FLAG, argText(current.revision)]
+}
+
+function dueArgs(args: ToolArgs): string[] {
+  return args.due ? [argText(args.due)] : []
+}
+
+function checkEventChange(args: ToolArgs): void {
+  const given = ["summary", "start", "end"].filter((key) => args[key] !== undefined)
+  if (given.length === 0) throw new Error("Give at least one of summary, start or end to change.")
+  if ((args.start === undefined) !== (args.end === undefined)) throw new Error("Give start and end together.")
+}
+
+function checkTaskChange(args: ToolArgs): void {
+  const given = ["summary", "due", "done"].filter((key) => args[key] !== undefined)
+  if (given.length === 0) throw new Error("Give at least one of summary, due or done to change.")
+  if (args.done !== undefined && typeof args.done !== "boolean") throw new Error("done must be true or false.")
+}
+
+// Runs the change as a dry run too, so a bad date fails before the approval card.
+async function currentEventChange(args: ToolArgs): Promise<ToolArgs> {
+  const current = await currentEvent(args)
+  await runEdsCalendar(["update-event", argText(args.source_uid), argText(args.uid), eventChanges(args), DRY_RUN_FLAG])
+  return current
+}
+
+async function currentTaskChange(args: ToolArgs): Promise<ToolArgs> {
+  const current = await currentTask(args)
+  await runEdsCalendar(["update-task", argText(args.source_uid), argText(args.uid), taskChanges(args), DRY_RUN_FLAG])
+  return current
 }
 
 async function runProcess(file: string, args: string[]): Promise<string> {
@@ -153,7 +205,7 @@ const calendarTools: ToolSpec[] = [
     },
     needsApproval: true,
     run: (args) =>
-      runEdsCalendar(["add-event", "default", argText(args.summary), argText(args.start), argText(args.end)]),
+      runEdsCalendar(["add-event", "default", argText(args.summary), argText(args.start), argText(args.end), ...journalArgs()]),
   },
   {
     name: "tasks_add",
@@ -167,8 +219,7 @@ const calendarTools: ToolSpec[] = [
       required: ["summary"],
     },
     needsApproval: true,
-    run: (args) =>
-      runEdsCalendar(args.due ? ["add-task", argText(args.summary), argText(args.due)] : ["add-task", argText(args.summary)]),
+    run: (args) => runEdsCalendar(["add-task", argText(args.summary), ...dueArgs(args), ...journalArgs()]),
   },
   {
     name: "tasks_complete",
@@ -183,7 +234,8 @@ const calendarTools: ToolSpec[] = [
     },
     needsApproval: true,
     describe: currentTask,
-    run: (args) => runEdsCalendar(["complete-task", argText(args.source_uid), argText(args.uid)]),
+    run: (args, current) =>
+      runEdsCalendar(["complete-task", argText(args.source_uid), argText(args.uid), ...expectArgs(current), ...journalArgs()]),
   },
   {
     name: "calendar_update_event",
@@ -201,8 +253,10 @@ const calendarTools: ToolSpec[] = [
       required: ["source_uid", "uid"],
     },
     needsApproval: true,
-    describe: currentEvent,
-    run: (args) => runEdsCalendar(["update-event", argText(args.source_uid), argText(args.uid), eventChanges(args)]),
+    check: checkEventChange,
+    describe: currentEventChange,
+    run: (args, current) =>
+      runEdsCalendar(["update-event", argText(args.source_uid), argText(args.uid), eventChanges(args), ...expectArgs(current), ...journalArgs()]),
   },
   {
     name: "calendar_delete_event",
@@ -218,7 +272,8 @@ const calendarTools: ToolSpec[] = [
     },
     needsApproval: true,
     describe: currentEvent,
-    run: (args) => runEdsCalendar(["delete-event", argText(args.source_uid), argText(args.uid)]),
+    run: (args, current) =>
+      runEdsCalendar(["delete-event", argText(args.source_uid), argText(args.uid), ...expectArgs(current), ...journalArgs()]),
   },
   {
     name: "tasks_update",
@@ -236,8 +291,10 @@ const calendarTools: ToolSpec[] = [
       required: ["source_uid", "uid"],
     },
     needsApproval: true,
-    describe: currentTask,
-    run: (args) => runEdsCalendar(["update-task", argText(args.source_uid), argText(args.uid), taskChanges(args)]),
+    check: checkTaskChange,
+    describe: currentTaskChange,
+    run: (args, current) =>
+      runEdsCalendar(["update-task", argText(args.source_uid), argText(args.uid), taskChanges(args), ...expectArgs(current), ...journalArgs()]),
   },
   {
     name: "tasks_delete",
@@ -252,7 +309,8 @@ const calendarTools: ToolSpec[] = [
     },
     needsApproval: true,
     describe: currentTask,
-    run: (args) => runEdsCalendar(["delete-task", argText(args.source_uid), argText(args.uid)]),
+    run: (args, current) =>
+      runEdsCalendar(["delete-task", argText(args.source_uid), argText(args.uid), ...expectArgs(current), ...journalArgs()]),
   },
 ]
 
@@ -299,7 +357,8 @@ export default Plugin.define({
           input: spec.input,
           execute: async (input, context) => {
             const args = input as ToolArgs
-            const metadata = await approvalMetadata(spec, args)
+            spec.check?.(args)
+            const current = await currentItem(spec, args)
             if (spec.needsApproval) {
               await ctx.permission.assert({
                 sessionID: context.sessionID,
@@ -307,10 +366,10 @@ export default Plugin.define({
                 source: { type: "tool", messageID: context.messageID, id: context.id },
                 action: spec.name,
                 resources: ["*"],
-                metadata,
+                metadata: withCurrent(args, current),
               })
             }
-            return { content: await spec.run(args) }
+            return { content: await spec.run(args, current) }
           },
         })
       })
