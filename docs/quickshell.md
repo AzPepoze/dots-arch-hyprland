@@ -129,7 +129,16 @@ Stuck?
 
 ## AI chat (OpenCode)
 
-The AI chat (left sidebar **Intelligence** page and the right panel **AI** tab) is a client for [OpenCode](https://opencode.ai). The shell stores no providers, models or API keys: OpenCode owns them.
+The AI chat is a desktop assistant. It is a client for [OpenCode](https://opencode.ai), a program that talks to AI models. The shell stores no providers, models or API keys: OpenCode owns them.
+
+| Open it with | What you get |
+|--------------|--------------|
+| **Super+H** | A bar that slides up at the bottom of the screen. It grows into a small chat when you send something |
+| Left sidebar, **Intelligence** page | The chat in the sidebar |
+| The full screen button in the chat | Your chats on the left, the chat in the middle |
+| Super+G, **AI** tab | The chat in the system center |
+
+**Esc** closes the bar and the full screen chat.
 
 Setup:
 1. Install OpenCode (`opencode` on `PATH`).
@@ -145,26 +154,92 @@ What the shell does when it starts the server:
 
 Chats:
 - Sessions live in OpenCode. The shell keeps only the last open session id (`states.ai.sessionId` in the shell's persistent state).
-- Header: model picker (grouped by provider, with the context limit), session title, **☰** (chat list), **+** (new chat). The picker's popup is capped to the space above the chat area's bottom edge and scrolls. Its search field (fixed at the top, focused on open, cleared on close) filters models by name, id or provider, case-insensitive; groups with no match are hidden and "No models match" shows if none match. **Enter** picks the first visible model, **Esc** closes.
-- Chat list: opens over the whole chat area (its header replaces the chat header); the chat header and messages are hidden while it is open. The model picker closes when it opens. With no sessions it shows "No chats yet".
+- Header: **☰** (chat list), chat title, **+** (new chat), full screen button.
+- Message card: text box, attach button, model, effort, and a send button that becomes **Stop** while a reply runs. The effort button shows only for models that have effort levels.
+- The model, effort, attach and command lists open inside the card, above the text box. In the model list, type to filter by name or provider, **Enter** picks the marked row, **Esc** closes.
+- Under the messages: speed of the last reply in tokens per second, and how much of the model's context (the text it can hold at once) the chat uses.
+- A new chat is saved when you send the first message. It keeps the current model and effort.
+- The **Super+H** bar starts a new chat with your first message. If a reply is still running, it shows that chat instead.
+- Chat list: opens over the whole chat area. With no sessions it shows "No chats yet".
 - Chat list: click a row to switch, pencil to rename, bin to delete (click twice).
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
-- **Live updates:** streamed text and reasoning deltas are appended to the open reply in place, with no reload. The chat reloads (at most every 150 ms) when a part ends, on tool and permission events, when a run starts or ends, and on session list changes.
+- **Live updates:** messages are long-lived objects. Streamed text is collected and added to its own part every 50 ms, and only the last block of the reply is drawn again. The list is laid out from the bottom up, so it rests on the newest message. Do not add a jump to the end when a message arrives: that froze the whole shell.
 - **Thinking:** a reasoning part shows as a "Thinking" block above the answer, expanded with the live text while streaming. When it ends it collapses to "Thought for Ns"; click it to expand.
 - **Waiting:** while a run is busy and the reply has no text yet, a pulsing "…" shows under the latest message.
 - **Permissions:** an edit or other permission request shows Allow and Deny in its tool row, or in a banner above the input when no row matches. The shell never answers for you.
-- The current model is marked with a check. Opening the picker reloads the model list.
-- With no model: the picker shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
+- **Stopped or failed replies** show the reason under the reply.
+- The current model is marked with a check. Opening the model list reloads it.
+- With no model: the list shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
 - After start, the shell retries the model list every 2 s, up to 15 tries, until OpenCode returns models.
 
 Stuck?
 - **Chat says "OpenCode server is not reachable" or "did not start":** run `opencode serve --help` in a terminal; check that `opencode` is on `PATH`.
-- **Picker is empty:** run `opencode auth login`, then reopen the chat.
+- **Model list is empty:** run `opencode auth login`, then reopen the chat.
+
+### Commands
+
+Type `/` in the text box to open the list. Arrow keys move, **Enter** picks.
+
+| Command | What it does |
+|---------|--------------|
+| `/new` | Start a new chat |
+| `/compact` | Summarize the chat to free up context |
+| `/fork` | Copy this chat into a new one |
+| `/undo` | Take back your last message |
+| `/models` | Choose a model |
+| `/effort` | Choose the thinking effort |
+| `/sessions` | Show your chats (not in the bar or full screen) |
+| `/rename` | Rename this chat: type the new name after it |
+| `/delete` | Delete this chat. Press **Enter** twice |
+
+The list also has every command your OpenCode offers, and your own. Commands made for coding, such as `/init` and `/review`, need tools this assistant does not have, so use them in a terminal. OpenCode's `/share` and `/redo` are missing because its server has no call for them.
+
+### What the assistant knows about your desktop
+
+Before each message the shell sends a short summary (at most 2,000 characters) to the model you chose, when it changed since the last message. If that model runs online, the summary goes to its provider.
+
+| Sent by itself | Turn off with |
+|----------------|---------------|
+| Date and time | Always sent |
+| Active window and open apps, with window titles | `windows` |
+| Today's events and open tasks | `calendar` |
+| Music that is playing | `media` |
+| Weather | `weather` |
+| Basic system info | `system` |
+
+The switches are in `~/.config/illogical-impulse/config.json`, under `sidebar.ai.context`. Set one to `false` to stop sending it:
+
+```json
+"sidebar": { "ai": { "context": { "windows": false } } }
+```
+
+The clipboard and selected text are never sent by themselves. Click the attach button and choose **Clipboard** or **Selected text** to add them to your next message.
+
+- **Code:** `shell/services/AiContext.qml` builds the summary, `shell/services/AiAttachments.qml` reads the clipboard.
+- **Assistant instructions:** the `assistant` agent in `shell/opencode/opencode.json`. It has no coding tools; it can search the web and use the shell tools below. Your normal `opencode` in a terminal is not changed.
+- **`CLAUDE.md` is not sent:** the server starts with `OPENCODE_DISABLE_CLAUDE_CODE=1`.
+
+### Code layout
+
+| Path | What it is |
+|------|------------|
+| `shell/services/Ai.qml` | Chats, messages, streaming, commands |
+| `shell/services/OpenCode.qml` | Server start, requests and events |
+| `shell/modules/ii/sidebarLeft/aiChat/AiChatView.qml` | The chat view every place uses |
+| `shell/modules/ii/sidebarLeft/aiChat/markdown/` | How replies are drawn. Sizes and spacing are in `constants.js` |
+| `shell/modules/ii/aiPanel/` | Full screen chat and the bottom bar |
+
+Open them from a script:
+
+```
+qs -c shell ipc call aiPanel toggleBar
+qs -c shell ipc call aiPanel toggleFullscreen
+```
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `tasks_add`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `tasks_add`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent goes further and denies them, with the other coding tools. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
 
 The plugin and the config load only in the shell's working folder, `<working folder>/.opencode/`. The shell links both there on each server start. Normal OpenCode in any other folder loads neither, and no environment variable is needed.
 
