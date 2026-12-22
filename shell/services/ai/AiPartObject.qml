@@ -3,6 +3,7 @@ import QtQuick
 QtObject {
     property string type: "text"
     property string text: ""
+    property string streamedText: ""
     property bool streaming: false
     property real created: 0
     property real completed: 0

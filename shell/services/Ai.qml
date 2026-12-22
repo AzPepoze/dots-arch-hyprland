@@ -311,7 +311,9 @@ Singleton {
     function applyDelta(item) {
         const message = root.ensureAssistantMessage(item.messageId);
         const part = root.ensureAssistantPart(message, item.kind, item.ordinal);
-        part.text += item.delta;
+        part.streamedText += item.delta;
+        // A fetched copy can already hold text whose deltas are still on their way.
+        if (part.streamedText.startsWith(part.text)) part.text = part.streamedText;
         part.streaming = true;
     }
 
