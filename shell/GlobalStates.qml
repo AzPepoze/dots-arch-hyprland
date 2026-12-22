@@ -16,6 +16,8 @@ Singleton {
     property bool equalizerOpen: false
     property bool sidebarLeftOpen: false
     property bool sidebarRightOpen: false
+    property bool aiFullscreenOpen: false
+    property bool aiBarOpen: false
     property bool notificationHistoryOpen: false
     property bool mediaControlsOpen: false
     property bool osdBrightnessOpen: false
@@ -36,6 +38,12 @@ Singleton {
     property bool wallpaperSelectorOpen: false
     property bool workspaceShowNumbers: false
     property var settingsTarget: null
+
+    function openAiFullscreen() {
+        root.sidebarLeftOpen = false;
+        root.aiBarOpen = false;
+        root.aiFullscreenOpen = true;
+    }
 
     function openSettingsAt(pageId, label, section, subsection) {
         root.settingsOpen = true;
