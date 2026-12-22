@@ -12,6 +12,7 @@ Proven facts, one per bullet. Seen on OpenCode v2.6.6.
 - By default the server adds the user's global `CLAUDE.md` to the prompt. `OPENCODE_DISABLE_CLAUDE_CODE=1` in the server's environment stops that.
   - Proved by capturing requests with a fake model.
 - A custom agent in `opencode.json` replaces the coding agent prompt, and can deny the built-in coding tools.
+- Denying `generate_image` and `generate_video` in the agent's `permissions` removes them from the tool list inside `execute`. Proved by capturing requests before and after.
 
 ## API
 
