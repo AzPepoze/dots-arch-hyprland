@@ -1,3 +1,4 @@
+import qs
 import qs.modules.common
 import qs.services
 import qs.modules.ii.systemCenter
@@ -131,6 +132,13 @@ PanelWindow {
                     Layout.fillHeight: true
                 }
             }
+        }
+    }
+
+    Connections {
+        target: GlobalStates
+        function onAiFullscreenOpenChanged() {
+            if (GlobalStates.aiFullscreenOpen) root.open = false;
         }
     }
 

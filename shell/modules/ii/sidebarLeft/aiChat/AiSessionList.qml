@@ -7,6 +7,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property int edgeGap
+    property bool showBackButton: true
     signal closeRequested()
 
     color: Appearance.colors.colLayer1Base
@@ -25,6 +26,7 @@ Rectangle {
             AiMessageControlButton {
                 Layout.fillWidth: false
                 buttonIcon: "arrow_back"
+                visible: root.showBackButton
                 onClicked: root.closeRequested()
             }
 
