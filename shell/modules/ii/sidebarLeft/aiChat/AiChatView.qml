@@ -24,7 +24,6 @@ Item {
     readonly property bool bodyShown: !root.compact || root.expanded
     readonly property bool shownOnScreen: root.visible && (root.QsWindow.window?.visible ?? false)
     readonly property string sessionTitle: Ai.currentSession?.title || Translation.tr("New chat")
-    readonly property var unmatchedPermissions: root.findUnmatchedPermissions()
     readonly property bool showStarters: !root.compact && Ai.messages.length === 0 && Ai.serverReady
     readonly property int minExpandedListHeight: 160
     readonly property int heightOutsidePanel: 220
@@ -54,23 +53,6 @@ Item {
 
     function focusInput() {
         composer.focusInput();
-    }
-
-    function collectCallIds() {
-        const callIds = [];
-        for (const message of Array.from(Ai.messages)) {
-            for (const part of Array.from(message.parts)) callIds.push(part.id);
-        }
-        return callIds;
-    }
-
-    function findUnmatchedPermissions() {
-        const callIds = root.collectCallIds();
-        return Ai.permissions.filter(request => !callIds.includes(request.metadata?.callID));
-    }
-
-    function describePermission(request) {
-        return [request.action, ...request.resources].join(" ");
     }
 
     function takePromptIfVisible() {
@@ -201,7 +183,6 @@ Item {
                     isLast: index === 0
                     busy: Ai.busy
                     awaitingReply: modelData.id === Ai.awaitingUserMessageId
-                    permissions: Ai.permissions
                 }
             }
 
@@ -278,27 +259,16 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 6
-            visible: root.unmatchedPermissions.length > 0 || Ai.lastError.length > 0
+            visible: Ai.permissions.length > 0 || Ai.lastError.length > 0
 
             Repeater {
-                model: root.unmatchedPermissions
+                model: Ai.permissions
 
-                delegate: ColumnLayout {
+                delegate: AiPermissionCard {
                     required property var modelData
                     Layout.fillWidth: true
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WrapAnywhere
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
-                        text: root.describePermission(modelData)
-                    }
-
-                    AiPermissionButtons {
-                        Layout.fillWidth: true
-                        onDecided: decision => Ai.replyPermission(modelData.id, decision)
-                    }
+                    request: modelData
+                    onDecided: decision => Ai.replyPermission(modelData.id, decision)
                 }
             }
 

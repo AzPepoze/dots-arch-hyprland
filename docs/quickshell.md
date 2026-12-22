@@ -166,9 +166,9 @@ Chats:
 - Hover a sent message to edit it (drops it and everything after, then sends the new text). Hover an answer to regenerate it or copy it.
 - **Enter** sends, **Shift+Enter** adds a line.
 - **Live updates:** messages are long-lived objects. Streamed text is collected and added to its own part every 50 ms, and only the last block of the reply is drawn again. The list is laid out from the bottom up, so it rests on the newest message. Do not add a jump to the end when a message arrives: that froze the whole shell.
-- **Thinking and tool calls:** the thoughts and tool calls between two pieces of answer text are one small line such as `+ 1 thought, 2 calendar_events`; click it to open the run. Thoughts show "Thinking" while they stream and "Thought for Ns" when done; a pending permission shows its Allow and Deny under the line.
+- **Thinking and tool calls:** the thoughts and tool calls between two pieces of answer text are one small line such as `+ 1 thought, 2 calendar_events`; click it to open the run. Thoughts show "Thinking" while they stream and "Thought for Ns" when done; a pending permission is not shown here; see Permissions.
 - **Waiting:** until the reply starts, three pulsing dots, the model name and the seconds waited show under your message.
-- **Permissions:** an edit or other permission request shows Allow and Deny under its activity line, or in a banner above the input when no row matches. The shell never answers for you.
+- **Permissions:** every request that needs approval shows as a card above the message box with what will really happen: the event's title, day and time, or the task, setting or raw request. The card has Deny and Allow. The shell never answers for you.
 - **Stopped or failed replies** show the reason under the reply.
 - The current model is marked with a check. Opening the model list reloads it.
 - With no model: the list shows ``No models. Run `opencode auth login` in a terminal, then reopen.``

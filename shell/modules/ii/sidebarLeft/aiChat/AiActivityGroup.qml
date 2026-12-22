@@ -10,20 +10,14 @@ ColumnLayout {
     id: root
     required property var parts
     property bool live: false
-    property var permissions: []
     property bool expanded: false
 
     readonly property string separator: " · "
     readonly property var toolParts: root.parts.filter(part => part.type === "tool")
-    readonly property var pendingParts: root.toolParts.filter(part => root.permissionFor(part) !== null)
     readonly property string label: root.joinLabel()
 
     Layout.fillWidth: true
     spacing: 2
-
-    function permissionFor(part) {
-        return root.permissions.find(request => request.metadata?.callID === part.id) ?? null;
-    }
 
     function thoughtLabels() {
         const count = root.parts.filter(part => part.type === "reasoning").length;
@@ -93,31 +87,6 @@ ColumnLayout {
 
             AiSpinner {
                 visible: root.live
-            }
-        }
-    }
-
-    Repeater { // A pending permission is answered without opening the group
-        model: root.pendingParts
-
-        delegate: ColumnLayout {
-            id: pendingItem
-            required property var modelData
-            Layout.fillWidth: true
-            spacing: 4
-
-            StyledText {
-                Layout.fillWidth: true
-                wrapMode: Text.WrapAnywhere
-                font.family: Appearance.font.family.monospace
-                font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
-                text: AiTurns.toolNames(pendingItem.modelData).join(", ")
-            }
-
-            AiPermissionButtons {
-                Layout.fillWidth: true
-                onDecided: decision => Ai.replyPermission(root.permissionFor(pendingItem.modelData).id, decision)
             }
         }
     }

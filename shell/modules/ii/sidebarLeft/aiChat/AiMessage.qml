@@ -12,7 +12,6 @@ Item {
     property bool busy: false
     property bool isLast: false
     property bool awaitingReply: false
-    property var permissions: []
 
     readonly property var messageData: root.turn.messages[0]
     readonly property var parts: AiTurns.turnParts(root.turn.messages)
@@ -174,7 +173,6 @@ Item {
                         AiActivityGroup {
                             parts: segmentItem.modelData.parts
                             live: segmentItem.isLiveSegment()
-                            permissions: root.permissions
                         }
                     }
                 }
