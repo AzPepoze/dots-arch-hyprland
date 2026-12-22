@@ -86,10 +86,18 @@ Singleton {
         return `- ${root.eventSpan(event)}, ${root.oneLine(event.summary)}`
     }
 
+    // An all-day event ends on the day after its last day.
+    function isOnDay(event, day) {
+        const startDay = event.start.slice(0, 10)
+        const endDay = event.end.slice(0, 10)
+        if (startDay === day) return true
+        return startDay < day && (event.allDay ? endDay > day : endDay >= day)
+    }
+
     function todayEventLines() {
         const today = Qt.formatDate(new Date(), "yyyy-MM-dd")
         const rows = CalendarSync.events
-            .filter(event => event.start.slice(0, 10) === today)
+            .filter(event => root.isOnDay(event, today))
             .map(root.eventRow)
         if (rows.length === 0) return []
         return ["Today's events:", ...rows]
@@ -139,14 +147,16 @@ Singleton {
     // ============================
     // Main logic
     // ============================
+    // Open windows go last: the longest part is the one cut at the limit.
     function collectLines() {
         const context = Config.options.sidebar.ai.context
         const parts = [[root.nowLine()]]
-        if (context.windows) parts.push(root.activeWindowLines(), root.openWindowLines())
+        if (context.windows) parts.push(root.activeWindowLines())
         if (context.calendar) parts.push(root.todayEventLines(), root.openTaskLines())
         if (context.media) parts.push(root.playingLines())
         if (context.weather) parts.push(root.weatherLines())
         if (context.system) parts.push(root.systemLines())
+        if (context.windows) parts.push(root.openWindowLines())
         return [].concat(...parts)
     }
 
