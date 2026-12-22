@@ -912,6 +912,13 @@ Singleton {
                 
                 property JsonObject ai: JsonObject {
                     property bool textFadeIn: false
+                    property JsonObject context: JsonObject {
+                        property bool windows: true
+                        property bool calendar: true
+                        property bool media: true
+                        property bool weather: true
+                        property bool system: true
+                    }
                 }
                 property JsonObject booru: JsonObject {
                     property bool allowNsfw: false
