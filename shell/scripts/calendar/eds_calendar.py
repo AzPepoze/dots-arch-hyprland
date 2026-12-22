@@ -4,6 +4,7 @@ import datetime
 import json
 import sys
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import gi
 
@@ -16,6 +17,8 @@ from gi.repository import ECal, EDataServer, ICalGLib  # noqa: E402
 # Config
 # ============================
 CONNECT_TIMEOUT_SECONDS = 5
+# guint32 -1: read the local copy at once, without waiting for a connection
+NO_CONNECT_WAIT = 0xFFFFFFFF
 PRODID = "-//dots-arch-hyprland//eds_calendar//EN"
 DRY_RUN_FLAG = "--dry-run"
 CALENDAR_EXTENSION = EDataServer.SOURCE_EXTENSION_CALENDAR
@@ -115,7 +118,7 @@ def open_client(source, client_type):
 
 
 def open_readable_client(source, client_type):
-    client = ECal.Client.connect_sync(source, client_type, CONNECT_TIMEOUT_SECONDS, None)
+    client = ECal.Client.connect_sync(source, client_type, NO_CONNECT_WAIT, None)
     if client is None:
         print(f"skipped source {source.get_display_name()}: connect failed", file=sys.stderr)
     return client
@@ -167,6 +170,14 @@ def read_components(client, sexp):
     return comps
 
 
+# Each source takes over a second to open, so all are read at the same time.
+def read_all_sources(extension, read_source):
+    sources = google_sources(extension)
+    with ThreadPoolExecutor(max_workers=max(1, len(sources))) as pool:
+        rows_by_source = list(pool.map(read_source, sources))
+    return [row for rows in rows_by_source for row in rows]
+
+
 def read_event_instances(client, source_name, start_day, end_day):
     start_text = f"{start_day:%Y%m%d}T000000Z"
     end_text = f"{end_day:%Y%m%d}T235959Z"
@@ -197,12 +208,15 @@ def event_instance(source_name, comp, start, end):
     return (start.as_timet(), row)
 
 
+def read_source_events(source, start_day, end_day):
+    client = open_readable_client(source, ECal.ClientSourceType.EVENTS)
+    if client is None:
+        return []
+    return read_event_instances(client, source.get_display_name(), start_day, end_day)
+
+
 def read_events(start_day, end_day):
-    instances = []
-    for source in google_sources(CALENDAR_EXTENSION):
-        client = open_readable_client(source, ECal.ClientSourceType.EVENTS)
-        if client is not None:
-            instances.extend(read_event_instances(client, source.get_display_name(), start_day, end_day))
+    instances = read_all_sources(CALENDAR_EXTENSION, lambda source: read_source_events(source, start_day, end_day))
     instances.sort(key=lambda instance: instance[0])
     return [row for _start, row in instances]
 
@@ -237,15 +251,15 @@ def task_row(source, client, comp):
     }
 
 
+def read_source_tasks(source):
+    client = open_readable_client(source, ECal.ClientSourceType.TASKS)
+    if client is None:
+        return []
+    return [task_row(source, client, comp) for comp in read_components(client, "#t")]
+
+
 def read_tasks():
-    rows = []
-    for source in google_sources(TASK_EXTENSION):
-        client = open_readable_client(source, ECal.ClientSourceType.TASKS)
-        if client is None:
-            continue
-        for comp in read_components(client, "#t"):
-            rows.append(task_row(source, client, comp))
-    return rows
+    return read_all_sources(TASK_EXTENSION, read_source_tasks)
 
 
 # ============================
