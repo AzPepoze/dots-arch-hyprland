@@ -7,7 +7,10 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property var request
+    property int requestCount: 1
+    property bool answerable: false
     readonly property int innerMargin: 12
+    readonly property int answerDelay: 500 // a double click must not answer the next request
     readonly property var metadata: root.request.metadata ?? {}
     readonly property var card: root.cardFor(root.request.action)
     signal decided(string decision)
@@ -18,6 +21,12 @@ Rectangle {
 
     Component.onCompleted: {
         if (root.request.action === "tasks_complete" && root.findTask() === null) CalendarSync.refreshTasks();
+    }
+
+    Timer {
+        interval: root.answerDelay
+        running: true
+        onTriggered: root.answerable = true
     }
 
     // ============================
@@ -79,6 +88,11 @@ Rectangle {
     // ============================
     // Main logic
     // ============================
+    function headingText() {
+        if (root.requestCount <= 1) return root.card.heading;
+        return `${root.card.heading}  ${Translation.tr("1 of %1").arg(root.requestCount)}`;
+    }
+
     function eventCard() {
         const m = root.metadata;
         return {
@@ -153,7 +167,7 @@ Rectangle {
             wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colSubtext
-            text: root.card.heading
+            text: root.headingText()
         }
 
         StyledText {
@@ -177,6 +191,7 @@ Rectangle {
 
         AiPermissionButtons {
             Layout.fillWidth: true
+            enabled: root.answerable
             onDecided: decision => root.decided(decision)
         }
     }

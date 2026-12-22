@@ -262,12 +262,13 @@ Item {
             visible: Ai.permissions.length > 0 || Ai.lastError.length > 0
 
             Repeater {
-                model: Ai.permissions
+                model: Ai.permissions.slice(0, 1)
 
                 delegate: AiPermissionCard {
                     required property var modelData
                     Layout.fillWidth: true
                     request: modelData
+                    requestCount: Ai.permissions.length
                     onDecided: decision => Ai.replyPermission(modelData.id, decision)
                 }
             }
