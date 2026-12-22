@@ -34,7 +34,9 @@ ListView {
         touchpadScrollFactor: root.touchpadScrollFactor
     }
 
+    // Disabled, not only empty: an empty remove transition leaves every second row behind when the list is cleared.
     add: Transition {
+        enabled: root.animateAppearance
         animations: animateAppearance ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 properties: popin ? "opacity,scale" : "opacity",
@@ -45,6 +47,7 @@ ListView {
     }
 
     addDisplaced: Transition {
+        enabled: root.animateAppearance
         animations: animateAppearance ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "y",
@@ -57,6 +60,7 @@ ListView {
     }
     
     displaced: Transition {
+        enabled: root.animateMovement
         animations: root.animateMovement ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "y",
@@ -69,6 +73,7 @@ ListView {
     }
 
     move: Transition {
+        enabled: root.animateMovement
         animations: root.animateMovement ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "y",
@@ -80,6 +85,7 @@ ListView {
         ] : []
     }
     moveDisplaced: Transition {
+        enabled: root.animateMovement
         animations: root.animateMovement ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "y",
@@ -92,6 +98,7 @@ ListView {
     }
 
     remove: Transition {
+        enabled: root.animateAppearance
         animations: animateAppearance ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "x",
@@ -105,7 +112,8 @@ ListView {
     }
 
     // This is movement when something is removed, not removing animation!
-    removeDisplaced: Transition { 
+    removeDisplaced: Transition {
+        enabled: root.animateAppearance
         animations: animateAppearance ? [
             Appearance?.animation.elementMove.numberAnimation.createObject(this, {
                 property: "y",
