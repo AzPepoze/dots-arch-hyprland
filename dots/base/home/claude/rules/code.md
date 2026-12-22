@@ -71,3 +71,8 @@ A newcomer follows any file top to bottom without jumping around. Readability be
 
 - **Docs:** every code change updates its docs in the same change, new options and extension points included.
 - **Symlink, don't copy:** config that needs no per-machine edit is linked to its source.
+- **Env example files** (`.env.example`):
+  - Group keys by topic under section headers; sort the keys inside a group.
+  - In each group the main keys come first, then that group's optional keys, commented out. Never one optional block at the end of the file.
+  - Each key line ends with a `#` comment saying what the key accepts (`# nvr | cam`, `# seconds`).
+  - Check first that the loader ignores inline comments; if it does not, fix the loader.
