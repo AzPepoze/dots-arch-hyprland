@@ -1,10 +1,11 @@
 import qs.services
 import qs.modules.common
 import qs.modules.ii.systemCenter
-import qs.modules.ii.sidebarLeft
 import qs.modules.ii.sidebarRight.pomodoro
+import qs.modules.ii.sidebarLeft.aiChat
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 ColumnLayout {
     id: root
@@ -22,13 +23,6 @@ ColumnLayout {
     ]
 
     spacing: 12
-
-    function focusAiInput() {
-        if (root.currentIndex === root.aiTabIndex) aiChat.inputField.forceActiveFocus()
-    }
-
-    onCurrentIndexChanged: Qt.callLater(root.focusAiInput)
-    Component.onCompleted: Qt.callLater(root.focusAiInput)
 
     RowLayout {
         Layout.fillWidth: true
@@ -55,10 +49,13 @@ ColumnLayout {
         Layout.fillHeight: true
         currentIndex: root.currentIndex
 
-        AiChat {
-            id: aiChat
+        Loader {
+            id: aiChatLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
+            active: root.currentIndex === root.aiTabIndex && (root.QsWindow.window?.visible ?? false)
+            sourceComponent: AiChatView {}
+            onLoaded: item.focusInput()
         }
         SystemCenterTasks {
             Layout.fillWidth: true
