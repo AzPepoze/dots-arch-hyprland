@@ -11,6 +11,7 @@ Proven with 1.89.0 (bundle read and headless Chromium screenshots).
 
 - `x-badges: [{name, color, position}]` on an operation shows a badge on the page.
 - The sidebar shows it only with the config option `showBadgesInSidebar: true` (default false).
+- The sidebar badge is `span.sidebar-badge` inside the item's `button-label` div; style that to move it (e.g. flex with `margin-inline-start: auto`).
 
 ## Layout
 
