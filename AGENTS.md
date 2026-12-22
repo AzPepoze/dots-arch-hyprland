@@ -45,6 +45,9 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
   deployed `~/.config/hypr/hyprland.lua` (docs/quickshell.md).
 - `~/.config/quickshell/shell` is a symlink to `shell/` — shell edits are
   live on reload, no deploy step.
+- After changing `shell/` on `main`, check the live log for
+  `Configuration Loaded`. If the reload failed or didn't happen, change the
+  content of `shell/shell.qml` and change it back.
 - Dotfiles are per-file symlinks into the repo, so editing a live file edits
   the repo. Run `tools/load_configs.sh` to link new files. Files in
   `copy_paths` (`config.json`) stay copies, because apps rewrite them.
