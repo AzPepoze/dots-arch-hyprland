@@ -75,7 +75,8 @@ stopServer() {
 # ============================
 startServer() {
     local port="$1"
-    opencode serve --hostname 127.0.0.1 --port "$port" &
+    # Keeps the user's ~/.claude/CLAUDE.md and skills out of the shell assistant's prompt.
+    OPENCODE_DISABLE_CLAUDE_CODE=1 opencode serve --hostname 127.0.0.1 --port "$port" &
     serverPid=$!
 }
 
