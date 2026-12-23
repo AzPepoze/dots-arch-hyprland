@@ -16,7 +16,12 @@ CASES=(
     case_agent_report_prompt_keeps_count
     case_subagent_calls_never_count
     case_agent_start_unlocks
-    case_own_work_with_reason_unlocks
+    case_own_work_gives_three_more_calls
+    case_second_own_work_denied
+    case_own_work_first_then_six_calls
+    case_agent_unlocks_after_own_work_used_up
+    case_new_prompt_restores_own_work
+    case_old_state_file_still_counts
     case_own_work_short_reason_counts
     case_ask_user_question_never_counts
     case_invalid_json_silent
@@ -88,6 +93,20 @@ own_work_call() {
 
 prompt_call() {
     hook_call "$(prompt_event "$1" "$2")"
+}
+
+own_work_budget() {
+    local i
+    for i in 1 2 3; do
+        read_call "$1"
+        expect_silent "budget read $i"
+    done
+    own_work_call "$1" ': own-work checking the config file'
+    expect_output "own-work" '{"systemMessage": "Doing this myself: checking the config file"}'
+    for i in 1 2 3; do
+        read_call "$1"
+        expect_silent "budget read after own-work $i"
+    done
 }
 
 expect_silent() {
@@ -212,15 +231,73 @@ case_agent_start_unlocks() {
     expect_silent "second call after Agent start"
 }
 
-case_own_work_with_reason_unlocks() {
+case_own_work_gives_three_more_calls() {
+    own_work_budget s1
+    read_call s1
+    expect_deny "call 7 after own-work"
+}
+
+case_second_own_work_denied() {
+    own_work_budget s1
+    own_work_call s1 ': own-work checking the config file'
+    expect_deny "second own-work"
+    if [[ "$HOOK_OUT" != *"used up"* ]]; then
+        fail "second own-work: expected 'used up' in deny, got out=$HOOK_OUT"
+    fi
+}
+
+case_own_work_first_then_six_calls() {
     local i
+    own_work_call s1 ': own-work checking the config file'
+    expect_output "own-work first" '{"systemMessage": "Doing this myself: checking the config file"}'
+    for i in 1 2 3 4 5 6; do
+        read_call s1
+        expect_silent "call $i after own-work"
+    done
+    read_call s1
+    expect_deny "call 7 after own-work"
+}
+
+case_agent_unlocks_after_own_work_used_up() {
+    local i
+    own_work_budget s1
+    read_call s1
+    expect_deny "call 7 before Agent start"
+    agent_call s1
+    expect_silent "Agent start"
+    for i in 1 2 3 4 5; do
+        read_call s1
+        expect_silent "call $i after Agent start"
+    done
+}
+
+case_new_prompt_restores_own_work() {
+    local i
+    own_work_budget s1
+    read_call s1
+    expect_deny "call 7 before new prompt"
+    prompt_call s1 "fix the bug"
+    expect_silent "user prompt"
     for i in 1 2 3; do
         read_call s1
+        expect_silent "call $i after new prompt"
     done
     own_work_call s1 ': own-work checking the config file'
-    expect_output "own-work" '{"systemMessage": "Doing this myself: checking the config file"}'
+    expect_output "own-work after new prompt" '{"systemMessage": "Doing this myself: checking the config file"}'
+    for i in 1 2 3; do
+        read_call s1
+        expect_silent "call $i after own-work in new prompt"
+    done
     read_call s1
-    expect_silent "call after own-work"
+    expect_deny "call 7 after new prompt"
+}
+
+case_old_state_file_still_counts() {
+    local expected
+    expected=$(printf '%s' 's1' | sha256sum | cut -d' ' -f1)
+    printf '%s' '{"calls": 3, "unlocked": false}' >"$CASE_DIR/$expected.json"
+    read_call s1
+    expect_deny "old state file at limit"
 }
 
 case_own_work_short_reason_counts() {

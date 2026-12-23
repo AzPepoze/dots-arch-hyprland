@@ -108,6 +108,7 @@ Unsure between Small and Normal? Pick Normal.
 **Tripwire**
 - Before each tool call of my own, ask "could an agent do this?"
 - After 3 of my own calls on one request with no agent spawned → stop and hand the rest off, unless it is still Small or mine by rule.
+  - A hook enforces this: `: own-work <reason>` works once per user message, for 3 more calls; then only starting an agent unblocks.
 - Check calls (reading cited lines, diffs, test output) don't count.
 - A follow-up question that needs logs, a database or test runs is a new request: size it again, and send that work to agents.
 
@@ -178,6 +179,8 @@ Normal, plus:
 ### Verify
 
 - Base rule: §1 Verify once. Never skipped for speed or tokens.
+- Before saying "all" or "every": search the whole code for what is missing.
+  - A list made earlier is not proof.
 - No over-testing: checks match the change (build, tests, the spec's drive steps).
   - No extra timing, comparison or measuring runs unless I ask.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
