@@ -56,6 +56,7 @@ Never break these. The details of each rule, in the section it points to, rank a
 Stay on track:
 - Re-read the task list after each wave.
 - New request mid-task: re-read the list, add it, re-size, start it now.
+- An extra fix or test I didn't ask for, once the asked work is done: ask first, don't start it.
 - Lost the thread, or about to do agent work myself? Stop, re-read the list, re-plan.
 - The user doesn't answer a question: never pick for them.
   - Run the parts it doesn't block.
@@ -180,6 +181,7 @@ Normal, plus:
   - No extra timing, comparison or measuring runs unless I ask.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
   - Needs a push, so ask first (§8 Push).
+  - A temporary CI test runs only if it answers something not proven yet.
 - **Code changes, default:** `implement` runs build, tests and the spec's check. I read the diff and its result. No second agent.
 - **Risky → one fresh `verify` agent:** real data, login or permissions, API contracts, or a merge of parallel slices.
   - It checks only the risk (§6 check limit) and never repeats what `implement` proved.
@@ -264,6 +266,7 @@ Normal, plus:
   - Can't decide it (the user's choice, or facts I lack)? Ask the user, then resume with the answer.
   - Never take its job over unless Small.
 - **Agent stopped by a usage limit:** resume it once; if it is still blocked, ask me whether to wait or do it yourself.
+  - An old limit message proves nothing later: try an agent again before saying agents are limited.
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run.
   - Do it myself only if Small.
