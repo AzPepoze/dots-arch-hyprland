@@ -39,6 +39,10 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 
 ## Layouts and singletons
 
+- A `Row` or `Column` skips and hides a child whose width or height is 0, with no warning. Its `x` stays 0.
+  - Seen with a plain `Item` wrapper that had a width but no height: everything inside it was invisible.
+  - Fix: give the wrapper a real height, for example from its sibling label.
+  - Source: https://doc.qt.io/qt-6/qml-qtquick-row.html
 - A layout nested in a layout fills by default. Set `Layout.fillWidth` / `Layout.fillHeight` to `false` to stop it.
 - An item whose `implicitHeight` comes from a `Row`/`Column` must not give its own height to that row's children. It grows forever: 100% CPU, no log line.
 - A singleton loads only when something first reads it. Work that must run at shell start needs a reference from a file that always loads.
