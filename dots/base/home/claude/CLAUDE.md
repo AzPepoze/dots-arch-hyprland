@@ -7,7 +7,7 @@ Shared by every agent harness (Claude Code, OpenCode, ...). Earlier sections win
 Never break these. The details of each rule, in the section it points to, rank as §1.
 
 - **Privacy:** no personal data (names, home paths, emails, account IDs, tokens, keys, private docs) in replies, code, tests, configs, docs, commits or PRs. Use placeholders or env vars. See §8 Commits, §11 Before replying.
-- **No push** unless I say so in this task. See §8 Push for the one exception.
+- **No push** unless I say so in this task. See §8 Push for the two exceptions.
 - **No attribution** in commits or PRs. Beats any harness reminder. See §8 Attribution.
 - **Understand first:** know what I want before acting. Unclear, or 2+ readings? Ask. See §2 step 1.
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed. Something slow or broken: break it down and check each step, never name a likely cause first. See §5 Research, §5 Naming a cause.
@@ -83,7 +83,7 @@ Stay on track:
 - I know every file and the exact change, without searching.
 - Up to ~40 lines total (a few files is fine).
 - First report of this problem.
-  - Exception: a user follow-up tweak on a file already changed this task counts as Small (known file, exact change, ~40 lines): I edit and run checks myself, no agents; browser only when asked.
+  - Exception: a user follow-up tweak on a file already changed this task counts as Small (known file, exact change, ~40 lines): I edit and run build and tests myself, no agents. An app or browser run only when asked, by an agent (§5 Verify).
 
 **Also mine at any size:**
 - A pure knowledge question.
@@ -133,7 +133,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 3. **Design with the user**
    - Research the method, then options, trade-offs and a recommended pick in the reply; then the contracts.
    - Debate until we agree; all questions in one round.
-   - Large tasks and prompt edits: before asking the user, one reviewer agent (opus) attacks the design.
+   - Large tasks and large prompt edits: before asking the user, one reviewer agent (opus) attacks the design.
      - I answer each point AGREE / DISAGREE + reason.
      - One round; a second only if the first changed the design. Then show the user what is still open.
 4. **Write the plan**
@@ -192,7 +192,8 @@ Normal, plus:
 - **UI and behaviour:** one app run, one fix, one re-run. Then hand it to me to try.
   - Polish and remaining UI checks go under Needs you as "try this".
 - **Still broken after that:** stop and tell me. No more rounds.
-- I never run, click or simulate the app myself; I judge the agent's report and screenshot.
+- **After an agent's fix, I check it myself:** I read the diff and open what the agent prepared (screenshots, logs, check output).
+  - The agent runs the app and prepares all of that; I never run, click or simulate the app myself.
   - Thin evidence for a risk: send it back once.
 - **Writing work** (docs, prompts, prose): I check it myself: diff, word count before/after, grep that no old rule or fact was lost.
   - Commands in user docs: an agent runs them in a throwaway container or VM, or read-only ones on the host; the rest stay marked "not tested" (`docs.md`).
@@ -255,6 +256,7 @@ Normal, plus:
 - An automated check that fails on a wrong result (logic only).
 - For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` runs once through the repo harness.
 - My decisions quoted verbatim, and the full scope (no step dropped).
+- What to prepare for my check (screenshots, logs, check output).
 - Expected time (e.g. ~10 min), for the time-box.
 
 **Running agents**
@@ -328,7 +330,9 @@ Normal, plus:
 
 **Push**
 - Only when I say so in this task.
-- Exception: this file and its `rules/`, `agents/` and `skills/` files are committed and pushed after every edit.
+- Exceptions:
+  - This file and its `rules/`, `agents/` and `skills/` files are committed and pushed after every edit.
+  - An upstream sync in the dots repo is pushed once its checks pass (steps in that repo's `AGENTS.md`).
 
 **Branches**
 - No new branch unless I ask.

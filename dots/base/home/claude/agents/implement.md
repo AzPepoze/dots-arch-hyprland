@@ -62,6 +62,7 @@ After the build, run the spec's check once before reporting:
 
 The caller reads the diff too, so report only this:
 - Files changed, one line each.
-- The spec's check: command, result, screenshot path if any, and whether it needed the fix and re-run.
+- The spec's check: command, result, and whether it needed the fix and re-run.
+- What the caller needs to check it: screenshot paths for UI, log and output lines, and anything else the spec asks for.
 - Every warning, and anything in the spec not done, with why.
 - Anything you claim but did not check, marked "not checked".

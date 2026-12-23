@@ -36,7 +36,7 @@ A newcomer follows any file top to bottom without jumping around. Readability be
 - Exception: fixed words that prompts, the AI, docs or logs must match exactly (protocol words, labels, message formats) always go in the shared constants file.
 - One file per flow, read top to bottom.
   - Don't split a file under ~300 lines unless an unrelated second user needs a part.
-- Refactor touched code for clarity without asking (`implement` agents: only what the spec lists).
+- Touched code needs a refactor for clarity? Suggest it and wait for my yes (`implement` agents: only what the spec lists).
 
 ## Comments
 
