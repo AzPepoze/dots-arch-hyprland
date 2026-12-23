@@ -106,7 +106,8 @@ sudo pacman -Rs gnome-control-center
 
    Type `y` when pacman asks. Check it worked: step 4 still shows your events.
 
-- **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` refreshes every 5 minutes.
+- **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` re-reads the local copy every 5 minutes.
+- **Reload:** the reload button at the right of the Win+G calendar pulls from Google first, then re-reads. It spins while it syncs.
 - **Only Google sources are used.** Local calendars and task lists are skipped.
 - **Not connected:** with no Google source, or a failed source read, the calendar and the **Todo** tab show the steps to link a Google account, with **Open settings** and **Ask AI to help** buttons.
 - **Hide a calendar:** turn it off in evolution-data-server (for example in GNOME Calendar or Evolution). The panel shows only calendars that are on.
@@ -115,6 +116,7 @@ sudo pacman -Rs gnome-control-center
 ```
 python3 shell/scripts/calendar/eds_calendar.py events 2030-01-01 2030-01-07
 python3 shell/scripts/calendar/eds_calendar.py tasks
+python3 shell/scripts/calendar/eds_calendar.py sync
 python3 shell/scripts/calendar/eds_calendar.py add-task "Buy milk" --dry-run
 ```
 

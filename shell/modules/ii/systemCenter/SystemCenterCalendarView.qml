@@ -200,6 +200,28 @@ ColumnLayout {
                 color: Appearance.colors.colOnLayer1
             }
         }
+        CalendarHeaderButton {
+            forceCircle: true
+            enabled: !CalendarSync.syncing
+            tooltipText: CalendarSync.syncError || Translation.tr("Reload")
+            downAction: () => CalendarSync.sync()
+            contentItem: MaterialSymbol {
+                id: reloadIcon
+                text: "refresh"
+                iconSize: Appearance.font.pixelSize.larger
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: Appearance.colors.colOnLayer1
+                RotationAnimation on rotation {
+                    running: CalendarSync.syncing
+                    loops: Animation.Infinite
+                    from: 0
+                    to: 360
+                    duration: 1100
+                    onStopped: reloadIcon.rotation = 0
+                }
+            }
+        }
     }
 
     // ============================

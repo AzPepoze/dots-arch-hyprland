@@ -25,6 +25,7 @@ from gi.repository import ECal, EDataServer, GLib, ICalGLib  # noqa: E402
 # Config
 # ============================
 CONNECT_TIMEOUT_SECONDS = 5
+SYNC_TIMEOUT_SECONDS = 20
 # guint32 -1: read the local copy at once, without waiting for a connection
 NO_CONNECT_WAIT = 0xFFFFFFFF
 PRODID = "-//dots-arch-hyprland//eds_calendar//EN"
@@ -43,6 +44,12 @@ NOT_FOUND_DOMAIN = "e-cal-client-error-quark"
 CALENDAR_EXTENSION = EDataServer.SOURCE_EXTENSION_CALENDAR
 TASK_EXTENSION = EDataServer.SOURCE_EXTENSION_TASK_LIST
 GOOGLE_BACKENDS = {CALENDAR_EXTENSION: "caldav", TASK_EXTENSION: "gtasks"}
+SYNC_CLIENT_TYPES = [(CALENDAR_EXTENSION, ECal.ClientSourceType.EVENTS), (TASK_EXTENSION, ECal.ClientSourceType.TASKS)]
+REFRESH_UNSUPPORTED = "this source cannot refresh from Google"
+REFRESH_NOT_STARTED = "the Google refresh did not start"
+OFFLINE_ERROR = "offline, the Google refresh was skipped"
+VIEW_NOT_OPENED = "cannot watch the source for the refresh"
+SYNC_TIMEOUT_ERROR = "sync timed out"
 REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
 EXPECT_REFUSAL = "the item changed since it was shown, read it again and ask again"
 UNCONFIRMED = "the change could not be confirmed"
@@ -87,6 +94,80 @@ class Change(NamedTuple):
     action: str
     changed: dict
     extra: dict
+
+
+class SyncRun:
+    def __init__(self, source):
+        self.name = source.get_display_name()
+        self.client = None
+        self.view = None
+        self.error = None
+        self.refresh_started = False
+        self.refreshing = False
+        self.ended = False
+
+    @property
+    def finished(self):
+        return self.error is not None or self.ended
+
+    def begin(self, on_done):
+        if not self.client.check_refresh_supported():
+            raise RuntimeError(REFRESH_UNSUPPORTED)
+        ok, self.view = self.client.get_view_sync("#t", None)
+        if not ok:
+            raise RuntimeError(VIEW_NOT_OPENED)
+        self.view.connect("complete", self.on_complete, on_done)
+        self.view.connect("progress", self.on_progress, on_done)
+        self.view.start()
+
+    def on_complete(self, _view, error, on_done):
+        self.run_guarded(on_done, lambda: self.start_refresh(error))
+
+    def start_refresh(self, error):
+        if error is not None:
+            raise RuntimeError(str(error))
+        if self.refresh_started:
+            return
+        self.refresh_started = True
+        if not self.client.refresh_sync(None):
+            raise RuntimeError(REFRESH_NOT_STARTED)
+        self.check_online()
+
+    # Views report refresh messages only after their initial load completed.
+    def on_progress(self, _view, _percent, message, on_done):
+        self.run_guarded(on_done, lambda: self.handle_progress(message))
+
+    # An empty message after a refresh message is the refresh end.
+    def handle_progress(self, message):
+        if not self.refresh_started:
+            return
+        if message:
+            self.refreshing = True
+        elif self.refreshing:
+            self.check_online()
+            self.ended = True
+
+    # EDS skips the refresh silently when offline.
+    def check_online(self):
+        if not self.client.is_online():
+            raise RuntimeError(OFFLINE_ERROR)
+
+    def run_guarded(self, on_done, step):
+        if self.finished:
+            return
+        try:
+            step()
+        except Exception as error:
+            self.error = str(error)
+        on_done()
+
+    def stop(self):
+        if self.view is None:
+            return
+        try:
+            self.view.stop()
+        except GLib.Error:
+            return
 
 
 # ============================
@@ -431,6 +512,80 @@ def get_task(source_uid, uid):
     source, client = find_readable_source_by_uid(TASK_EXTENSION, source_uid, ECal.ClientSourceType.TASKS)
     comp = read_component(client, uid, TASK_KIND)
     return {**task_row(source, client, comp), "revision": item_revision(TASK_KIND, comp, client)}
+
+
+# ============================
+# Sync
+# ============================
+def sync_targets():
+    return [(source, client_type) for extension, client_type in SYNC_CLIENT_TYPES for source in google_sources(extension)]
+
+
+def open_sync_run(target):
+    source, client_type = target
+    run = SyncRun(source)
+    try:
+        run.client = open_client(source, client_type)
+    except Exception as error:
+        run.error = str(error)
+    return run
+
+
+def open_sync_runs(targets):
+    with ThreadPoolExecutor(max_workers=max(1, len(targets))) as pool:
+        return list(pool.map(open_sync_run, targets))
+
+
+def begin_runs(runs, on_done):
+    for run in runs:
+        if run.error is not None:
+            continue
+        try:
+            run.begin(on_done)
+        except Exception as error:
+            run.error = str(error)
+
+
+def quit_when_all_finished(loop, runs):
+    if all(run.finished for run in runs):
+        loop.quit()
+
+
+def wait_for_runs(loop, runs, deadline):
+    if all(run.finished for run in runs):
+        return
+    remaining_ms = max(0, round((deadline - time.monotonic()) * 1000))
+    GLib.timeout_add(remaining_ms, loop.quit)
+    loop.run()
+
+
+def mark_timed_out(runs):
+    for run in runs:
+        if not run.finished:
+            run.error = SYNC_TIMEOUT_ERROR
+
+
+def stop_runs(runs):
+    for run in runs:
+        run.stop()
+
+
+def sync_result(runs):
+    synced = [run.name for run in runs if run.error is None]
+    failed = [{"name": run.name, "error": run.error} for run in runs if run.error is not None]
+    return {"synced": synced, "failed": failed}
+
+
+# Starts a Google refresh for every source at once, then waits until each one reports its end or the time is up.
+def sync_google_sources():
+    deadline = time.monotonic() + SYNC_TIMEOUT_SECONDS
+    runs = open_sync_runs(sync_targets())
+    loop = GLib.MainLoop()
+    begin_runs(runs, lambda: quit_when_all_finished(loop, runs))
+    wait_for_runs(loop, runs, deadline)
+    mark_timed_out(runs)
+    stop_runs(runs)
+    return sync_result(runs)
 
 
 # ============================
@@ -973,6 +1128,9 @@ def run_read_command(command, args):
         return read_tasks()
     if command == "sources":
         return source_rows()
+    if command == "sync":
+        expect_args(args, 0, 0, "sync")
+        return sync_google_sources()
     if command == "get-event":
         expect_args(args, 2, 2, "get-event <source_uid> <uid>")
         return get_event(args[0], args[1])
@@ -1014,7 +1172,7 @@ def run_undo_command(args):
 
 def run_command(argv):
     if not argv:
-        fail("usage: eds_calendar.py events|tasks|sources|get-event|get-task|add-event|add-task|update-event|update-task|complete-task|delete-event|delete-task|undo")
+        fail("usage: eds_calendar.py events|tasks|sources|sync|get-event|get-task|add-event|add-task|update-event|update-task|complete-task|delete-event|delete-task|undo")
     command = argv[0]
     args = argv[1:]
     if command == "undo":

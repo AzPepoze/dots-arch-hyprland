@@ -25,6 +25,7 @@ Run from the repo root. Output is JSON on stdout; an error is `{"error": "..."}`
 
 ```
 python3 -I shell/scripts/calendar/eds_calendar.py sources
+python3 -I shell/scripts/calendar/eds_calendar.py sync
 python3 -I shell/scripts/calendar/eds_calendar.py events <YYYY-MM-DD> <YYYY-MM-DD>
 python3 -I shell/scripts/calendar/eds_calendar.py tasks
 python3 -I shell/scripts/calendar/eds_calendar.py get-event <source_uid> <uid>
@@ -44,6 +45,7 @@ python3 -I shell/scripts/calendar/eds_calendar.py undo <journal file> <record id
 | `events` | `[{uid, source, summary, start, end, allDay}]`, sorted by start. All-day `end` is exclusive (an event on 24 Dec ends 25 Dec). |
 | `tasks` | `[{uid, source_uid, list, summary, done, due}]`; `due` is null when unset. |
 | `sources` | Calendars and task lists: name, kind, backend, writable. |
+| `sync` | Asks Google for fresh data (up to 20 s for all sources): `{synced: [names], failed: [{name, error}]}`. Reads only; changes nothing. |
 
 - Only Google sources are used: calendars with backend `caldav`, task lists with backend `gtasks`. Local ones are skipped.
 - `default` for `add-event` picks the first writable Google calendar (holiday calendars are read-only).

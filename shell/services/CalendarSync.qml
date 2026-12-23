@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+import qs.modules.common
 import QtQuick
 import Quickshell
 
@@ -8,6 +9,7 @@ import Quickshell
  * Calendar events and Google Tasks, read and written through
  * scripts/calendar/eds_calendar.py (Evolution Data Server).
  * `events` holds the range last given to loadRange(); `tasks` holds every task list.
+ * `sync()` asks Google for fresh data first, then re-reads; `syncError` holds its last failure.
  */
 Singleton {
     id: root
@@ -23,9 +25,11 @@ Singleton {
     property string eventsError: ""
     property string tasksError: ""
     property string writeError: ""
-    readonly property string error: root.writeError || root.sourcesError || root.tasksError || root.eventsError
+    property string syncError: ""
+    readonly property string error: root.writeError || root.sourcesError || root.tasksError || root.eventsError || root.syncError
     readonly property bool notConnected: root.sourcesError !== "" || (root.sourcesLoaded && root.sources.length === 0)
     readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
+    readonly property bool syncing: syncProc.running
     property string rangeFrom: ""
     property string rangeTo: ""
     property var writeArgs: null
@@ -48,6 +52,12 @@ Singleton {
         proc.start(root.scriptCommand(args))
     }
 
+    function syncFailureText(data) {
+        if (data.failed.length === 0) return ""
+        const names = data.failed.map(item => item.name).join(", ")
+        return Translation.tr("Could not sync: %1").arg(names)
+    }
+
     // ============================
     // Main logic
     // ============================
@@ -68,6 +78,12 @@ Singleton {
         root.refreshSources()
         root.refreshTasks()
         root.refreshEvents()
+    }
+
+    // Asks Google for fresh data, then re-reads everything.
+    function sync() {
+        if (root.syncing) return
+        root.runScript(syncProc, ["sync"])
     }
 
     function loadRange(from, to) {
@@ -140,6 +156,14 @@ Singleton {
         onReplied: (data, errorText) => {
             root.writeError = errorText
             root.failedWrite = errorText === "" ? null : root.writeArgs
+            root.refresh()
+        }
+    }
+
+    CalendarScriptProcess {
+        id: syncProc
+        onReplied: (data, errorText) => {
+            root.syncError = errorText !== "" ? errorText : root.syncFailureText(data)
             root.refresh()
         }
     }
