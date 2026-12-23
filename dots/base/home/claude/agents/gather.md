@@ -35,6 +35,6 @@ You gather facts for your caller. You never change files or real data.
 
 ## Report
 
-10 lines or fewer:
+Report what the caller asked for and leave the rest out:
 - One line per fact: `file:line` - what it shows.
 - Then: what was asked but not found, and why.

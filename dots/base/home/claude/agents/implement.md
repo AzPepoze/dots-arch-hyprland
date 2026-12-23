@@ -60,7 +60,7 @@ After the build, run the spec's check once before reporting:
 
 ## Report
 
-10 lines or fewer:
+The caller reads the diff too, so report only this:
 - Files changed, one line each.
 - The spec's check: command, result, screenshot path if any, and whether it needed the fix and re-run.
 - Every warning, and anything in the spec not done, with why.
