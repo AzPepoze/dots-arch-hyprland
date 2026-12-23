@@ -31,3 +31,10 @@ description: Facts about the miniaudio C audio library (ma_device, ma_engine, Pu
 pactl load-module module-null-sink sink_name=test_out
 pactl unload-module <id printed by load-module>
 ```
+
+## No audio server at startup (0.11.26)
+
+- `ma_context_init()` does not fail: it moves down the backend list to ALSA, then the null backend, and stays there.
+- To recover, probe with `ma_context_init()` limited to `ma_backend_pulseaudio`, then replace the old context.
+  - With `noDevice = MA_TRUE` the engine does not use the context, so loaded sounds survive the swap.
+- Proven by starting with `PULSE_SERVER=unix:<missing path>` and linking the real socket there later.
