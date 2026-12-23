@@ -1,7 +1,17 @@
 require("hyprland.lib")
 
--- Configurable workspace/window modifier
-local mod = "SUPER"
+-- Saved by toggle_workspace_mod.sh, outside the repo so loading configs keeps the choice
+local function read_workspace_mod()
+    local file = io.open(os.getenv("HOME") .. "/.local/state/hypr/workspace_mod", "r")
+    if not file then
+        return "SUPER"
+    end
+    local saved_mod = file:read("l")
+    file:close()
+    return saved_mod == "ALT" and "ALT" or "SUPER"
+end
+
+local mod = read_workspace_mod()
 local archSetupRoot = "$HOME/dots-arch-hyprland"
 local hyprScripts = archSetupRoot .. "/hypr/keybinds"
 local utilScripts = archSetupRoot .. "/tools/utils"
