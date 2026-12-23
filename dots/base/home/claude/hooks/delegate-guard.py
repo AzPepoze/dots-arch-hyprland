@@ -12,6 +12,8 @@ import sys
 
 OWN_CALL_LIMIT = 3
 COUNTED_TOOLS = ("Bash", "Read", "Edit", "Write", "NotebookEdit", "Grep", "Glob")
+PLAN_FILE_TOOLS = ("Read", "Edit", "Write")
+PLAN_DIR = "~/.claude/plans"
 AGENT_START_TOOLS = ("Agent", "Task", "SendMessage")
 OWN_WORK_TOOL = "Bash"
 OWN_WORK_PATTERN = re.compile(r"^\s*:\s+own-work\s+(.+)$")
@@ -116,6 +118,17 @@ def own_work_reason(tool_input):
     return reason
 
 
+def is_plan_file(tool_input):
+    if not isinstance(tool_input, dict):
+        return False
+    file_path = tool_input.get("file_path")
+    if not isinstance(file_path, str):
+        return False
+    plan_dir = os.path.realpath(os.path.expanduser(PLAN_DIR))
+    real_path = os.path.realpath(os.path.expanduser(file_path))
+    return real_path.startswith(plan_dir + os.sep)
+
+
 def system_message(text):
     return json.dumps({"systemMessage": text})
 
@@ -175,6 +188,8 @@ def handle_tool_call(session_id, payload):
         if reason is not None:
             message = system_message(OWN_WORK_MESSAGE.format(reason=reason))
             return transact(session_id, unlock(message))
+    if tool_name in PLAN_FILE_TOOLS and is_plan_file(payload.get("tool_input")):
+        return None
     if tool_name in COUNTED_TOOLS:
         return transact(session_id, count_own_call)
     return None

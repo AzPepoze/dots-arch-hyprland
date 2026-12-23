@@ -109,7 +109,7 @@ A bug reported again: my last fix failed, so my understanding is wrong.
 
 **Tripwire**
 - After 3 of my own calls on one request with no agent started, check the size again. Carry on if the work is mine; start an agent if the rest repays one.
-  - A hook enforces this and counts every call, checks included. `: own-work <reason>`, alone on one line, lifts it until the next user message.
+  - A hook enforces this and counts every call, checks included; only plan files (`~/.claude/plans/`) are free. `: own-work <reason>`, alone on one line, lifts it until the next user message.
 - A follow-up question that needs logs, a database or test runs is a new request: size it again.
 
 **Re-size** whenever the scope grows (new file, new cause, new request), not only at the start.
