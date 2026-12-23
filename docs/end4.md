@@ -3,17 +3,19 @@
 # end4 sources
 
 `upstream/UPSTREAM.json` pins two upstream projects. Each pin is a commit.
-`shell/` takes files from both of them.
+`shell/` follows both of them.
+
+We review upstream commits and port what we want. Nothing is copied over automatically.
 
 > [!NOTE]
 > Terms used here:
 >
 > | Term | Meaning |
 > |------|---------|
-> | Pin | The commit this repo was last synced to |
+> | Pin | The last upstream commit that was reviewed |
 > | Map | Which upstream folder goes to which folder here |
-| Primary | The source that wins on shared files |
-| Secondary | A source that only adds files the primary lacks |
+| Primary | The source to follow on shared files |
+| Secondary | A source followed for what the primary lacks |
 
 ## Sources
 
@@ -24,9 +26,10 @@
 
 ## Two sources for shell/
 
-- **pctrade (`end4-pC`) is primary.** Its shell is kept. Where a file exists in both, the pctrade version wins.
-- **end-4 (`quickshell/ii`) is secondary.** Take its files only when `shell/` lacks them, for example waffle.
-- **Shared files are reviewed by hand.** If end-4 changed a file that `shell/` already has, read the change and port only what you want. Do not copy the file over.
+- **pctrade (`end4-pC`) is primary.** Where a file exists in both, follow pctrade.
+- **end-4 (`quickshell/ii`) is secondary.** Follow it for what `shell/` lacks, for example waffle.
+- **Our files stay ours.** Read the upstream change and port only what you want. Do not copy a file over.
+- **Removed features stay removed.** Skip upstream changes to them, for example the desktop widgets.
 - **No shared history.** pctrade re-initialised its git history, so the two projects share no commits. Compare by file path, not by commit.
 
 The `dots-hyprland` pin covers both its dotfiles and `quickshell/ii`. Moving that pin moves both.
@@ -46,5 +49,9 @@ bash tools/update_end4.sh   # list new upstream commits, change nothing
 
 For a secondary entry, the list also marks each changed file `NEW` (`shell/` lacks it) or `SKIP (primary owns)`.
 
-Each update is reviewed by hand. Merge the change you want, then move the
-`pinned` value in `upstream/UPSTREAM.json` to the commit you reviewed.
+For each new commit:
+
+1. Read the commit and its change.
+2. Decide: follow it, adapt it to our code, or skip it.
+3. Move the `pinned` value in `upstream/UPSTREAM.json` to the last commit you
+   reviewed, whether you ported it or not.

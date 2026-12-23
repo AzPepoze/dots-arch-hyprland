@@ -19,15 +19,21 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
 2. Run `bash tools/update_end4.sh` — it only LISTS new commits, applies nothing.
 3. Check `git status` — commit or set aside any uncommitted work first.
 
-## Applying an upstream update (manual, per docs/end4.md)
+## Following an upstream update (manual, per docs/end4.md)
+
+An upstream update is a review, not a file sync: check each commit and its
+change, then follow it or adapt ours.
 
 1. Review each new commit by hand.
-2. Copy only the mapped paths (see UPSTREAM.json `map`/`exclude`; an exclude never hides a more specific map entry, so end-4 `quickshell/ii` still maps to `shell/`). In `shell/`,
-   keep the pctrade file when both have it; take end-4's file only if `shell/` lacks it.
-3. Adapt paths: upstream `quickshell/ii/...` becomes `shell/...` here
-   (e.g. `~/.config/quickshell/shell/scripts/images/...`).
-4. Move `pinned` in `UPSTREAM.json` to the reviewed commit; update the
-   short pin in `docs/end4.md` too.
+2. Port only the changes we want, into our own files. Do not copy upstream
+   files over ours. A feature this repo removed stays removed.
+3. Use UPSTREAM.json `map`/`exclude` to find the matching path here
+   (an exclude never hides a more specific map entry, so end-4
+   `quickshell/ii` still maps to `shell/`). Upstream `quickshell/ii/...`
+   is `shell/...` here (e.g. `~/.config/quickshell/shell/scripts/images/...`).
+   In `shell/`, follow pctrade when both upstreams have the file.
+4. Move `pinned` in `UPSTREAM.json` to the last reviewed commit, ported or
+   not; update the short pin in `docs/end4.md` too.
 5. Verify (below), commit, push.
 
 ## Rules that bite
@@ -40,7 +46,7 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
   repo (backup in `~/.local/state/dots-config-backups/`). Overwrite only
   on first install (no live file) or with `--force-config` / `--full`.
 - Local-only Hyprland settings go in `dots/.../hypr/custom/`.
-  `hyprland/*` is upstream-owned — a sync overwrites it.
+  `hyprland/*` is upstream-owned — porting an upstream change may overwrite it.
 - Keep `require("hyprland.shellOverrides.main")` commented out in the
   deployed `~/.config/hypr/hyprland.lua` (docs/quickshell.md).
 - `~/.config/quickshell/shell` is a symlink to `shell/` — shell edits are
