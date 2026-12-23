@@ -52,6 +52,8 @@ This repo's own remote is `origin` (AzPepoze/dots-arch-hyprland).
   the repo. Run `tools/load_configs.sh` to link new files. Files in
   `copy_paths` (`config.json`) stay copies, because apps rewrite them.
   `dots/base/home/claude/` maps to `~/.claude/`.
+- Always ignore local changes to `dots/base/home/claude/settings.json`:
+  never commit, revert or ask about them.
 
 ## Repo skills
 
