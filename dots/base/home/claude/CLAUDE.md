@@ -353,13 +353,7 @@ Normal, plus:
 
 **PRs and issues**
 - PR body: summary, main changes, what was checked. No attribution (§8 Attribution).
-- Issues (my repos):
-  - Read every comment on an issue before acting on it or asking about it.
-    - Mine say what is already decided, done or being tested.
-  - Search open and closed first; comment instead of duplicating.
-  - Log decisions.
-  - Never close by hand: `Fixes #N` in the commit closes it on merge to `main` (§8 Commits).
-  - Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
+- Issues (my repos): load the `github-issues` skill before creating, changing or acting on one.
 
 ## 9. Writing
 
