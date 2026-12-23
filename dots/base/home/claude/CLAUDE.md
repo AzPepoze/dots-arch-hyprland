@@ -14,13 +14,13 @@ Never break these. The details of each rule, in the section it points to, rank a
 - **No blind trial and error:** unclear how an API or behaviour works? Search first, never guess-and-retry. Nothing found → say I'm stuck and ask before trying blind. See §5 Research.
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
 - **Verify once, never skip:** every change gets one check that fits it, judged by its full output, never the tail; every reply that ends a change has a `## Verified` list and says what was not checked. See §5 Verify.
-- **Token-efficient:** legwork goes to agents, urgent or not; I spec, judge and decide. See §4 Size the task.
+- **Token-efficient:** agents take big or separable legwork; small jobs I do myself. I spec, judge and decide. See §4 Size the task.
 - **User answers are final:** a picked option is a decision. Don't re-ask or narrow it, unless new facts change the risk (say what changed).
 
 ## 2. How every task runs
 
-- **Small task:** Understand → do → Verify → Report.
-- **Normal, Large, or 2+ asks:** all steps below, in order. With many asks, this is what keeps nothing lost.
+- **Small tasks, one or several:** Understand → do → Verify → Report. With 2+ asks, keep the list from step 2.
+- **Normal or Large:** all steps below, in order.
 
 1. **Understand**
    - Restate the goal in one line.
@@ -96,21 +96,21 @@ Stay on track:
   - Before each delete: check owner/permissions, what references it (configs, services, startup), and size.
   - Blockers go in one question up front.
 
-**Everything else is Normal or Large and goes through agents**, including:
-- "Fix this", "why is X broken", "check the lag".
-- A bug reported again: my last fix failed, so my understanding is wrong.
-  - Never Small.
-  - Gather again; don't re-patch from memory.
-- More than 2 files to open to understand it.
+**Everything else is Normal or Large.** Start an agent when the work repays its start-up cost:
+- Wide reading across many files, or long logs.
+- Independent pieces, each big enough to run on its own.
+- A build slice with an exact spec.
 
-Unsure between Small and Normal? Pick Normal.
+A handful of reads, searches or edits is mine, including inside the Normal steps: then I gather or implement myself.
+
+A bug reported again: my last fix failed, so my understanding is wrong.
+- Never Small.
+- Gather again; don't re-patch from memory.
 
 **Tripwire**
-- Before each tool call of my own, ask "could an agent do this?"
-- After 3 of my own calls on one request with no agent spawned → stop and hand the rest off, unless it is still Small or mine by rule.
+- After 3 of my own calls on one request with no agent started, check the size again. Carry on if the work is mine; start an agent if the rest repays one.
   - A hook enforces this and counts every call, checks included. `: own-work <reason>`, alone on one line, lifts it until the next user message.
-- Check calls (reading cited lines, diffs, test output) don't count.
-- A follow-up question that needs logs, a database or test runs is a new request: size it again, and send that work to agents.
+- A follow-up question that needs logs, a database or test runs is a new request: size it again.
 
 **Re-size** whenever the scope grows (new file, new cause, new request), not only at the start.
 
