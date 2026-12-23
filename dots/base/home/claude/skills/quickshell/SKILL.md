@@ -35,12 +35,14 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 - Qt's markdown draws `_x_` as underline, not italic. Convert it to `*x*` first.
 - `Text.ProportionalHeight` multiplies the font's own line height, not the pixel size. Use `Text.FixedHeight` for an exact line height.
 - A binding on a text box's text is still the old value inside that box's own `onTextChanged`. Read `text` directly there.
+- A `TextField` from `QtQuick.Templates` with vertical padding cuts off its text when it is shorter than its implicit height. Set the vertical padding to 0.
 
 ## Layouts and singletons
 
 - A layout nested in a layout fills by default. Set `Layout.fillWidth` / `Layout.fillHeight` to `false` to stop it.
 - An item whose `implicitHeight` comes from a `Row`/`Column` must not give its own height to that row's children. It grows forever: 100% CPU, no log line.
 - A singleton loads only when something first reads it. Work that must run at shell start needs a reference from a file that always loads.
+- A file in the same folder (its `qmldir`) wins over an imported singleton with the same name, so calls fail only at run time (`x is not a function`). Import with a name: `import Some.Module as Shared`, then `Shared.Strings`.
 
 ## Hot reload
 

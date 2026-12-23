@@ -26,6 +26,8 @@ Proven facts about xmake, one per bullet, each with its source.
 - xmake has a built-in compile cache since v2.6.6; `ccache = true` needs no ccache program.
   - Off: `xmake f --ccache=n` or `set_policy("build.ccache", false)`.
   - Source: https://xmake.io/api/description/builtin-policies.html
+- On CI the build cache is off unless `XMAKE_ACTION_BUILD_CACHE` is set. A command that starts a clean environment (`runuser ... env`) drops it, so pass it again.
+  - Source: `modules/private/cache/build_cache.lua` in the v3.1.3 install; setting it cut a warm CI build from 178 s to 31 s.
 
 ## Flags and toolchains
 
