@@ -27,7 +27,6 @@ import qs.modules.ii.systemCenter
 import qs.modules.ii.aiPanel
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
-import qs.modules.ii.desktopMenu
 import qs.modules.ii.dropover
 import qs.modules.ii.frame
 import qs.modules.ii.notificationHistory
@@ -58,7 +57,6 @@ Scope {
     PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
     PanelLoader { component: WallpaperSelector {} }
     PanelLoader { component: Settings {} }
-    PanelLoader { component: DesktopMenu {} }
     PanelLoader { extraCondition: GlobalStates.dropShelfOpen; component: DropShelfPanel {} }
     PanelLoader { component: NiriBackdrop {} }
     PanelLoader { component: ScreenFrame {} }
