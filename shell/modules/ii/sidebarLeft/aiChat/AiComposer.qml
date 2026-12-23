@@ -505,6 +505,14 @@ Rectangle {
                 onClicked: root.fullscreenRequested()
             }
 
+            StyledText {
+                visible: text.length > 0
+                Layout.alignment: Qt.AlignVCenter
+                font.pixelSize: Appearance.font.pixelSize.smallest
+                color: Appearance.colors.colSubtext
+                text: AiFormat.contextText(Ai.contextUsed, Ai.contextLimit)
+            }
+
             RippleButton {
                 implicitWidth: 32
                 implicitHeight: 32

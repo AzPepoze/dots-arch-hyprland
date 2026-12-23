@@ -10,3 +10,11 @@ function formatTokens(count) {
     var trimmed = text.endsWith(".0") ? text.slice(0, -2) : text;
     return trimmed + unit.suffix;
 }
+
+// Context use: "45.5k / 262.1k (17%)", or "" before any use.
+function contextText(used, limit) {
+    if (used <= 0) return "";
+    if (limit <= 0) return formatTokens(used);
+    var percent = Math.round(used / limit * 100);
+    return `${formatTokens(used)} / ${formatTokens(limit)} (${percent}%)`;
+}
