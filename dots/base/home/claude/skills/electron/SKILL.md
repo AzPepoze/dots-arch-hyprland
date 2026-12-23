@@ -1,6 +1,6 @@
 ---
 name: electron
-description: Facts and fixes for Electron installs and tooling (binary download/extraction, electron-vite). Use when Electron fails to install, reports "Electron uninstall" or a missing path.txt, or electron-vite won't start.
+description: Facts and fixes for Electron installs and tooling (binary download/extraction, electron-vite). Use when Electron fails to install, reports "Electron uninstall" or a missing path.txt, electron-vite won't start, or when working with safeStorage data.
 ---
 
 # electron
@@ -24,3 +24,11 @@ Proven facts about Electron tooling, one per bullet, each with its source.
 - On a desktop Electron does not recognise (seen on Hyprland), `safeStorage` picks the `basic_text` backend and `isEncryptionAvailable()` is `false`, even with gnome-keyring running and unlocked.
 - Fix: start Electron with `--password-store=gnome-libsecret`. With electron-vite: `electron-vite dev -- --password-store=gnome-libsecret`.
   - Proved on electron 38.8.6: a script printing `safeStorage.getSelectedStorageBackend()` and `isEncryptionAvailable()` gave `basic_text false` without the flag, `gnome_libsecret true` with it.
+
+## Windows: where safeStorage keeps its key
+
+- The key is protected with DPAPI: safe from other Windows users, not from other programs of the same user.
+  - Source: https://www.electronjs.org/docs/latest/api/safe-storage
+- Format (Chromium `os_crypt`): the value is `v10` + 12-byte nonce + AES-256-GCM ciphertext with its tag. The key is `os_crypt.encrypted_key` in the app's `Local State` file: base64, prefix `DPAPI`, then the DPAPI blob.
+  - Source: https://chromium.googlesource.com/chromium/src.git/+/main/components/os_crypt/sync/os_crypt_win.cc
+- The synchronous `safeStorage` API is deprecated and planned for removal in Electron 46.
