@@ -120,7 +120,7 @@ A bug reported again: my last fix failed, so my understanding is wrong.
 
 A plan is what I will do to finish the task, written last. Steps, in order:
 
-- Gather, measure and every question finish before the plan is written.
+- Per item: gather, measure and its questions finish before it goes in the plan.
 - A harness plan prompt ("read what you need, then write the plan") doesn't shorten this.
 
 1. **Gather:** `gather` agents read files, git log, configs, live state. Web research is mine, after.
@@ -129,7 +129,10 @@ A plan is what I will do to finish the task, written last. Steps, in order:
    - A structure survey is not proof.
    - Measurements (timings, baselines, repros) run now, never as a plan step.
    - Measure once to prove the cause; once it's proven, no more measuring rounds: build.
-   - No proof → not ready to plan.
+   - Find the cause with the cheapest step that works: read the code, then add debug output, then comment code out (scratch copy). Stop at the line that goes wrong.
+   - No fix attempts before the plan. `implement` builds the fix and checks it once.
+   - A repro counts only on the same setup as mine (GPU, display, real session). Can't match it? Plan debug lines that I run, not a fix.
+   - Still open after 2 gather rounds → plan the best suspect, labelled as a suspect, with its check.
 3. **Design with the user**
    - Research the method, then options, trade-offs and a recommended pick in the reply; then the contracts.
    - Debate until we agree; all questions in one round.
@@ -138,7 +141,8 @@ A plan is what I will do to finish the task, written last. Steps, in order:
      - One round; a second only if the first changed the design. Then show the user what is still open.
 4. **Write the plan**
    - Only the agreed changes, as waves with who does each (me / `implement` / `verify`).
-   - Only fix or build steps: no gather, measure or open-question step in it.
+   - Only fix or build steps: no gather, measure or open-question step in it (exceptions: step 2's debug lines and labelled suspect).
+   - Several asks: plan the ready ones now. An open one never holds back the rest; it gets its own plan later.
    - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` (not `~/.opencode/plan`), then reply with only its path, not the plan text.
 5. **Wait**
    - Change nothing until I say "start".
@@ -182,7 +186,7 @@ Normal, plus:
 - Before saying "all" or "every": search the whole code for what is missing.
   - A list made earlier is not proof.
 - No over-testing: checks match the change (build, tests, the spec's drive steps).
-  - No extra timing, comparison or measuring runs unless I ask.
+  - One check, on the case I reported. No sweeps, extra samples or side checks (CPU, timing, load) unless I ask.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
   - Needs a push, so ask first (§8 Push).
   - A temporary CI test runs only if it answers something not proven yet.
@@ -233,7 +237,7 @@ Normal, plus:
 - Needs all three: read the code path, reproduced or measured it, evidence linking them.
 - My report (a screenshot, "Ctrl+R fixed it") counts as a repro.
 - A suspect is a cause only when switching it off makes the problem go away, or a trace shows the exact point where it goes wrong. Until then, call it a suspect.
-- Missing a piece? Get it first (logic test, live read, or ask me for one quick check).
+- Missing a piece? Get it first (logic test, live read, or ask me for one quick check), cheapest step first (§5 Plan mode step 2).
 - "Unverified" only for what truly can't be reached.
 
 ## 6. Agents
