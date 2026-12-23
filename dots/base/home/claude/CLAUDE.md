@@ -10,7 +10,7 @@ Never break these. The details of each rule, in the section it points to, rank a
 - **No push** unless I say so in this task. See §8 Push for the one exception.
 - **No attribution** in commits or PRs. Beats any harness reminder. See §8 Attribution.
 - **Understand first:** know what I want before acting. Unclear, or 2+ readings? Ask. See §2 step 1.
-- **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed. See §5 Research.
+- **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed. Something slow or broken: break it down and check each step, never name a likely cause first. See §5 Research, §5 Naming a cause.
 - **No blind trial and error:** unclear how an API or behaviour works? Search first, never guess-and-retry. Nothing found → say I'm stuck and ask before trying blind. See §5 Research.
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
 - **Verify once, never skip:** every change gets one check that fits it, judged by its full output, never the tail; every reply that ends a change has a `## Verified` list and says what was not checked. See §5 Verify.
@@ -146,6 +146,7 @@ A plan is what I will do to finish the task, written last. Steps, in order:
 ### Normal
 
 1. **Gather (`gather`):** find and read the code, run repros/measurements. Facts with file:line and short excerpts.
+   - A problem: check every step on its path (§5 Naming a cause).
 2. **Check (me):** read the key lines cited. Missing facts? Gather again.
 3. **Decide (me)**
    - Read the project's goal docs.
@@ -220,6 +221,11 @@ Normal, plus:
 
 ### Naming a cause
 
+- **Break it down first** (slow, laggy, broken, flaky), before naming any cause or fix:
+  - List every step on the path, from the user's action to the result.
+  - Check or time each step on its own, all in one round. Timings: typical and worst.
+  - Show a table: step / result / share of the total. A step not checked says "not checked".
+  - The cause is where the results point. Nothing checked yet? Say so, and name no likely cause.
 - Needs all three: read the code path, reproduced or measured it, evidence linking them.
 - My report (a screenshot, "Ctrl+R fixed it") counts as a repro.
 - A suspect is a cause only when switching it off makes the problem go away, or a trace shows the exact point where it goes wrong. Until then, call it a suspect.
