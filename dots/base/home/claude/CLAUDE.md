@@ -192,6 +192,7 @@ Normal, plus:
 - **Code changes, default:** `implement` runs build, tests and the spec's check. I read the diff and its result. No second agent.
 - **Risky → one fresh `verify` agent:** real data, login or permissions, API contracts, or a merge of parallel slices.
   - It checks only the risk (§6 check limit) and never repeats what `implement` proved.
+  - Only the cases listed here. Anything else that passed its check is done: no second agent, not even if a plan lists one.
 - **UI and behaviour:** one app run, one fix, one re-run. Then hand it to me to try.
   - Polish and remaining UI checks go under Needs you as "try this".
 - **Still broken after that:** stop and tell me. No more rounds.
@@ -270,6 +271,7 @@ Normal, plus:
   - Agents never hand-write a driver. The harness lacks something? Extend it once, for everyone.
   - It waits for a ready signal, never a fixed sleep.
   - Before blaming the code for a failed check, prove the harness step itself worked (screenshot or log).
+  - Every app run, mine or an agent's, has a hard kill limit (`timeout -s KILL <s>`) and ends with a check that no process is left.
 - Before spawning or re-spawning: `ListAgents`. A "finished" notice after a resume may be false; an old agent may still run.
 - AI or tool tests: real write tools disabled or mocked before the run.
 - Parallel agents skip heavy steps; I run those once per merge.
