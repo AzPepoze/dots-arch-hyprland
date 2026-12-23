@@ -11,7 +11,6 @@ import sys
 # ============================
 
 OWN_CALL_LIMIT = 3
-OWN_WORK_EXTRA_CALLS = 3
 COUNTED_TOOLS = ("Bash", "Read", "Edit", "Write", "NotebookEdit", "Grep", "Glob")
 AGENT_START_TOOLS = ("Agent", "Task", "SendMessage")
 OWN_WORK_TOOL = "Bash"
@@ -22,10 +21,7 @@ AGENT_REPORT_MARKERS = ("<task-notification>", "<agent-message", "[SYSTEM NOTIFI
 DENY_REASON = (
     "3 own calls on this request and no agent started. Hand the rest to an agent "
     "(gather, implement, verify). Only for a Small task or work that is yours by rule: "
-    "run `: own-work <reason>` in Bash first; it works once per user message and gives 3 more calls."
-)
-DENY_REASON_OWN_WORK_USED = (
-    "own-work is used up for this user message. Start an agent (gather, implement, verify) for the rest."
+    "run `: own-work <reason>` in Bash, alone on one line; it lifts this limit until the next user message."
 )
 STATE_DIR_ENV = "DELEGATE_GUARD_DIR"
 RUNTIME_DIR_ENV = "XDG_RUNTIME_DIR"
@@ -40,7 +36,7 @@ STATE_FILE_MODE = 0o600
 
 
 def fresh_state():
-    return {"calls": 0, "unlocked": False, "own_work_used": False}
+    return {"calls": 0, "unlocked": False}
 
 
 def state_dir():
@@ -59,11 +55,7 @@ def state_file_path(session_id):
 def is_valid_state(data):
     if not isinstance(data, dict):
         return False
-    return (
-        isinstance(data.get("calls"), int)
-        and isinstance(data.get("unlocked"), bool)
-        and isinstance(data.get("own_work_used"), bool)
-    )
+    return isinstance(data.get("calls"), int) and isinstance(data.get("unlocked"), bool)
 
 
 def parse_state(raw):
@@ -110,7 +102,10 @@ def own_work_reason(tool_input):
     if not isinstance(tool_input, dict):
         return None
     command = tool_input.get("command")
-    if not isinstance(command, str) or "\n" in command:
+    if not isinstance(command, str):
+        return None
+    command = command.strip()
+    if "\n" in command:
         return None
     match = OWN_WORK_PATTERN.match(command)
     if match is None:
@@ -152,33 +147,12 @@ def unlock(output):
     return decide
 
 
-def call_limit(state):
-    if state["own_work_used"]:
-        return OWN_CALL_LIMIT + OWN_WORK_EXTRA_CALLS
-    return OWN_CALL_LIMIT
-
-
-def deny_reason(state):
-    if state["own_work_used"]:
-        return DENY_REASON_OWN_WORK_USED
-    return DENY_REASON
-
-
 def count_own_call(state):
     if state["unlocked"]:
         return state, None
-    if state["calls"] >= call_limit(state):
-        return state, deny_output(deny_reason(state))
+    if state["calls"] >= OWN_CALL_LIMIT:
+        return state, deny_output(DENY_REASON)
     return {**state, "calls": state["calls"] + 1}, None
-
-
-def use_own_work(message):
-    def decide(state):
-        if state["own_work_used"]:
-            return count_own_call(state)
-        return {**state, "own_work_used": True}, message
-
-    return decide
 
 
 def handle_prompt(session_id, payload):
@@ -200,7 +174,7 @@ def handle_tool_call(session_id, payload):
         reason = own_work_reason(payload.get("tool_input"))
         if reason is not None:
             message = system_message(OWN_WORK_MESSAGE.format(reason=reason))
-            return transact(session_id, use_own_work(message))
+            return transact(session_id, unlock(message))
     if tool_name in COUNTED_TOOLS:
         return transact(session_id, count_own_call)
     return None

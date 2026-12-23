@@ -16,11 +16,9 @@ CASES=(
     case_agent_report_prompt_keeps_count
     case_subagent_calls_never_count
     case_agent_start_unlocks
-    case_own_work_gives_three_more_calls
-    case_second_own_work_denied
-    case_own_work_first_then_six_calls
-    case_agent_unlocks_after_own_work_used_up
-    case_new_prompt_restores_own_work
+    case_own_work_lifts_limit
+    case_own_work_first_lifts_limit
+    case_new_prompt_restores_limit
     case_old_state_file_still_counts
     case_own_work_short_reason_counts
     case_ask_user_question_never_counts
@@ -29,7 +27,8 @@ CASES=(
     case_two_sessions_independent
     case_state_file_named_by_sha256
     case_own_work_reason_stripped_before_length
-    case_own_work_multiline_counts
+    case_own_work_trailing_newline_accepted
+    case_own_work_second_command_counts
     case_missing_session_id_silent
 )
 
@@ -95,17 +94,13 @@ prompt_call() {
     hook_call "$(prompt_event "$1" "$2")"
 }
 
-own_work_budget() {
+own_work_lifts_limit() {
     local i
-    for i in 1 2 3; do
-        read_call "$1"
-        expect_silent "budget read $i"
-    done
     own_work_call "$1" ': own-work checking the config file'
     expect_output "own-work" '{"systemMessage": "Doing this myself: checking the config file"}'
-    for i in 1 2 3; do
+    for i in $(seq 1 10); do
         read_call "$1"
-        expect_silent "budget read after own-work $i"
+        expect_silent "call $i after own-work"
     done
 }
 
@@ -231,65 +226,30 @@ case_agent_start_unlocks() {
     expect_silent "second call after Agent start"
 }
 
-case_own_work_gives_three_more_calls() {
-    own_work_budget s1
-    read_call s1
-    expect_deny "call 7 after own-work"
-}
-
-case_second_own_work_denied() {
-    own_work_budget s1
-    own_work_call s1 ': own-work checking the config file'
-    expect_deny "second own-work"
-    if [[ "$HOOK_OUT" != *"used up"* ]]; then
-        fail "second own-work: expected 'used up' in deny, got out=$HOOK_OUT"
-    fi
-}
-
-case_own_work_first_then_six_calls() {
+case_own_work_lifts_limit() {
     local i
-    own_work_call s1 ': own-work checking the config file'
-    expect_output "own-work first" '{"systemMessage": "Doing this myself: checking the config file"}'
-    for i in 1 2 3 4 5 6; do
+    for i in 1 2 3 4; do
         read_call s1
-        expect_silent "call $i after own-work"
     done
-    read_call s1
-    expect_deny "call 7 after own-work"
+    expect_deny "call 4 before own-work"
+    own_work_lifts_limit s1
 }
 
-case_agent_unlocks_after_own_work_used_up() {
-    local i
-    own_work_budget s1
-    read_call s1
-    expect_deny "call 7 before Agent start"
-    agent_call s1
-    expect_silent "Agent start"
-    for i in 1 2 3 4 5; do
-        read_call s1
-        expect_silent "call $i after Agent start"
-    done
+case_own_work_first_lifts_limit() {
+    own_work_lifts_limit s1
 }
 
-case_new_prompt_restores_own_work() {
+case_new_prompt_restores_limit() {
     local i
-    own_work_budget s1
-    read_call s1
-    expect_deny "call 7 before new prompt"
+    own_work_lifts_limit s1
     prompt_call s1 "fix the bug"
     expect_silent "user prompt"
     for i in 1 2 3; do
         read_call s1
         expect_silent "call $i after new prompt"
     done
-    own_work_call s1 ': own-work checking the config file'
-    expect_output "own-work after new prompt" '{"systemMessage": "Doing this myself: checking the config file"}'
-    for i in 1 2 3; do
-        read_call s1
-        expect_silent "call $i after own-work in new prompt"
-    done
     read_call s1
-    expect_deny "call 7 after new prompt"
+    expect_deny "call 4 after new prompt"
 }
 
 case_old_state_file_still_counts() {
@@ -388,14 +348,19 @@ case_own_work_reason_stripped_before_length() {
     expect_deny "call 4 after counted own-work"
 }
 
-case_own_work_multiline_counts() {
+case_own_work_trailing_newline_accepted() {
     own_work_call s1 ': own-work checking the config file\n'
-    expect_silent "multi-line own-work"
+    expect_output "own-work with trailing newline" '{"systemMessage": "Doing this myself: checking the config file"}'
+}
+
+case_own_work_second_command_counts() {
+    own_work_call s1 ': own-work checking the config file\nls'
+    expect_silent "own-work with a second command"
     read_call s1
     read_call s1
-    expect_silent "call 2 and 3 after counted multi-line own-work"
+    expect_silent "call 2 and 3 after counted own-work"
     read_call s1
-    expect_deny "call 4 after counted multi-line own-work"
+    expect_deny "call 4 after counted own-work"
 }
 
 case_missing_session_id_silent() {
