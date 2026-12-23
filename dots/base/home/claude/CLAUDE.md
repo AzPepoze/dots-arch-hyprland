@@ -263,6 +263,7 @@ Normal, plus:
 - **Stuck agent:** read its question, answer it or fix the spec, resume the same agent.
   - Can't decide it (the user's choice, or facts I lack)? Ask the user, then resume with the answer.
   - Never take its job over unless Small.
+- **Agent stopped by a usage limit:** resume it once; if it is still blocked, ask me whether to wait or do it yourself.
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run.
   - Do it myself only if Small.
