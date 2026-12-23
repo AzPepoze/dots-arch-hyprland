@@ -186,6 +186,8 @@ Normal, plus:
   - A list made earlier is not proof.
 - No over-testing: checks match the change (build, tests, the spec's drive steps).
   - One check, on the case I reported. No sweeps, extra samples or side checks (CPU, timing, load) unless I ask.
+  - The check must be able to show the problem I reported.
+    - Something looks wrong or is gone? Look at a screenshot taken after the step that breaks it, not only numbers.
 - What CI can test (other distros, packaging, release builds): test it on GitHub CI, not with local copies.
   - Needs a push, so ask first (§8 Push).
   - A temporary CI test runs only if it answers something not proven yet.
@@ -234,9 +236,12 @@ Normal, plus:
   - Check or time each step on its own, all in one round. Timings: typical and worst.
   - Show a table: step / result / share of the total. A step not checked says "not checked".
   - The cause is where the results point. Nothing checked yet? Say so, and name no likely cause.
+- **Broke right after my change?** Before any agent or app run, read my diff next to the broken code.
+  - What does that code read, and did I change its value, timing or order?
 - Needs all three: read the code path, reproduced or measured it, evidence linking them.
 - My report (a screenshot, "Ctrl+R fixed it") counts as a repro.
 - A suspect is a cause only when switching it off makes the problem go away, or a trace shows the exact point where it goes wrong. Until then, call it a suspect.
+  - Undoing a whole change only shows which change did it. Name the line and why it breaks before building it again.
 - Missing a piece? Get it first (logic test, live read, or ask me for one quick check), cheapest step first (§5 Plan mode step 2).
 - "Unverified" only for what truly can't be reached.
 
