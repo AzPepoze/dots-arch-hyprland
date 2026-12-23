@@ -18,3 +18,9 @@ Proven facts about Electron tooling, one per bullet, each with its source.
 - Quick repair without reinstall: extract the cached zip from `~/.cache/electron/<cache-key>/electron-v<version>-<platform>-<arch>.zip` into `node_modules/electron/dist`, write `electron` to `node_modules/electron/path.txt`, `chmod +x dist/electron`.
   - The zip's sha256 is listed in `node_modules/electron/checksums.json` under its file name; compare before extracting.
   - The zip contains `version` (must equal the package version) and `electron.d.ts`; `install.js` moves `electron.d.ts` up to `node_modules/electron/`.
+
+## Linux: safeStorage not available
+
+- On a desktop Electron does not recognise (seen on Hyprland), `safeStorage` picks the `basic_text` backend and `isEncryptionAvailable()` is `false`, even with gnome-keyring running and unlocked.
+- Fix: start Electron with `--password-store=gnome-libsecret`. With electron-vite: `electron-vite dev -- --password-store=gnome-libsecret`.
+  - Proved on electron 38.8.6: a script printing `safeStorage.getSelectedStorageBackend()` and `isEncryptionAvailable()` gave `basic_text false` without the flag, `gnome_libsecret true` with it.
