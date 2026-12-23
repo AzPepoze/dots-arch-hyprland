@@ -18,6 +18,18 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
   - Proved: 4 rows, clear, 2 rows stayed; 0 stayed with `enabled: false` on the transition.
   - Fix: switch a transition off with `enabled`, never with an empty `animations` list.
 
+- A `GridView`/`ListView` with `reuseItems: true` leaves a pooled delegate on screen when a `move`/`displaced` transition was moving it.
+  - Proved: 9 stray cards in 2 of 2 runs; 0 with `reuseItems: false`, 0 with the transitions off.
+  - Fix that keeps both: hide it in `GridView.onPooled`, show it in `GridView.onReused`.
+- `GridView.onPooled`/`onReused` fire only on the delegate's root item, not on an item inside it.
+
+## Scrolling
+
+- `event.accepted = false` in `WheelHandler.onWheel` does not pass the wheel on. `blocking` (Qt 6.3+, default true) stops everything behind the handler.
+  - An inner list that cannot scroll further must call the outer page's scroll function itself.
+  - Source: https://doc.qt.io/qt-6/qml-qtquick-wheelhandler.html, and a before/after run.
+- A `ScrollBar` from `QtQuick.Templates` has no implicit size, so it draws 0 px wide. Set `implicitWidth`/`implicitHeight` from the content, and give a standalone bar its anchors.
+
 ## Text
 
 - Qt's markdown draws `_x_` as underline, not italic. Convert it to `*x*` first.

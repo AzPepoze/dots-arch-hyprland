@@ -57,6 +57,15 @@ Proven facts about xmake, one per bullet, each with its source.
 - The qmlcachegen `.cpp` output is added as normal target files, so target flags (and a precompiled header) apply to it.
   - Source: `rules/qt/qml/prepare_qml.lua` in the xmake install, v3.1.3.
 
+## System libraries
+
+- `find_program` caches "not found" too. After installing the program, only `xmake f -c` or `{force = true}` finds it.
+  - Seen on xmake v3.1.3.
+- `add_packages("pkgconfig::x")` can drop the include dir when the headers sit outside `/usr/include` (openSUSE: `wayland-client`, `xkbcommon`). Read `pkg-config --cflags-only-I x` and add those dirs yourself.
+  - Seen on opensuse/tumbleweed CI, xmake v3.1.3.
+- A target inside `if has_config("x")` does not exist when the option is off. `xmake build` then passes, but `xmake install <target>` fails with `is not a valid target name`.
+  - Seen in an Arch package build, xmake v3.1.3.
+
 ## Policies
 
 - `xmake f --policies=<name>:n` did not override `set_policy(<name>, true)` set on a target in xmake.lua.
