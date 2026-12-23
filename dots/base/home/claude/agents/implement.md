@@ -56,7 +56,7 @@ After the build, run the spec's check once before reporting:
 
 - Checked once and it passed? Report. No extra runs.
 - Never change real data while driving.
-- Before reporting, delete your scratch files and stop what you started.
+- Before reporting, stop what you started and delete your scratch files, except what you prepared for the caller to check.
 
 ## Report
 
