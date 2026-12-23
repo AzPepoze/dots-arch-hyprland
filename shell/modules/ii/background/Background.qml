@@ -42,29 +42,13 @@ Variants {
 
         property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
         property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-        property bool remappingAboveEngine: false
-        visible: !remappingAboveEngine
-
         readonly property bool hiddenForFullscreen: !GlobalStates.screenLocked
             && (activeWorkspaceWithFullscreen != undefined)
             && Config?.options.background.hideWhenFullscreen
 
-        // linux-wallpaperengine draws its own wallpaper on its own layer.
-        // Hide the shell wallpaper on this monitor while it runs so its layer
-        // is not covered. Other monitors keep their shell wallpaper.
+        // linux-wallpaperengine draws on its own layer: unmap this surface on that monitor so clicks reach it.
         readonly property bool externalWallpaperActive: HyprlandData.hasLinuxWallpaperEngineOn(modelData.name)
-
-        // Same-layer surfaces stack by map order; hide and re-show this surface so it maps above the engine.
-        onExternalWallpaperActiveChanged: {
-            if (!externalWallpaperActive) return;
-            remappingAboveEngine = true;
-            remapTimer.restart();
-        }
-        Timer {
-            id: remapTimer
-            interval: 100
-            onTriggered: bgRoot.remappingAboveEngine = false
-        }
+        visible: !externalWallpaperActive
 
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
@@ -425,19 +409,6 @@ Variants {
                 }
             }
 
-            /* Desktop menu */
-            MouseArea {
-                id: desktopRightClickArea
-                anchors.fill: parent
-                z: -2
-                acceptedButtons: Qt.RightButton
-                onClicked: (mouse) => {
-                    GlobalStates.desktopMenuScreen = bgRoot.screen
-                    GlobalStates.desktopMenuX = mouse.x
-                    GlobalStates.desktopMenuY = mouse.y
-                    GlobalStates.desktopMenuOpen = true
-                }
-            }
         }
     }
 }
