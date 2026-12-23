@@ -6,7 +6,6 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.common.widgets.widgetCanvas
 
 Item {
     id: root
@@ -39,7 +38,7 @@ Item {
         }
     }
 
-    WidgetCanvas {
+    MouseArea {
         anchors.fill: parent
         onClicked: GlobalStates.overlayOpen = false
 

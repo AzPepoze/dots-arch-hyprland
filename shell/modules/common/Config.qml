@@ -238,7 +238,6 @@ Singleton {
 
             property JsonObject background: JsonObject {
                 property string lockWall: ""
-                property bool widgetsLocked: false
                 property JsonObject collage: JsonObject {
                     property bool enable: false
                     property int gap: 30
@@ -248,12 +247,10 @@ Singleton {
                     property int nextId: 2
                     property string tree: "{\"t\":\"leaf\",\"id\":1,\"img\":\"\"}"
                 }
-                property bool showGrid: true
                 property bool showBlur: false
                 property real blurRadius: 32
                 property string splitRatio: "100" // 25 50 100
                 property string splitSide: "left"
-                property bool showSnapLines: true
                 property JsonObject widgets: JsonObject {
                     property bool blurWidgets: false
                     property real blurRadius: 32
@@ -269,36 +266,8 @@ Singleton {
                         property real sheen: 0.55
                     }
                     property bool shadow: true
-                    property list<string> menuHidden: []
                     property JsonObject clock: JsonObject {
-                        property bool enable: true
-                        property bool showOnlyWhenLocked: false
-                        property string placementStrategy: "leastBusy" // "free", "leastBusy", "mostBusy"
-                        property real x: 100
-                        property real y: 100
-                        property real z: 0
-                        property string style: "cookie"        // Options: "cookie", "digital", "daily", "pixel"
-                        property string color: ""
-                        property string styleLocked: "cookie"  // Options: "cookie", "digital", "daily", "pixel"
-                        property JsonObject cookie: JsonObject {
-                            property bool aiStyling: false
-                            property int sides: 14
-                            property string dialNumberStyle: "full"   // Options: "dots" , "numbers", "full" , "none"
-                            property string hourHandStyle: "fill"     // Options: "classic", "fill", "hollow", "hide"
-                            property string minuteHandStyle: "medium" // Options "classic", "thin", "medium", "bold", "hide"
-                            property string secondHandStyle: "dot"    // Options: "dot", "line", "classic", "hide"
-                            property string dateStyle: "bubble"       // Options: "border", "rect", "bubble" , "hide"
-                            property bool timeIndicators: true
-                            property bool hourMarks: false
-                            property bool dateInClock: true
-                            property bool constantlyRotate: false
-                            property bool useSineCookie: false
-                        }
                         property JsonObject digital: JsonObject {
-                            property bool adaptiveAlignment: true
-                            property bool showDate: true
-                            property bool animateChange: true
-                            property bool vertical: false
                             property JsonObject font: JsonObject {
                                 property string family: "Google Sans Flex"
                                 property real weight: 350
@@ -307,179 +276,12 @@ Singleton {
                                 property real roundness: 0
                             }
                         }
-                        property JsonObject daily: JsonObject {
-                            property string variant: "badge" // Options: "badge", "morning", "script", "bold"
-                        }
-                        property JsonObject pixel: JsonObject {
-                            property string orientation: "vertical"
-                        }
-                        property JsonObject quote: JsonObject {
-                            property bool enable: false
-                            property string text: ""
-                            property bool followClock: false
-                        }
-                    }
-                    property JsonObject weather: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free" // "free", "leastBusy", "mostBusy"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string sizeMode: "1x3"
-                        property bool expanded: false
-                    }
-
-                    property JsonObject calendar: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free" // "free", "leastBusy", "mostBusy"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string sizeMode: "2x2"
-                    }
-                    property JsonObject worldClock: JsonObject {
-                        property bool enable: false
-                        property list<string> timezones: ["Australia/Sydney", "Asia/Tokyo", "Europe/London", "America/New_York"]
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string sizeMode: "2x2"
-                        property bool vertical: false
-                        property int clockCount: 4 
-                    }
-
-                    property JsonObject notes: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                    }
-
-                    property JsonObject todo: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                    }
-
-                    property JsonObject userCard: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string sizeMode: "1x2" 
-                    }
-
-                    property JsonObject images: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                    }
-
-                    property JsonObject visualizer: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 0
-                        property real y: 0
-                        property real z: -1000
-                        property string style: "bars" // "bars", "mirror", "aurora", "ring", "dots"
-                        property string colorSource: "theme" // "theme", "cover"
-                        property real sensitivity: 1
-                        property int height: 260 // mirror, aurora and dots
-                        property int ringSize: 380
-                    }
-
-                    property JsonObject customImage: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string path: ""
-                        property string shape: "Cookie4Sided"
-                        property real size: 200
-                    }
-
-                    property JsonObject imageCard: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string path: ""
-                        property string sizeMode: "1x2"
-                    }
-
-                    property JsonObject sticker: JsonObject {
-                        property bool enable: false
-                        property list<var> items: [] // if someone sees this and wants to add more stickers, make a PR too lazy 
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property string path: ""
-                        property real size: 200
-                        property real rotation: 0
-                        property string outlineColor: "#ffffff" //dont work =(
-                        property real outlineWidth: 8
-                    }
-
-                    property JsonObject resources: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property bool vertical: false
-                    }
-
-                    property JsonObject timers: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 100
-                        property real z: 0
-                        property bool vertical: false
-                    }
-
-                    property JsonObject media: JsonObject {
-                        property bool enable: false
-                        property bool showControls: true
-                        property bool showLyrics: false
-                        property bool showTitles: true
-                        property string backgroundShape: "Cookie4Sided"
-                        property string placementStrategy: "free" // "free", "leastBusy", "mostBusy"
-                        property real x: 800
-                        property real y: 500
-                        property real z: 0
-                        property string sizeMode: "1x3" 
-                    }
-
-                    property JsonObject customText: JsonObject {
-                        property bool enable: false
-                        property string placementStrategy: "free"
-                        property real x: 400
-                        property real y: 300
-                        property real z: 0
-                        property string content: "Hello world"
-                        property string fontFamily: "Caveat"
-                        property int fontSize: 72
-                        property string color: "" // "" = automatic, otherwise an Appearance color name
-                        property string alignment: "center" // "left", "center", "right"
-                        property bool shadow: true
                     }
                 }
                 property JsonObject liveWallpaper: JsonObject {
                     property bool pauseOnBattery: false // Pause as soon as the charger is out
                     property real pauseBelowPercent: 0 // Or only under this charge, 0 to ignore
                 }
-                property list<string> screenList: [] 
                 property string wallpaperPath: ""
                 property bool centeredWallpaper: false
                 property string centeredWallpaperShape: "Cookie7Sided"
@@ -497,7 +299,6 @@ Singleton {
                     property bool enableWorkspace: true
                     property real workspaceZoom: 1.0 // Relative to wallpaper size
                     property bool enableSidebar: true
-                    property real widgetsFactor: 1.2
                 }
             }
 
@@ -748,7 +549,6 @@ Singleton {
             property JsonObject lock: JsonObject {
                 property bool useHyprlock: false
                 property bool launchOnStartup: false
-                property bool showWidgets: false
                 property bool showMedia: true
                 property bool showToolbars: true
                 property JsonObject blur: JsonObject {
@@ -757,8 +557,6 @@ Singleton {
                     property real extraZoom: 1.1
                     property int size: 20
                 }
-                property bool centerClock: true
-                property bool showLockedText: true
                 property JsonObject security: JsonObject {
                     property bool unlockKeyring: true
                     property bool requirePasswordToPower: false

@@ -965,13 +965,6 @@ ContentPage {
                     onCheckedChanged: { Config.options.lock.launchOnStartup = checked }
                 }
                 ConfigSwitch {
-                    buttonIcon: "widgets"
-                    enabled: WM.compositor !== "niri"
-                    text: Translation.tr("Show Widgets")
-                    checked: Config.options.lock.showWidgets
-                    onCheckedChanged: { Config.options.lock.showWidgets = checked }
-                }
-                ConfigSwitch {
                     buttonIcon: "tools_installation_kit"
                     text: Translation.tr("Show Toolbars")
                     checked: Config.options.lock.showToolbars
@@ -1007,18 +1000,6 @@ ContentPage {
             ContentSubsection {
                 title: Translation.tr("Style: General")
                 GroupedList {
-                    ConfigSwitch {
-                        buttonIcon: "center_focus_weak"
-                        text: Translation.tr("Center clock")
-                        checked: Config.options.lock.centerClock
-                        onCheckedChanged: { Config.options.lock.centerClock = checked }
-                    }
-                    ConfigSwitch {
-                        buttonIcon: "info"
-                        text: Translation.tr('Show "Locked" text')
-                        checked: Config.options.lock.showLockedText
-                        onCheckedChanged: { Config.options.lock.showLockedText = checked }
-                    }
                     ConfigSwitch {
                         buttonIcon: "shapes"
                         text: Translation.tr("Use varying shapes for password characters")

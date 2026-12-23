@@ -99,81 +99,6 @@ Singleton {
         "desktop:Wallpaper/Centered wallpaper/Enable": root.optionSwitch("background.centeredWallpaper"),
         "desktop:Wallpaper/Centered wallpaper/Show only when locked": root.optionSwitch("background.centeredWallpaperOnlyWhenLocked"),
         "desktop:Wallpaper/Centered wallpaper/Size": root.optionSlider("background.centeredWallpaperSize", 400, 800, [400], false),
-        "desktop:Clock/Enable": root.optionSwitch("background.widgets.clock.enable"),
-        "desktop:Clock/Show only when locked": root.optionSwitch("background.widgets.clock.showOnlyWhenLocked"),
-        "desktop:Placement strategy": root.optionSelect("background.widgets.clock.placementStrategy", [
-            { displayName: Translation.tr("Draggable"), icon: "drag_pan", value: "free" },
-            { displayName: Translation.tr("Least busy"), icon: "category", value: "leastBusy" },
-            { displayName: Translation.tr("Most busy"), icon: "shapes", value: "mostBusy" }
-        ]),
-        "desktop:Clock style": root.optionSelect("background.widgets.clock.style", [
-            { displayName: Translation.tr("Digital"), icon: "timer_10", value: "digital" },
-            { displayName: Translation.tr("Cookie"), icon: "cookie", value: "cookie" },
-            { displayName: Translation.tr("Daily"), icon: "today", value: "daily" },
-            { displayName: Translation.tr("Pixel"), icon: "grid_view", value: "pixel" }
-        ]),
-        "desktop:Clock style (locked)": root.optionSelect("background.widgets.clock.styleLocked", [
-            { displayName: Translation.tr("Digital"), icon: "timer_10", value: "digital" },
-            { displayName: Translation.tr("Cookie"), icon: "cookie", value: "cookie" },
-            { displayName: Translation.tr("Daily"), icon: "today", value: "daily" },
-            { displayName: Translation.tr("Pixel"), icon: "grid_view", value: "pixel" }
-        ]),
-        "desktop:Vertical": root.optionSwitch("background.widgets.clock.digital.vertical"),
-        "desktop:Show date": root.optionSwitch("background.widgets.clock.digital.showDate"),
-        "desktop:Animate time change": root.optionSwitch("background.widgets.clock.digital.animateChange"),
-        "desktop:Use adaptive alignment": root.optionSwitch("background.widgets.clock.digital.adaptiveAlignment"),
-        "desktop:Font weight": root.optionSlider("background.widgets.clock.digital.font.weight", 1, 1000, [350], false),
-        "desktop:Font size": root.optionSlider("background.widgets.clock.digital.font.size", 50, 700, [90], false),
-        "desktop:Font width": root.optionSlider("background.widgets.clock.digital.font.width", 25, 125, [100], false),
-        "desktop:Font roundness": root.optionSlider("background.widgets.clock.digital.font.roundness", 0, 100, [], false),
-        "desktop:Auto styling with Gemini": root.optionSwitch("background.widgets.clock.cookie.aiStyling"),
-        "desktop:Use old sine wave cookie implementation": root.optionSwitch("background.widgets.clock.cookie.useSineCookie"),
-        "desktop:Sides": root.optionSpin("background.widgets.clock.cookie.sides", 0, 40, 1),
-        "desktop:Constantly rotate": root.optionSwitch("background.widgets.clock.cookie.constantlyRotate"),
-        "desktop:Hour marks": root.optionSwitch("background.widgets.clock.cookie.hourMarks"),
-        "desktop:Digits in the middle": root.optionSwitch("background.widgets.clock.cookie.timeIndicators"),
-        "desktop:Dial Style": root.select(
-            () => Config.options.background.widgets.clock.cookie.dialNumberStyle,
-            value => {
-                Config.options.background.widgets.clock.cookie.dialNumberStyle = value;
-                Config.options.background.widgets.clock.cookie.hourMarks = false;
-                Config.options.background.widgets.clock.cookie.timeIndicators = false;
-            },
-            [
-                { displayName: "",                        icon: "block",              value: "none" },
-                { displayName: Translation.tr("Dots"),    icon: "graph_6",            value: "dots" },
-                { displayName: Translation.tr("Full"),    icon: "history_toggle_off", value: "full" },
-                { displayName: Translation.tr("Numbers"), icon: "counter_1",          value: "numbers" }
-            ]
-        ),
-        "desktop:Hour hand": root.optionSelect("background.widgets.clock.cookie.hourHandStyle", [
-            { displayName: "", icon: "block", value: "hide" },
-            { displayName: Translation.tr("Classic"), icon: "radio", value: "classic" },
-            { displayName: Translation.tr("Hollow"), icon: "circle", value: "hollow" },
-            { displayName: Translation.tr("Fill"), icon: "eraser_size_5", value: "fill" }
-        ]),
-        "desktop:Second hand": root.optionSelect("background.widgets.clock.cookie.secondHandStyle", [
-            { displayName: "", icon: "block", value: "hide" },
-            { displayName: Translation.tr("Classic"), icon: "radio", value: "classic" },
-            { displayName: Translation.tr("Line"), icon: "line_end", value: "line" },
-            { displayName: Translation.tr("Dot"), icon: "adjust", value: "dot" }
-        ]),
-        "desktop:Date style": root.optionSelect("background.widgets.clock.cookie.dateStyle", [
-            { displayName: "", icon: "block", value: "hide" },
-            { displayName: Translation.tr("Bubble"), icon: "bubble_chart", value: "bubble" },
-            { displayName: Translation.tr("Border"), icon: "rotate_right", value: "border" },
-            { displayName: Translation.tr("Rect"), icon: "rectangle", value: "rect" }
-        ]),
-        "desktop:Pixel clock orientation": root.optionSelect("background.widgets.clock.pixel.orientation", [
-            { displayName: Translation.tr("Horizontal"), icon: "swap_horiz", value: "horizontal" },
-            { displayName: Translation.tr("Vertical"), icon: "swap_vert", value: "vertical" }
-        ]),
-        "desktop:Clock/Quote/Enable": root.optionSwitch("background.widgets.clock.quote.enable"),
-        "desktop:Follow Clock Font": root.optionSwitch("background.widgets.clock.quote.followClock"),
-        "desktop:Custom Image/Enable": root.optionSwitch("background.widgets.customImage.enable"),
-        "desktop:Image card/Enable": root.optionSwitch("background.widgets.imageCard.enable"),
-        "desktop:Show alignment grid while dragging": root.optionSwitch("background.showGrid"),
-        "desktop:Show snap lines when dropping": root.optionSwitch("background.showSnapLines"),
 
         "interface:Transparency/Enable": root.optionSwitch("appearance.transparency.enable"),
         "interface:Automatic (from wallpaper)": root.optionSwitch("appearance.transparency.automatic"),
@@ -238,13 +163,10 @@ Singleton {
         "interface:Tint app icons": root.optionSwitch("dock.monochromeIcons"),
         "interface:Use Hyprlock (instead of Quickshell)": root.optionSwitch("lock.useHyprlock"),
         "interface:Launch on startup": root.optionSwitch("lock.launchOnStartup"),
-        "interface:Show Widgets": root.optionSwitch("lock.showWidgets"),
         "interface:Show Toolbars": root.optionSwitch("lock.showToolbars"),
         "interface:Show media player info": root.optionSwitch("lock.showMedia"),
         "interface:Require password to power off/restart": root.optionSwitch("lock.security.requirePasswordToPower"),
         "interface:Also unlock keyring": root.optionSwitch("lock.security.unlockKeyring"),
-        "interface:Center clock": root.optionSwitch("lock.centerClock"),
-        "interface:Show \"Locked\" text": root.optionSwitch("lock.showLockedText"),
         "interface:Use varying shapes for password characters": root.optionSwitch("lock.materialShapeChars"),
         "interface:Enable blur": root.optionSwitch("lock.blur.enable"),
         "interface:Samples": root.optionSpin("lock.blur.size", 20, 200, 10),

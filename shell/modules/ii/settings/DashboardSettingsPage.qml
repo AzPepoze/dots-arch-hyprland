@@ -86,7 +86,6 @@ Item {
         if (type === "batterystyle") return [4, 2];
         if (type === "collagelayouts") return [4, 2];
         if (type === "timepreview") return [3, 2];
-        if (type === "widgets") return [4, 3];
         if (type === "shape") return [2, 2];
         if (type === "barlayout") return [4, 3];
         if (type === "palette") return [4, 1];
@@ -150,10 +149,6 @@ Item {
         if (e.when === "dockmagnify" && !Config.options.dock.magnify) return false;
         if (e.when === "dockhug" && Config.options.dock.style !== "hug") return false;
         if (e.when === "dockfloat" && Config.options.dock.style !== "float") return false;
-        if (e.when === "clockdigital" && Config.options.background.widgets.clock.style !== "digital") return false;
-        if (e.when === "clockcookie" && Config.options.background.widgets.clock.style !== "cookie") return false;
-        if (e.when === "clockdaily" && Config.options.background.widgets.clock.style !== "daily") return false;
-        if (e.when === "clockpixel" && Config.options.background.widgets.clock.style !== "pixel") return false;
         return !e.requires || usedWidgets.includes(e.requires);
     }
 
@@ -624,7 +619,6 @@ Item {
                             : modelData.type === "weathermap" ? weatherMapComponent
                             : modelData.type === "webapps" ? webappsComponent
                             : modelData.type === "batterystyle" ? batteryStyleComponent
-                            : modelData.type === "widgets" ? widgetsComponent
                             : selectComponent
 
                         Component {
@@ -820,21 +814,6 @@ Item {
                                 placeholder: slot.modelData.placeholder ?? ""
                                 controlKey: slot.modelData.key
                                 override: catalog.controlFor(slot.modelData.key)
-                                title: slot.modelData.title
-                                icon: slot.modelData.icon
-                                tileShape: slot.modelData.shape
-                                pager: root.pager
-                                staggerMs: root.staggerMs
-                                animIndex: slot.index % 6
-                                travelX: slot.modelData.travelX
-                                travelY: slot.modelData.travelY
-                            }
-                        }
-
-                        Component {
-                            id: widgetsComponent
-                            DashboardWidgetsCard {
-                                anchors.fill: parent
                                 title: slot.modelData.title
                                 icon: slot.modelData.icon
                                 tileShape: slot.modelData.shape

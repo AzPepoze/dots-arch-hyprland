@@ -4,7 +4,6 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.common.widgets.widgetCanvas
 import qs.modules.common.functions as CF
 import QtQuick
 import QtQuick.Layouts
@@ -55,7 +54,7 @@ Variants {
         // is not covered. Other monitors keep their shell wallpaper.
         readonly property bool externalWallpaperActive: HyprlandData.hasLinuxWallpaperEngineOn(modelData.name)
 
-        // Same-layer surfaces stack by map order; remap so widgets sit above the engine.
+        // Same-layer surfaces stack by map order; hide and re-show this surface so it maps above the engine.
         onExternalWallpaperActiveChanged: {
             if (!externalWallpaperActive) return;
             remappingAboveEngine = true;
@@ -108,9 +107,7 @@ Variants {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: (GlobalStates.screenLocked && !scaleAnim.running) ? WlrLayer.Overlay : WlrLayer.Bottom
         WlrLayershell.namespace: "quickshell:background"
-        WlrLayershell.keyboardFocus: GlobalStates.desktopWidgetKeyboardFocus
-            ? WlrKeyboardFocus.OnDemand
-            : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         anchors {
             top: true
             bottom: true
@@ -387,10 +384,10 @@ Variants {
                 anchors.fill: parent
             }
 
-            /* Multiple wallpapers drop targets (below widgets so their drop areas win =) */
+            /* Multiple wallpapers drop targets */
             Loader {
                 anchors.fill: parent
-                active: Collage.enabled && !Config.options.background.widgetsLocked && !GlobalStates.screenLocked && !!collageLoader.item
+                active: Collage.enabled && !GlobalStates.screenLocked && !!collageLoader.item
                 sourceComponent: MultipleWallsDrop {
                     collage: collageLoader.item
                 }
@@ -406,49 +403,23 @@ Variants {
                 wallpaperIsVideo: bgRoot.wallpaperIsVideo
             }
 
-            /* Widgets Loader */
-            WidgetCanvas {
-                id: widgetCanvas
-                anchors.fill: parent
-
-                transitions: Transition {
-                    PropertyAnimation {
-                        properties: "width,height"
-                        duration: Appearance.animation.elementMove.duration
-                        easing.type: Appearance.animation.elementMove.type
-                        easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
-                    }
-                    AnchorAnimation {
-                        duration: Appearance.animation.elementMove.duration
-                        easing.type: Appearance.animation.elementMove.type
-                        easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
-                    }
-                }
-
-                MouseArea {
-                    id: centeredDesktopThumpArea
-                    width: Math.max(1, centeredWallpaper.centeredShapeSize())
-                    height: width
-                    anchors.centerIn: parent
-                    visible: centeredWallpaper.centeredWallpaperEnabled
-                        && !GlobalStates.screenLocked
-                        && !bgRoot.externalWallpaperActive
-                        && (centeredWallpaper.centeredProgress < 1 || centeredWallpaper.centeredAnimating)
-                    acceptedButtons: Qt.LeftButton
-                    onClicked: GlobalStates.centeredWallpaperThumpRequested()
-                }
-
-                WidgetsLoader {
-                    screen: bgRoot.screen
-                    wallpaperItem: Collage.enabled && collageLoader.item ? collageLoader.item : wallpaper
-                    wallpaperSafetyTriggered: bgRoot.wallpaperSafetyTriggered
-                }
+            MouseArea {
+                id: centeredDesktopThumpArea
+                width: Math.max(1, centeredWallpaper.centeredShapeSize())
+                height: width
+                anchors.centerIn: parent
+                visible: centeredWallpaper.centeredWallpaperEnabled
+                    && !GlobalStates.screenLocked
+                    && !bgRoot.externalWallpaperActive
+                    && (centeredWallpaper.centeredProgress < 1 || centeredWallpaper.centeredAnimating)
+                acceptedButtons: Qt.LeftButton
+                onClicked: GlobalStates.centeredWallpaperThumpRequested()
             }
 
             /* Multiple wallpapers editor */
             Loader {
                 anchors.fill: parent
-                active: Collage.enabled && !Config.options.background.widgetsLocked && !GlobalStates.screenLocked && !!collageLoader.item
+                active: Collage.enabled && !GlobalStates.screenLocked && !!collageLoader.item
                 sourceComponent: MultipleWallsEditor {
                     collage: collageLoader.item
                 }

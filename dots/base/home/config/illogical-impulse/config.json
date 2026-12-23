@@ -98,221 +98,30 @@
             "enableSidebar": false,
             "enableWorkspace": false,
             "vertical": false,
-            "widgetsFactor": 1.2,
             "workspaceZoom": 1.07
         },
-        "screenList": [
-        ],
         "showBlur": false,
-        "showGrid": true,
-        "showSnapLines": true,
         "splitRatio": "100",
         "splitSide": "left",
         "thumbnailPath": "/home/blapples/.config/hypr/custom/scripts/mpvpaper_thumbnails/yor-forger-assassin-spy-x-family-4k-live-wallpaper.mp4.jpg",
         "wallpaperAnimation": "magic",
         "wallpaperPath": "/home/azpepoze/Pictures/Wallpapers/random_wallpaper-1.jpg",
         "widgets": {
-            "blurRadius": 32,
             "blurWidgets": false,
-            "calendar": {
-                "enable": true,
-                "placementStrategy": "free",
-                "sizeMode": "2x2",
-                "x": 1620,
-                "y": 588,
-                "z": 8
-            },
+            "blurRadius": 32,
+            "shadow": true,
             "clock": {
-                "color": "",
-                "cookie": {
-                    "aiStyling": false,
-                    "constantlyRotate": false,
-                    "dateInClock": true,
-                    "dateStyle": "bubble",
-                    "dialNumberStyle": "numbers",
-                    "hourHandStyle": "hollow",
-                    "hourMarks": false,
-                    "minuteHandStyle": "bold",
-                    "secondHandStyle": "dot",
-                    "sides": 14,
-                    "timeIndicators": false,
-                    "useSineCookie": true
-                },
                 "digital": {
-                    "adaptiveAlignment": true,
-                    "animateChange": true,
                     "font": {
                         "family": "Google Sans Flex",
                         "roundness": 3.1534392215913014,
                         "size": 82.25570476366276,
                         "weight": 350.3190970317766,
                         "width": 95.01514579985194
-                    },
-                    "showDate": true,
-                    "vertical": true
-                },
-                "enable": false,
-                "pixel": {
-                    "orientation": "vertical"
-                },
-                "placementStrategy": "free",
-                "quote": {
-                    "enable": true,
-                    "followClock": false,
-                    "text": ""
-                },
-                "showOnlyWhenLocked": false,
-                "style": "cookie",
-                "styleLocked": "pixel",
-                "x": 24,
-                "y": 816,
-                "z": 10
-            },
-            "customImage": {
-                "enable": false,
-                "path": "",
-                "placementStrategy": "free",
-                "shape": "Cookie4Sided",
-                "size": 200,
-                "x": 400,
-                "y": 100,
-                "z": 0
-            },
-            "customText": {
-                "alignment": "center",
-                "color": "",
-                "content": "Hello world",
-                "enable": false,
-                "fontFamily": "Caveat",
-                "fontSize": 72,
-                "placementStrategy": "free",
-                "shadow": true,
-                "x": 400,
-                "y": 300,
-                "z": 0
-            },
-            "imageCard": {
-                "enable": false,
-                "path": "",
-                "placementStrategy": "free",
-                "sizeMode": "1x2",
-                "x": 400,
-                "y": 100,
-                "z": 0
-            },
-            "images": {
-                "enable": false,
-                "placementStrategy": "free",
-                "x": 400,
-                "y": 100,
-                "z": 0
-            },
-            "media": {
-                "backgroundShape": "Cookie4Sided",
-                "enable": false,
-                "placementStrategy": "free",
-                "showControls": true,
-                "showLyrics": false,
-                "showTitles": true,
-                "sizeMode": "1x3",
-                "x": 800,
-                "y": 500,
-                "z": 0
-            },
-            "menuHidden": [
-            ],
-            "notes": {
-                "enable": true,
-                "placementStrategy": "free",
-                "x": 1620,
-                "y": 324,
-                "z": 7
-            },
-            "resources": {
-                "enable": false,
-                "placementStrategy": "free",
-                "vertical": false,
-                "x": 744,
-                "y": 936,
-                "z": 11
-            },
-            "shadow": true,
-            "sticker": {
-                "enable": false,
-                "items": [
-                ],
-                "outlineColor": "#ffffff",
-                "outlineWidth": 8,
-                "path": "",
-                "placementStrategy": "free",
-                "rotation": 0,
-                "size": 200,
-                "x": 400,
-                "y": 100,
-                "z": 0
-            },
-            "timers": {
-                "enable": true,
-                "placementStrategy": "free",
-                "vertical": false,
-                "x": 1476,
-                "y": 936,
-                "z": 9
-            },
-            "todo": {
-                "enable": true,
-                "placementStrategy": "free",
-                "x": 1620,
-                "y": 60,
-                "z": 5
-            },
-            "userCard": {
-                "enable": false,
-                "placementStrategy": "free",
-                "sizeMode": "1x2",
-                "x": 400,
-                "y": 100,
-                "z": 0
-            },
-            "visualizer": {
-                "colorSource": "theme",
-                "enable": false,
-                "height": 260,
-                "placementStrategy": "free",
-                "ringSize": 344,
-                "sensitivity": 1,
-                "style": "aurora",
-                "x": 0,
-                "y": 820,
-                "z": -1000
-            },
-            "weather": {
-                "enable": false,
-                "expanded": false,
-                "placementStrategy": "free",
-                "sizeMode": "1x3",
-                "x": 1678.30859375,
-                "y": 864.5,
-                "z": 0
-            },
-            "worldClock": {
-                "clockCount": 4,
-                "enable": false,
-                "placementStrategy": "free",
-                "sizeMode": "2x2",
-                "timezones": [
-                    "Australia/Sydney",
-                    "Asia/Tokyo",
-                    "Europe/London",
-                    "America/New_York"
-                ],
-                "vertical": false,
-                "x": 400,
-                "y": 100,
-                "z": 0
+                    }
+                }
             }
-        },
-        "widgetsLocked": false
+        }
     },
     "bar": {
         "aiUsage": {
@@ -606,17 +415,14 @@
             "radius": 100,
             "size": 20
         },
-        "centerClock": true,
         "launchOnStartup": false,
         "materialShapeChars": true,
         "security": {
             "requirePasswordToPower": false,
             "unlockKeyring": true
         },
-        "showLockedText": false,
         "showMedia": true,
         "showToolbars": true,
-        "showWidgets": false,
         "useHyprlock": false
     },
     "media": {

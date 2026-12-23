@@ -149,25 +149,11 @@ QtObject {
         "desktop:Same wallpaper": { type: "switch", get: () => Config.options.background.lockWall === "", set: v => { if (v) Config.options.background.lockWall = ""; } },
         "desktop:Transitions": { type: "select", get: () => Config.options.background.wallpaperAnimation, set: v => { Config.options.background.wallpaperAnimation = v; }, options: [{ displayName: Translation.tr("None"), icon: "block", value: "" }, { displayName: Translation.tr("Circle"), icon: "circle", value: "circleSelect" }, { displayName: Translation.tr("Circle Pit"), icon: "blur_circular", value: "circlePit" }, { displayName: Translation.tr("Magic"), icon: "auto_awesome", value: "magic" }, { displayName: Translation.tr("Doom"), icon: "whatshot", value: "Doom" }, { displayName: Translation.tr("Peel"), icon: "layers", value: "Peel" }, { displayName: Translation.tr("Fade"), icon: "gradient", value: "transition" }, { displayName: Translation.tr("Pixelate"), icon: "grain", value: "pixelate" }, { displayName: Translation.tr("Stripes"), icon: "texture_minus", value: "stripes" }, { displayName: Translation.tr("CRT"), icon: "tv", value: "crt" }, { displayName: Translation.tr("Dissolve"), icon: "blur_on", value: "dissolve" }, { displayName: Translation.tr("Glitch"), icon: "bug_report", value: "glitch" }, { displayName: Translation.tr("Ripple"), icon: "water", value: "ripple" }, { displayName: Translation.tr("Shatter"), icon: "broken_image", value: "shatter" }, { displayName: Translation.tr("Random"), icon: "shuffle", value: "random" }] },
         "desktop:Centered shape": { type: "select", get: () => Config.options.background.centeredWallpaperShape, set: v => { Config.options.background.centeredWallpaperShape = v; }, options: ["Circle", "Square", "Slanted", "Arch", "Arrow", "SemiCircle", "Oval", "Pill", "Triangle", "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny", "VerySunny", "Cookie4Sided", "Cookie6Sided", "Cookie7Sided", "Cookie9Sided", "Cookie12Sided", "Ghostish", "Clover4Leaf", "Clover8Leaf", "Burst", "SoftBurst", "Flower", "Puffy", "PuffyDiamond", "PixelCircle", "Bun", "Heart"] },
-        "desktop:Image shape": { type: "select", get: () => Config.options.background.widgets.customImage.shape, set: v => { Config.options.background.widgets.customImage.shape = v; }, options: ["Circle", "Square", "Slanted", "Arch", "Arrow", "SemiCircle", "Oval", "Pill", "Triangle", "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny", "VerySunny", "Cookie4Sided", "Cookie6Sided", "Cookie7Sided", "Cookie9Sided", "Cookie12Sided", "Ghostish", "Clover4Leaf", "Clover8Leaf", "Burst", "SoftBurst", "Flower", "Puffy", "PuffyDiamond", "PixelCircle", "Bun", "Heart"] },
-        "desktop:Image card layout": { type: "select", get: () => Config.options.background.widgets.imageCard.sizeMode, set: v => { Config.options.background.widgets.imageCard.sizeMode = v; }, options: [ { displayName: "1x1", icon: "crop_square", value: "1x1" }, { displayName: "1x2", icon: "crop_landscape", value: "1x2" }, { displayName: "1x3", icon: "crop_16_9", value: "1x3" }, { displayName: "2x2", icon: "grid_view", value: "2x2" }, { displayName: "2x3", icon: "view_module", value: "2x3" }] },
         "desktop:Centered color": { type: "select", get: () => Config.options.background.centeredWallpaperColor, set: v => { Config.options.background.centeredWallpaperColor = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer1", "layer0"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
         "desktop:Collage enable": { type: "switch", get: () => Config.options.background.collage.enable, set: v => { if (v && !Config.options.background.collage.enable) Collage.reset(); Config.options.background.collage.enable = v; } },
         "desktop:Collage gap": { type: "spin", get: () => Config.options.background.collage.gap, set: v => { Config.options.background.collage.gap = v; }, from: 0, to: 80, stepSize: 2 },
         "desktop:Collage margin": { type: "spin", get: () => Config.options.background.collage.margin, set: v => { Config.options.background.collage.margin = v; }, from: 0, to: 120, stepSize: 2 },
         "desktop:Collage radius": { type: "spin", get: () => Config.options.background.collage.radius, set: v => { Config.options.background.collage.radius = v; }, from: 0, to: 80, stepSize: 2 },
-        "desktop:Clock auto colors": { type: "switch", get: () => Config.options.background.widgets.clock.color === "", set: v => { Config.options.background.widgets.clock.color = v ? "" : "primary"; } },
-        "desktop:Clock color": { type: "select", get: () => Config.options.background.widgets.clock.color, set: v => { Config.options.background.widgets.clock.color = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer1", "layer0"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
-        "desktop:Clock font family": { type: "select", get: () => Config.options.background.widgets.clock.digital.font.family, set: v => { Config.options.background.widgets.clock.digital.font.family = v; }, get options() { return SystemAppearance.fontOptions(Config.options.background.widgets.clock.digital.font.family); } },
-        "desktop:Minute hand": { type: "select", get: () => Config.options.background.widgets.clock.cookie.minuteHandStyle, set: v => { Config.options.background.widgets.clock.cookie.minuteHandStyle = v; }, options: [{ displayName: "", icon: "block", value: "hide" }, { displayName: Translation.tr("Classic"), icon: "show_chart", value: "classic" }, { displayName: Translation.tr("Thin"), icon: "horizontal_rule", value: "thin" }, { displayName: Translation.tr("Medium"), icon: "remove", value: "medium" }, { displayName: Translation.tr("Bold"), icon: "format_bold", value: "bold" }] },
-        "desktop:Daily clock variant": { type: "select", get: () => Config.options.background.widgets.clock.daily.variant, set: v => { Config.options.background.widgets.clock.daily.variant = v; }, options: [{ displayName: Translation.tr("Badge"), icon: "cookie", value: "badge" }, { displayName: Translation.tr("Morning"), icon: "wb_twilight", value: "morning" }, { displayName: Translation.tr("Script"), icon: "draw", value: "script" }, { displayName: Translation.tr("Bold"), icon: "format_bold", value: "bold" }] },
-        "desktop:Quote text": { type: "text", get: () => Config.options.background.widgets.clock.quote.text, set: v => { Config.options.background.widgets.clock.quote.text = v; } },
-        "desktop:Visualizer enable": { type: "switch", get: () => Config.options.background.widgets.visualizer.enable, set: v => { Config.options.background.widgets.visualizer.enable = v; } },
-        "desktop:Visualizer style": { type: "select", get: () => Config.options.background.widgets.visualizer.style, set: v => { Config.options.background.widgets.visualizer.style = v; }, options: [{ displayName: Translation.tr("Classic"), icon: "equalizer", value: "bars" }, { displayName: Translation.tr("Mirror"), icon: "flip", value: "mirror" }, { displayName: Translation.tr("Aurora"), icon: "auto_awesome", value: "aurora" }, { displayName: Translation.tr("Ring"), icon: "radio_button_unchecked", value: "ring" }, { displayName: Translation.tr("Dots"), icon: "more_horiz", value: "dots" }] },
-        "desktop:Visualizer colors": { type: "select", get: () => Config.options.background.widgets.visualizer.colorSource, set: v => { Config.options.background.widgets.visualizer.colorSource = v; }, options: [{ displayName: Translation.tr("Theme"), icon: "palette", value: "theme" }, { displayName: Translation.tr("Album cover"), icon: "album", value: "cover" }] },
-        "desktop:Visualizer sensitivity": { type: "slider", get: () => Config.options.background.widgets.visualizer.sensitivity * 100, set: v => { Config.options.background.widgets.visualizer.sensitivity = Math.round(v) / 100; }, from: 50, to: 300, stopIndicatorValues: [], usePercentTooltip: false },
-        "desktop:Visualizer height": { type: "slider", get: () => Config.options.background.widgets.visualizer.height, set: v => { Config.options.background.widgets.visualizer.height = Math.round(v); }, from: 120, to: 600, stopIndicatorValues: [], usePercentTooltip: false },
-        "desktop:Visualizer size": { type: "slider", get: () => Config.options.background.widgets.visualizer.ringSize, set: v => { Config.options.background.widgets.visualizer.ringSize = Math.round(v); }, from: 200, to: 900, stopIndicatorValues: [], usePercentTooltip: false },
         "interface:Glass tint": { type: "select", get: () => Config.options.background.widgets.glass.tint, set: v => { Config.options.background.widgets.glass.tint = v; }, options: [{ displayName: Translation.tr("Transparent"), icon: "opacity", value: "transparent" }, { displayName: Translation.tr("Primary"), icon: "palette", value: "primary" }, { displayName: Translation.tr("Black"), icon: "contrast", value: "black" }] },
         "interface:Glass tint strength": glassSlider("tintStrength", 100, 0, 100),
         "interface:Glass bezel": glassSlider("rimWidth", 1, 4, 40),
@@ -178,15 +164,6 @@ QtObject {
         "interface:Glass shine": glassSlider("sheen", 100, 0, 150),
         "interface:Glass reset": { type: "action", run: () => resetGlass() },
         "interface:Glassy UI": { type: "switch", get: () => Config.options.background.widgets.glass.enable, set: v => { Config.options.background.widgets.glass.enable = v; } },
-        "desktop:Text enable": { type: "switch", get: () => Config.options.background.widgets.customText.enable, set: v => { Config.options.background.widgets.customText.enable = v; } },
-        "desktop:Text shadow": { type: "switch", get: () => Config.options.background.widgets.customText.shadow, set: v => { Config.options.background.widgets.customText.shadow = v; } },
-        "desktop:Text auto colors": { type: "switch", get: () => Config.options.background.widgets.customText.color === "", set: v => { Config.options.background.widgets.customText.color = v ? "" : "primary"; } },
-        "desktop:Text content": { type: "text", get: () => Config.options.background.widgets.customText.content, set: v => { Config.options.background.widgets.customText.content = v; } },
-        "desktop:Text font family": { type: "select", get: () => Config.options.background.widgets.customText.fontFamily, set: v => { Config.options.background.widgets.customText.fontFamily = v; }, get options() { return Fonts.handwritingFamilies.map(family => ({ displayName: family, value: family })); } },
-        "desktop:Text custom font": { type: "text", get: () => Fonts.handwritingFamilies.includes(Config.options.background.widgets.customText.fontFamily) ? "" : Config.options.background.widgets.customText.fontFamily, set: v => { Config.options.background.widgets.customText.fontFamily = v; } },
-        "desktop:Text size": { type: "slider", get: () => Config.options.background.widgets.customText.fontSize, set: v => { Config.options.background.widgets.customText.fontSize = Math.round(v); }, from: 12, to: 400, stopIndicatorValues: [], usePercentTooltip: false },
-        "desktop:Text alignment": { type: "select", get: () => Config.options.background.widgets.customText.alignment, set: v => { Config.options.background.widgets.customText.alignment = v; }, options: [{ displayName: Translation.tr("Left"), icon: "format_align_left", value: "left" }, { displayName: Translation.tr("Center"), icon: "format_align_center", value: "center" }, { displayName: Translation.tr("Right"), icon: "format_align_right", value: "right" }] },
-        "desktop:Text color": { type: "select", get: () => Config.options.background.widgets.customText.color, set: v => { Config.options.background.widgets.customText.color = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer1", "layer0"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
         "interface:AI policy": { type: "select", get: () => Config.options.policies.ai, set: v => { Config.options.policies.ai = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Local"), icon: "sync_saved_locally", value: 2 }] },
         "interface:Weeb policy": { type: "select", get: () => Config.options.policies.weeb, set: v => { Config.options.policies.weeb = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Closet"), icon: "ev_shadow", value: 2 }] },
         "interface:Overview order horizontal": { type: "select", get: () => Config.options.overview.orderRightLeft, set: v => { Config.options.overview.orderRightLeft = v; }, options: [{ displayName: Translation.tr("Left to right"), icon: "arrow_forward", value: 0 }, { displayName: Translation.tr("Right to left"), icon: "arrow_back", value: 1 }] },
@@ -442,12 +419,10 @@ QtObject {
             page: Translation.tr("Interface"), title: Translation.tr("Lock screen"), icon: "lock", cards: [
                 { type: "toggle", key: "interface:Use Hyprlock (instead of Quickshell)", title: Translation.tr("Use Hyprlock"), icon: "lock" },
                 { type: "toggle", key: "interface:Launch on startup", title: Translation.tr("Lock on startup"), icon: "power_settings_new" },
-                { type: "toggle", key: "interface:Show Widgets", title: Translation.tr("Widgets"), icon: "widgets" },
                 { type: "toggle", key: "interface:Show Toolbars", title: Translation.tr("Toolbars"), icon: "toolbar" },
                 { type: "toggle", key: "interface:Show media player info", title: Translation.tr("Media info"), icon: "music_note" },
                 { type: "toggle", key: "interface:Require password to power off/restart", title: Translation.tr("Password to power off"), icon: "password" },
                 { type: "toggle", key: "interface:Also unlock keyring", title: Translation.tr("Unlock keyring"), icon: "key" },
-                { type: "toggle", key: "interface:Center clock", title: Translation.tr("Center clock"), icon: "center_focus_strong" },
                 { type: "toggle", key: "interface:Use varying shapes for password characters", title: Translation.tr("Password shapes"), icon: "shapes" },
                 { type: "toggle", key: "interface:Enable blur", title: Translation.tr("Blur"), icon: "blur_on" },
                 { type: "spin", key: "interface:Samples", title: Translation.tr("Blur samples"), icon: "grain" },
@@ -504,106 +479,6 @@ QtObject {
                 { type: "spin", key: "desktop:Collage gap", title: Translation.tr("Spacing"), icon: "space_bar" },
                 { type: "spin", key: "desktop:Collage margin", title: Translation.tr("Outer margin"), icon: "padding" },
                 { type: "spin", key: "desktop:Collage radius", title: Translation.tr("Corner radius"), icon: "rounded_corner" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Desktop widgets"), icon: "widgets", cards: [
-                { type: "widgets", key: "desktop:Widgets", title: Translation.tr("Desktop widgets"), icon: "widgets", kw: "widgets desktop menu star favorite clock weather calendar media resources todo notes timers sticker visualizer" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Clock"), icon: "schedule", cards: [
-                { type: "toggle", key: "desktop:Clock/Enable", title: Translation.tr("Enable"), icon: "schedule" },
-                { type: "toggle", key: "desktop:Clock/Show only when locked", title: Translation.tr("Only when locked"), icon: "lock" },
-                { type: "select", key: "desktop:Placement strategy", title: Translation.tr("Placement"), icon: "drag_pan" },
-                { type: "select", key: "desktop:Clock style", title: Translation.tr("Style"), icon: "schedule" },
-                { type: "select", key: "desktop:Clock style (locked)", title: Translation.tr("Style (locked)"), icon: "lock_clock" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Digital clock"), when: "clockdigital", icon: "timer_10", cards: [
-                { type: "toggle", key: "desktop:Vertical", title: Translation.tr("Vertical"), icon: "vertical_align_center" },
-                { type: "toggle", key: "desktop:Animate time change", title: Translation.tr("Animate change"), icon: "animation" },
-                { type: "toggle", key: "desktop:Show date", title: Translation.tr("Show date"), icon: "calendar_today" },
-                { type: "toggle", key: "desktop:Use adaptive alignment", title: Translation.tr("Adaptive alignment"), icon: "format_align_center" },
-                { type: "toggle", key: "desktop:Clock auto colors", title: Translation.tr("Automatic colors"), icon: "auto_awesome" },
-                { type: "swatch", key: "desktop:Clock color", title: Translation.tr("Color"), icon: "palette", w: 2 },
-                { type: "combo", key: "desktop:Clock font family", title: Translation.tr("Font family"), icon: "font_download" },
-                { type: "slider", key: "desktop:Font weight", title: Translation.tr("Weight"), icon: "format_bold", percent: false },
-                { type: "slider", key: "desktop:Font size", title: Translation.tr("Size"), icon: "format_size", percent: false },
-                { type: "slider", key: "desktop:Font width", title: Translation.tr("Width"), icon: "width", percent: false },
-                { type: "slider", key: "desktop:Font roundness", title: Translation.tr("Roundness"), icon: "rounded_corner", percent: false }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Cookie clock"), when: "clockcookie", icon: "cookie", cards: [
-                { type: "toggle", key: "desktop:Auto styling with Gemini", title: Translation.tr("Auto styling (Gemini)"), icon: "auto_awesome" },
-                { type: "toggle", key: "desktop:Use old sine wave cookie implementation", title: Translation.tr("Old sine cookie"), icon: "waves" },
-                { type: "toggle", key: "desktop:Constantly rotate", title: Translation.tr("Constantly rotate"), icon: "autorenew" },
-                { type: "toggle", key: "desktop:Hour marks", title: Translation.tr("Hour marks"), icon: "more_horiz" },
-                { type: "toggle", key: "desktop:Digits in the middle", title: Translation.tr("Digits in the middle"), icon: "pin" },
-                { type: "spin", key: "desktop:Sides", title: Translation.tr("Sides"), icon: "hexagon" },
-                { type: "select", key: "desktop:Dial Style", title: Translation.tr("Dial style"), icon: "history_toggle_off" },
-                { type: "select", key: "desktop:Hour hand", title: Translation.tr("Hour hand"), icon: "schedule" },
-                { type: "select", key: "desktop:Minute hand", title: Translation.tr("Minute hand"), icon: "schedule" },
-                { type: "select", key: "desktop:Second hand", title: Translation.tr("Second hand"), icon: "schedule" },
-                { type: "select", key: "desktop:Date style", title: Translation.tr("Date style"), icon: "calendar_today" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Daily clock"), when: "clockdaily", icon: "today", cards: [
-                { type: "select", key: "desktop:Daily clock variant", title: Translation.tr("Variant"), icon: "style" },
-                { type: "toggle", key: "desktop:Clock auto colors", title: Translation.tr("Automatic colors"), icon: "auto_awesome" },
-                { type: "swatch", key: "desktop:Clock color", title: Translation.tr("Color"), icon: "palette", w: 2 }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Pixel clock"), when: "clockpixel", icon: "grid_view", cards: [
-                { type: "select", key: "desktop:Pixel clock orientation", title: Translation.tr("Orientation"), icon: "screen_rotation" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Quote"), icon: "format_quote", cards: [
-                { type: "toggle", key: "desktop:Clock/Quote/Enable", title: Translation.tr("Enable"), icon: "format_quote" },
-                { type: "toggle", key: "desktop:Follow Clock Font", title: Translation.tr("Follow clock font"), icon: "font_download" },
-                { type: "text", key: "desktop:Quote text", title: Translation.tr("Quote"), icon: "edit", w: 2 }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Custom image"), icon: "imagesmode", cards: [
-                { type: "toggle", key: "desktop:Custom Image/Enable", keepOrder: true, title: Translation.tr("Enable"), icon: "imagesmode" },
-                { type: "shape", key: "desktop:Image shape", title: Translation.tr("Shape"), icon: "shapes" },
-                { type: "toggle", key: "desktop:Image card/Enable", title: Translation.tr("Image card"), icon: "photo_size_select_large" },
-                { type: "select", key: "desktop:Image card layout", title: Translation.tr("Image card layout"), icon: "grid_view" }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Visualizer"), icon: "graphic_eq", cards: [
-                { type: "toggle", key: "desktop:Visualizer enable", title: Translation.tr("Enable"), icon: "graphic_eq" },
-                { type: "select", key: "desktop:Visualizer style", title: Translation.tr("Style"), icon: "equalizer" },
-                { type: "select", key: "desktop:Visualizer colors", title: Translation.tr("Colors"), icon: "palette" },
-                { type: "slider", key: "desktop:Visualizer sensitivity", title: Translation.tr("Sensitivity (%)"), icon: "speed", percent: false },
-                { type: "slider", key: "desktop:Visualizer height", title: Translation.tr("Height"), icon: "height", percent: false },
-                { type: "slider", key: "desktop:Visualizer size", title: Translation.tr("Ring size"), icon: "radio_button_unchecked", percent: false }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Text"), icon: "text_fields", cards: [
-                { type: "toggle", key: "desktop:Text enable", title: Translation.tr("Enable"), icon: "text_fields" },
-                { type: "toggle", key: "desktop:Text shadow", title: Translation.tr("Shadow"), icon: "shadow" },
-                { type: "toggle", key: "desktop:Text auto colors", title: Translation.tr("Automatic colors"), icon: "auto_awesome" },
-                { type: "text", key: "desktop:Text content", title: Translation.tr("Text to display"), icon: "edit", w: 2 },
-                { type: "combo", key: "desktop:Text font family", title: Translation.tr("Font family"), icon: "font_download" },
-                { type: "text", key: "desktop:Text custom font", title: Translation.tr("Custom font"), icon: "edit" },
-                { type: "slider", key: "desktop:Text size", title: Translation.tr("Font size"), icon: "format_size", percent: false },
-                { type: "select", key: "desktop:Text alignment", title: Translation.tr("Alignment"), icon: "format_align_center" },
-                { type: "swatch", key: "desktop:Text color", title: Translation.tr("Color"), icon: "palette", w: 2 }
-            ]
-        },
-        {
-            page: Translation.tr("Desktop"), title: Translation.tr("Canvas"), icon: "drag_pan", cards: [
-                { type: "toggle", key: "desktop:Show alignment grid while dragging", title: Translation.tr("Alignment grid"), icon: "grid_on" },
-                { type: "toggle", key: "desktop:Show snap lines when dropping", title: Translation.tr("Snap lines"), icon: "straighten" }
             ]
         },
         {

@@ -173,11 +173,6 @@ Scope {
                         WallpaperSubmenu {}
                     }
 
-                    Component {
-                        id: widgetsSubmenu
-                        WidgetsSubmenu {}
-                    }
-
                     ColumnLayout {
                         id: rowsColumn
                         Layout.fillWidth: true
@@ -186,7 +181,6 @@ Scope {
                         Repeater {
                             model: [
                                 { icon: "format_paint", label: "Wallpaper & style", kind: "wallpaper" },
-                                { icon: "widgets", label: "Widgets", kind: "widgets" },
                                 { icon: "stacks", label: "DropShelf", kind: "dropshelf" },
                                 { icon: "video_template", label: "Live Wallpaper", kind: "live" },
                                 { icon: "settings", label: "Settings", kind: "settings" }
@@ -197,7 +191,7 @@ Scope {
                                 required property var modelData
                                 required property int index
                                 readonly property bool isFirst: index === 0
-                                readonly property bool isLast: index === 4
+                                readonly property bool isLast: index === 3
 
                                 Layout.fillWidth: true
                                 implicitHeight: 56
@@ -243,12 +237,12 @@ Scope {
                                     }
 
                                     HoverHandler {
-                                        enabled: menuRow.modelData.kind === "wallpaper" || menuRow.modelData.kind === "widgets"
+                                        enabled: menuRow.modelData.kind === "wallpaper"
                                         onHoveredChanged: {
                                             if (hovered) {
                                                 submenuCloseTimer.stop()
                                                 menuWindow.submenuAnchorY = menuCard.y + rowButton.mapToItem(menuCard, 0, 0).y
-                                                menuWindow.openSubmenuComponent = menuRow.modelData.kind === "wallpaper" ? wallpaperSubmenu : widgetsSubmenu
+                                                menuWindow.openSubmenuComponent = wallpaperSubmenu
                                             } else {
                                                 submenuCloseTimer.restart()
                                             }

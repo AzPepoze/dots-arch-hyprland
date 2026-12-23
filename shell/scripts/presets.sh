@@ -210,7 +210,6 @@ case "$action" in
         wallpaper=$(jq -r '.background.wallpaperPath // empty' "$filtered")
         lockwall=$(jq -r '.background.lockWall // empty' "$filtered")
         banner=$(jq -r '.sidebar.bannerImage // empty' "$filtered")
-        customImg=$(jq -r '.background.widgets.customImage.path // empty' "$filtered")
         avatar=$(jq -r '.profile.avatarPicture // .profile.avatarPath // empty' "$filtered")
         # avatar path may be empty or not a file
         wallpapers="[]"
@@ -226,19 +225,17 @@ case "$action" in
         fi
 
         # copy assets and build meta fields
-        meta_avatar=""; meta_banner=""; meta_custom=""; meta_lock=""
+        meta_avatar=""; meta_banner=""; meta_lock=""
         [ -n "$wallpaper" ] && collect_asset "$wallpaper" >/dev/null
         if [ -n "$lockwall" ] && [ -f "$lockwall" ]; then meta_lock=$(collect_asset "$lockwall"); fi
         if [ -n "$banner" ] && [ -f "$banner" ]; then meta_banner=$(collect_asset "$banner"); fi
-        if [ -n "$customImg" ] && [ -f "$customImg" ]; then meta_custom=$(collect_asset "$customImg"); fi
         if [ -n "$avatar" ] && [ -f "$avatar" ]; then meta_avatar=$(collect_asset "$avatar"); fi
 
         jq -n --argjson w "$wallpapers" \
               --arg avatar "$meta_avatar" --arg banner "$meta_banner" \
-              --arg custom "$meta_custom" --arg lock "$meta_lock" \
+              --arg lock "$meta_lock" \
               '{preview: "", screenshots: [], wallpapers: $w} + (if $avatar != "" then {avatar: $avatar} else {} end)
                + (if $banner != "" then {banner: $banner} else {} end)
-               + (if $custom != "" then {customImage: $custom} else {} end)
                + (if $lock != "" then {lockWall: $lock} else {} end)' > "$tmpdir/meta.json"
         jq -r '([.. | strings] + ((.background.collage.tree? // "") | try (fromjson | [.. | strings]) catch [])) | unique | .[]' "$filtered" | while IFS= read -r ref; do
             case "${ref,,}" in
