@@ -27,6 +27,7 @@ Never break these. The details of each rule, in the section it points to, rank a
    - 3+ asks: say it to me, then go on. Wait only if a question came up.
    - Unclear, or a short follow-up that can point at 2+ things ("make it constant")? Ask.
    - Questions: one option per choice, one-line effect each, all in one round.
+     - Read the text I add to a picked option too: it beats the option.
    - In a git repo: run the sync check (§8 Sync check) first; its question joins this round.
 2. **List**
    - Every ask as a numbered task list (task tool or scratch file), before other work.
@@ -322,6 +323,8 @@ Normal, plus:
 **PRs and issues**
 - PR body: summary, main changes, what was checked. No attribution (§8 Attribution).
 - Issues (my repos):
+  - Read every comment on an issue before acting on it or asking about it.
+    - Mine say what is already decided, done or being tested.
   - Search open and closed first; comment instead of duplicating.
   - Log decisions.
   - Never close by hand: `Fixes #N` in the commit closes it on merge to `main` (§8 Commits).
