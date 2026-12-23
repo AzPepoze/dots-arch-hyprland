@@ -270,6 +270,7 @@ Normal, plus:
 **Reading results**
 - Never trust a bare "verified".
 - Check reports against what I know; re-check contradictions myself.
+- Before/after screenshots: I look at them side by side myself; an agent's "no difference" is not a result.
 - **Pre-reads for me:**
   - First-pass diff review, file:line only:
     - Scope breaks, duplicates, debug leftovers, dead wiring.
