@@ -236,6 +236,7 @@ Normal, plus:
 **Every spec has**
 - Owned files and acceptance criteria.
 - 3-4 checks at most per agent, `gather` included; split longer lists.
+  - Agents with many probes put them in one script per check, and report before their turn limit.
 - Limits name the exact program or path ("don't run `qs`"), never a vague word like "shell".
 - Concrete values, never "make it look good". Can't write the values? The design isn't done.
 - Facts at the scope they were proven (one distro or case is not "all").
