@@ -259,7 +259,8 @@ Normal, plus:
 - Outside facts it depends on (env vars, config merge, paths, API behaviour) proven by a quick run first, never assumed.
 - An automated check that fails on a wrong result (logic only).
 - For UI or behaviour: the drive steps (run, click, input) and the expected result, which `implement` runs once through the repo harness.
-- My decisions quoted verbatim, and the full scope (no step dropped).
+- My report and decisions quoted verbatim, and the full scope (no step dropped).
+  - Anything I didn't say (how often, where, which browser) is marked as not said.
 - What to prepare for my check (screenshots, logs, check output).
 - Expected time (e.g. ~10 min), for the time-box.
 
@@ -283,6 +284,7 @@ Normal, plus:
   - Never take its job over unless Small.
 - **Agent stopped by a usage limit:** resume it once; if it is still blocked, ask me whether to wait or do it yourself.
   - An old limit message proves nothing later: try an agent again before saying agents are limited.
+- **News for a running agent:** I add or correct something about its job? Send it to that agent first, then reply to me.
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - **Redo:** redoing an agent's work means my spec was thin: fix the spec and re-run.
   - Do it myself only if Small.
