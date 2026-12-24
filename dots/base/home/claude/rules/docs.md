@@ -19,9 +19,11 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **Check it worked:** when the result is not obvious, the step says how to check it (the expected output).
 - **Optional last:** optional steps come after the main flow.
 - **No jumping:** no "go back to step N", no jump to another page mid-flow; links to other pages sit at the end.
+  - Exception: a download named in a step ("the latest release") is linked right there.
 - **Shortcuts are dev-only:** tool shortcuts (e.g. a build tool's `run`) only in dev docs, labelled as a shortcut.
 - **Stuck? part:** setup pages end with common errors and what to do.
 - **One way when one works:** a command that covers every platform beats per-platform alternatives.
+  - Exception: package stores (README, "Every place to get it").
 
 ## Variants and coverage
 
@@ -43,6 +45,8 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 
 - For users who download the release.
 - Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
+- **Every place to get it:** the install section shows each place the project is published (releases page, AUR, other package stores), with its link and exact command.
+  - A distro's own store comes before the install script, under its own heading.
 - No clone flags, dev tools or build steps. No dev history.
 - If there is no release (users must build): the full build steps go in the install docs.
   - The README may hold one short quick start: get the source, run the install script, run the program.
