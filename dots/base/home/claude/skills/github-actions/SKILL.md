@@ -28,6 +28,8 @@ Each workflow and job runs only for changes that can alter its result. Any other
     ```
   - `paths-ignore` is the reverse: it skips the workflow when every changed file matches.
   - One event takes only one of the two. To mix, use `paths` with `!` patterns after the positive ones.
+  - `push` and `pull_request` can share one list with a YAML anchor: `paths: &name` on the first, `paths: *name` on the second.
+    - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
   - Path filters are ignored for tag pushes, so a tag release still runs.
   - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
 - **Required checks:** a workflow skipped by path, branch or commit message leaves its check "Pending" and blocks the merge. A job skipped by `if` reports "Success".
@@ -44,6 +46,15 @@ Each workflow and job runs only for changes that can alter its result. Any other
   - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
 - **After a failure:** `gh run rerun <run-id> --failed` re-runs only the failed jobs and the jobs that depend on them.
   - Source: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
+
+## Keep workflows short
+
+- **Long commands go in a script:** a step calls a script in the repo instead of holding a long `run` block. Short commands stay inline; no script for one line.
+  - The same command in several workflows (package lists, version checks) becomes one script with an argument.
+  - A script can be run in a clean clone before the release; an inline step cannot.
+  - Moving a package list: run the old block and the new script with fake package managers that log their arguments, then compare the two logs.
+- **Check the files:** `docker run --rm -v "$PWD":/r:ro -w /r rhysd/actionlint:latest .github/workflows/*.yml`.
+  - It can report a new runner label (such as `ubuntu-26.04`) as unknown while GitHub runs it fine.
 
 ## Releases from a tag
 
