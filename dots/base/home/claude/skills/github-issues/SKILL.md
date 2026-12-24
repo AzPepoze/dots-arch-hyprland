@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: Rules for creating, updating, splitting and reading GitHub issues with gh. Use before creating, editing or commenting on an issue, or acting on one, including when the user says "create issue" or "make an issue about" something.
+description: Rules for creating, updating, splitting and reading GitHub issues with gh, and for censoring and attaching images. Use before creating, editing or commenting on an issue, or acting on one, including when the user says "create issue" or "make an issue about" something.
 ---
 
 # GitHub issues
@@ -24,6 +24,27 @@ description: Rules for creating, updating, splitting and reading GitHub issues w
 - Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
 - Log decisions.
 
+## Images
+
+- I sent an image for the issue → attach it, without asking, once it is censored.
+- Tool: `~/.claude/skills/github-issues/censor_image.py`.
+
+1. Open the image and look for private things: names, emails, home paths, account IDs, tokens, IPs, private chats or docs, faces, other windows.
+2. `censor_image.py scan <input>` lists the text it can read as `X,Y,W,H`, a `PRIVATE` mark and the word.
+   - It misses text and marks harmless words: my own look decides.
+3. `censor_image.py cover <input> <output.png> --box X,Y,W,H` (repeat `--box`), output in the scratchpad.
+   - Run it with no box when nothing is private: it still drops the metadata.
+   - It draws solid blocks. Never blur or pixelate: that can be undone.
+4. Open the output: everything private is covered, and the problem still shows.
+   - Can't cover it without hiding the problem, or not sure it is private? Ask before uploading.
+5. Attach the output, never the original:
+   - `gh issue create|edit|comment ... --attach '<output.png>#<alt text>'` (proven on `edit`, gh 2.108.0).
+   - `![alt](./<output.png>)` in the body places it; without that it goes at the end.
+   - Alt text and file name hold no private data either.
+6. Read the issue back: the body has a `github.com/user-attachments` link.
+
+- Describe only what the image clearly shows; half-hidden text is not guessed.
+
 ## Closing
 
 - Never close by hand: `Fixes #N` in the commit closes it on merge to `main`.
@@ -31,3 +52,4 @@ description: Rules for creating, updating, splitting and reading GitHub issues w
 ## Report
 
 - List each issue: number, title, created or updated.
+- Image attached: say what was covered, or that nothing was private.
