@@ -7,6 +7,7 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 ## Words
 
 - Plain words; explain every term the first time, or don't use it.
+- **Kind wording:** no heading or sentence makes the reader feel stupid (never "Stuck?").
 - Short sentences. Diagrams, tables and short bullets over paragraphs (diagram rules: `writing.md` Diagrams).
 - Commands and code: own fenced block (CLAUDE.md §9 Style).
 - Copy-paste safe: no `$` prompt; placeholders like `<output>` explained right under the block.
@@ -17,12 +18,11 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **Real path first:** the steps a real user takes, in the order they take them, numbered.
   - One action per step; real UI names in bold, checked in the code (CLAUDE.md §9 Replies, "Instructions to follow").
 - **Check it worked:** when the result is not obvious, the step says how to check it (the expected output).
-- **Optional last:** optional steps come after the main flow.
-- **No jumping:** no "go back to step N", no jump to another page mid-flow; links to other pages sit at the end.
+- **Page order:** main steps, optional steps, "Common problems", links to other pages. Skip the parts a page doesn't have.
+- **No jumping:** no "go back to step N", no jump to another page mid-flow.
   - Exception: a download named in a step ("the latest release") is linked right there.
 - **Shortcuts are dev-only:** tool shortcuts (e.g. a build tool's `run`) only in dev docs, labelled as a shortcut.
 - **Common problems part:** setup pages end with a "Common problems" section: common errors and what to do.
-  - Never name it "Stuck?" or anything else that makes the reader feel stupid.
 - **One way when one works:** a command that covers every platform beats per-platform alternatives.
   - Exception: package stores (README, "Every place to get it").
 
@@ -41,11 +41,14 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 
 - **Folders:** 6+ doc pages → group them in topic folders.
   - Moving a page updates every link and every path to it in code.
+- **File names:** lowercase with dashes (`install-linux.md`).
+- **No index page** in `docs/` or its folders: the README "More" table is the only list of pages.
 
 ## README
 
 - For users who download the release.
 - Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
+  - Help holds common problems first, then where to ask or report a bug.
 - **Every place to get it:** the install section shows each place the project is published (releases page, AUR, other package stores), with its link and exact command.
   - A distro's own store comes before the install script, under its own heading.
 - No clone flags, dev tools or build steps. No dev history.
