@@ -1,6 +1,11 @@
+---
+name: docs-rules
+description: Rules for README files, docs pages, help text and install guides that end users or new contributors read. Use before writing, editing or reviewing any of them.
+---
+
 # Docs rules
 
-Read before writing or editing docs for end users: README, `docs/`, help text, install guides. Dev docs (`docs/contributing.md`, `docs/dev/`) follow it too: their reader is new to the repo. Talking with the user lives in `writing.md`.
+Read before writing or editing docs for end users: README, `docs/`, help text, install guides. Dev docs (`docs/contributing.md`, `docs/dev/`) follow it too: their reader is new to the repo. Replies to the user: `CLAUDE.md` §8.
 
 The reader knows nothing about the project or its tools. Comfort first: they copy, paste, and it works.
 
@@ -8,15 +13,15 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 
 - Plain words; explain every term the first time, or don't use it.
 - **Kind wording:** no heading or sentence makes the reader feel stupid (never "Stuck?").
-- Short sentences. Diagrams, tables and short bullets over paragraphs (diagram rules: `writing.md` Diagrams).
-- Commands and code: own fenced block (CLAUDE.md §9 Style).
+- Short sentences. Diagrams, tables and short bullets over paragraphs (flowcharts go top to bottom, `flowchart TB`, unless 4 nodes or fewer).
+- Commands and code: own fenced block (never in a table or a sentence).
 - Copy-paste safe: no `$` prompt; placeholders like `<output>` explained right under the block.
 
 ## Flow
 
 - **Page intro:** each page starts with one line: who it is for and what they get, then what they need before step 1.
 - **Real path first:** the steps a real user takes, in the order they take them, numbered.
-  - One action per step; real UI names in bold, checked in the code (CLAUDE.md §9 Replies, "Instructions to follow").
+  - One action per step; real UI names in bold, checked in the code.
 - **Check it worked:** when the result is not obvious, the step says how to check it (the expected output).
 - **Page order:** main steps, optional steps, "Common problems", links to other pages. Skip the parts a page doesn't have.
 - **No jumping:** no "go back to step N", no jump to another page mid-flow.
@@ -34,7 +39,8 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
   - Example: install is one page; only "install libraries" differs per distro.
 - **Cover every case:** each platform the project supports gets exact copy-paste commands, then an "Other" part using upstream library names.
   - A reader stuck on a step means that step lacks exact commands.
-- **Tested means run:** a command counts as tested on a platform only when it was run there (by an agent or the user). See proven scope, CLAUDE.md §6.
+- **Tested means run:** a command counts as tested on a platform only when it was run there (by an agent or the user).
+  - Agents run them in a throwaway container or VM, or read-only ones on the host.
   - Mark "tested" / "not tested" only on parts that really differ per platform; shared steps get no label.
 
 ## Layout

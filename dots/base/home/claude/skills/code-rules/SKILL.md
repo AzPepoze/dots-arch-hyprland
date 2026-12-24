@@ -1,3 +1,8 @@
+---
+name: code-rules
+description: Rules for code design, readability, comments, logging, timing, temp tools and env files. Use before writing, reviewing or speccing code in any language.
+---
+
 # Code rules
 
 Read before writing, reviewing or speccing code.
