@@ -42,6 +42,7 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **Folders:** 6+ doc pages → group them in topic folders.
   - Moving a page updates every link and every path to it in code.
 - **File names:** lowercase with dashes (`install-linux.md`).
+  - Pages with a clear reading order may start with a number (`01-install-linux.md`).
 - **No index page** in `docs/` or its folders: the README "More" table is the only list of pages.
 
 ## README
