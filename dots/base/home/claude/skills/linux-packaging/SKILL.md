@@ -13,6 +13,11 @@ Proven facts, one per bullet, each with how it was seen.
   - Seen in a clean `archlinux:base-devel` container; the same PKGBUILD worked on a desktop that had the library.
 - makepkg uses a file that already sits next to the PKGBUILD under the `source=` name. A `-bin` package can be tested before its release exists.
 - Test a `-git` package before merge by adding `#branch=<name>` to its git source.
+- `KSXGitHub/github-actions-deploy-aur` has no `v4` tag, only full ones such as `v4.2.0`. A `@v4` reference cannot be resolved.
+  - It writes `.SRCINFO` itself, so the runner needs no `makepkg` (the Ubuntu 24.04 image does not list it).
+  - Seen with `git ls-remote --tags` and in the action's `build.sh`.
+- `makepkg` can also write a `<name>-debug-...pkg.tar.zst`. A `*.pkg.tar.zst` glob takes it too: delete it, or set `options=('!debug')`.
+  - Seen in a release build whose program was already stripped: the debug package was almost empty.
 
 ## Bundled Qt
 
@@ -24,14 +29,10 @@ Proven facts, one per bullet, each with how it was seen.
   - The Ubuntu 26.04 package is `qt6-svg-plugins`.
   - Seen as a missing logo in a portable build, fixed by installing it.
 
-## GitHub Actions
+## Package tests on CI
 
-- `KSXGitHub/github-actions-deploy-aur` has no `v4` tag, only full ones such as `v4.2.0`. A `@v4` reference cannot be resolved.
-  - It writes `.SRCINFO` itself, so the runner needs no `makepkg` (the Ubuntu 24.04 image does not list it).
-  - Seen with `git ls-remote --tags` and in the action's `build.sh`.
-- `gh api .../jobs/<id>/logs` refuses logs with colours unless `--allow-escape-sequences` is given.
-- `actions/download-artifact` can take a file from another run with `run-id` and `github-token` (needs `actions: read`).
-- Tests that check for a desktop library pass locally and fail on a runner that lacks it. Replace that check in the test.
+General CI facts live in the `github-actions` skill.
+
 - On openSUSE, `sudo` has no `/usr/local/bin` in its PATH. Call an installed program by its full path.
 - Native Steam's `steamdeps` waits for a key press on a runner. Flatpak Steam needs `Xvfb -ac` and a writable `/dev/uinput`.
 
