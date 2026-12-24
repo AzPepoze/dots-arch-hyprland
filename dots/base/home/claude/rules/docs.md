@@ -21,7 +21,8 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **No jumping:** no "go back to step N", no jump to another page mid-flow; links to other pages sit at the end.
   - Exception: a download named in a step ("the latest release") is linked right there.
 - **Shortcuts are dev-only:** tool shortcuts (e.g. a build tool's `run`) only in dev docs, labelled as a shortcut.
-- **Stuck? part:** setup pages end with common errors and what to do.
+- **Common problems part:** setup pages end with a "Common problems" section: common errors and what to do.
+  - Never name it "Stuck?" or anything else that makes the reader feel stupid.
 - **One way when one works:** a command that covers every platform beats per-platform alternatives.
   - Exception: package stores (README, "Every place to get it").
 
