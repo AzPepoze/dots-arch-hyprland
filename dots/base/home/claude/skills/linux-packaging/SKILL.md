@@ -13,7 +13,7 @@ Proven facts, one per bullet, each with how it was seen.
   - Seen in a clean `archlinux:base-devel` container; the same PKGBUILD worked on a desktop that had the library.
 - makepkg uses a file that already sits next to the PKGBUILD under the `source=` name. A `-bin` package can be tested before its release exists.
 - Test a `-git` package before merge by adding `#branch=<name>` to its git source.
-- `KSXGitHub/github-actions-deploy-aur` has no `v4` tag, only full ones such as `v4.2.0`. A `@v4` reference cannot be resolved.
+- `KSXGitHub/github-actions-deploy-aur` has only full tags such as `v4.2.0` (general rule: `github-actions` skill).
   - It writes `.SRCINFO` itself, so the runner needs no `makepkg` (the Ubuntu 24.04 image does not list it).
   - Seen with `git ls-remote --tags` and in the action's `build.sh`.
 - `makepkg` can also write a `<name>-debug-...pkg.tar.zst`. A `*.pkg.tar.zst` glob takes it too: delete it, or set `options=('!debug')`.

@@ -40,8 +40,6 @@ Each workflow and job runs only for changes that can alter its result. Any other
 - **Drop outdated runs:** `concurrency` with group `${{ github.workflow }}-${{ github.ref }}` and `cancel-in-progress: true` stops the older run when a new commit arrives.
   - Not for publish or deploy jobs: it can cancel them halfway.
   - Source: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
-- **Skip one commit:** `[skip ci]` in the commit message skips `push` and `pull_request` workflows only.
-  - Source: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
 - **Don't rebuild dependencies:** cache them with a key that holds `hashFiles('<lockfile>')`. Entries unused for 7 days are removed.
   - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
 - **After a failure:** `gh run rerun <run-id> --failed` re-runs only the failed jobs and the jobs that depend on them.
@@ -73,7 +71,6 @@ Each workflow and job runs only for changes that can alter its result. Any other
 
 - `actions/download-artifact` can take a file from another run with `run-id` and `github-token` (needs `actions: read`).
 - `gh run download <run-id> -p '<pattern>' -D <folder>` gets the built files of a run whose release failed, to test the next steps locally.
-- `gh run view <run-id> --log-failed` prints only the failed steps.
 - `gh api .../jobs/<id>/logs` refuses logs with colours unless `--allow-escape-sequences` is given.
 
 ## Runners

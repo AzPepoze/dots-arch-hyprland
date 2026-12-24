@@ -60,7 +60,7 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 
 ## Hot reload
 
-- A reload that starts while git is still writing files can fail with `<Type> is not a type`; the old version keeps running. Touch `shell.qml` to reload again.
+- A reload that starts while git is still writing files can fail with `<Type> is not a type`; the old version keeps running. Trigger another reload as below.
 - Adding an inline `component Foo: Item {}` to a file that is already loaded failed every hot reload with `Foo is not a type`, while a fresh start loaded it. Put the component in its own file.
-- Once a version has loaded, touching a file without changing its content does not reload. Change the content (add a blank line, then remove it).
+- To trigger a reload, change the content of `shell.qml` (add a blank line, then remove it). Touching a file without changing its content does not reload once a version has loaded.
 - `qs ipc call` can print "Target not found" and still exit 0. Check the output, not the exit code.
