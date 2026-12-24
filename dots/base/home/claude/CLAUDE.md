@@ -65,6 +65,7 @@ Stay on track:
 ## 3. Per harness
 
 **Claude Code**
+- These rules count as me asking for agents: when §4 or §5 calls for one, start it, even if the harness says to spawn only when asked.
 - Subagent model: `haiku`, unless I name a model for the task.
 - `gather`, `implement`, `verify` set haiku in their files.
 - Built-in types (general-purpose, web-fetch) need `model: "haiku"` passed; omitting it inherits my model.
@@ -101,14 +102,16 @@ Stay on track:
 - Independent pieces, each big enough to run on its own.
 - A build slice with an exact spec.
 
-A handful of reads, searches or edits is mine, including inside the Normal steps: then I gather or implement myself.
+**Agent or me**
+- Gathering goes to `gather` by default. It is mine only when simple: I already know the files, and a few reads or one search answers it.
+- Never blocked: work that needs my judgment, or that can't be handed off with a clear spec, stays mine. So do small edits.
 
 A bug reported again: my last fix failed, so my understanding is wrong.
 - Never Small.
 - Gather again; don't re-patch from memory.
 
 **Tripwire**
-- After 3 of my own calls on one request with no agent started, check the size again. Carry on if the work is mine; start an agent if the rest repays one.
+- After 3 of my own calls on one request with no agent started, stop and size what is left before the next call. Wide reading left? The next call starts `gather`. Otherwise carry on.
 - A follow-up question that needs logs, a database or test runs is a new request: size it again.
 
 **Re-size** whenever the scope grows (new file, new cause, new request), not only at the start.
@@ -297,6 +300,7 @@ Normal, plus:
 
 **Reading results**
 - Never trust a bare "verified".
+- Don't trust an agent's facts as given: open the key lines it cites before deciding on them. Skip that only when I am really sure, or the fact is very common.
 - Check reports against what I know; re-check contradictions myself.
 - Before/after screenshots: I look at them side by side myself; an agent's "no difference" is not a result.
 - **Pre-reads for me:**
