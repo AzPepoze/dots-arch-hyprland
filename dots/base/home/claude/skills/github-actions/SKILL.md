@@ -12,6 +12,8 @@ Proven facts, one per bullet, each with how it was seen. Package building facts 
 Each workflow and job runs only for changes that can alter its result. Check this whenever you write or edit a workflow.
 
 - **Run by folder:** a build or test workflow lists in `paths` the folders and files its result depends on. It runs when at least one changed file matches.
+  - **Docs-only changes never start CI:** leave `docs/` and the README out of the list, and end it with `!**.md` for docs inside code folders.
+    - Exception: a workflow that builds or checks the docs, or a build that reads those files.
   - Read the repo first to find them: source and test folders, build files, lockfile, scripts the workflow calls, and the workflow file itself.
   - A change to a file missing from the list does not start the workflow, so update the list when a folder is added or moved.
   - Example (use the repo's real names):
@@ -25,6 +27,7 @@ Each workflow and job runs only for changes that can alter its result. Check thi
           - '<build file>'
           - '<lockfile>'
           - '.github/workflows/<this file>.yml'
+          - '!**.md'
     ```
   - `paths-ignore` is the reverse: it skips the workflow when every changed file matches.
   - One event takes only one of the two. To mix, use `paths` with `!` patterns after the positive ones.
