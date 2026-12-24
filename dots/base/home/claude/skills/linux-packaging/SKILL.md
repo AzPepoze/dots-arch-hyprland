@@ -26,6 +26,9 @@ Proven facts, one per bullet, each with how it was seen.
 
 ## GitHub Actions
 
+- `KSXGitHub/github-actions-deploy-aur` has no `v4` tag, only full ones such as `v4.2.0`. A `@v4` reference cannot be resolved.
+  - It writes `.SRCINFO` itself, so the runner needs no `makepkg` (the Ubuntu 24.04 image does not list it).
+  - Seen with `git ls-remote --tags` and in the action's `build.sh`.
 - `gh api .../jobs/<id>/logs` refuses logs with colours unless `--allow-escape-sequences` is given.
 - `actions/download-artifact` can take a file from another run with `run-id` and `github-token` (needs `actions: read`).
 - Tests that check for a desktop library pass locally and fail on a runner that lacks it. Replace that check in the test.
