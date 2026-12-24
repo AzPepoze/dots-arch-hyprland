@@ -37,6 +37,9 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 - A binding on a text box's text is still the old value inside that box's own `onTextChanged`. Read `text` directly there.
 - A `TextField` from `QtQuick.Templates` with vertical padding cuts off its text when it is shorter than its implicit height. Set the vertical padding to 0.
 
+- `linkColor` has no effect with `Text.RichText`: links turn the default dark blue. Use `Text.StyledText`.
+  - Proved: the same text was dark blue as RichText and in the set colour as StyledText (screenshots).
+
 ## Layouts and singletons
 
 - A `Row` or `Column` skips and hides a child whose width or height is 0, with no warning. Its `x` stays 0.
@@ -47,6 +50,13 @@ Proven facts, one per bullet. Seen on QuickShell 0.3.2 with Qt 6.12.1 unless not
 - An item whose `implicitHeight` comes from a `Row`/`Column` must not give its own height to that row's children. It grows forever: 100% CPU, no log line.
 - A singleton loads only when something first reads it. Work that must run at shell start needs a reference from a file that always loads.
 - A file in the same folder (its `qmldir`) wins over an imported singleton with the same name, so calls fail only at run time (`x is not a function`). Import with a name: `import Some.Module as Shared`, then `Shared.Strings`.
+
+- A function named like a built-in property of the base type (`verticalPadding` on a `Button`) is not callable: `TypeError` at run time, and the binding keeps its default. Pick another name.
+
+## Windows
+
+- A Qt Quick window gets its alpha channel once, when its swapchain is created. Start with `color: "transparent"` and draw the background in a `Rectangle`; its opacity can then change without a restart.
+  - Source: `ensureRhi()` in https://raw.githubusercontent.com/qt/qtdeclarative/6.12/src/quick/scenegraph/qsgthreadedrenderloop.cpp
 
 ## Hot reload
 
