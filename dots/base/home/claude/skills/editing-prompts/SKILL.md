@@ -9,7 +9,7 @@ description: Where a rule or fact belongs and how to edit instruction files, ski
 
 ## Where it goes
 
-- **Repo-specific** → that repo's instructions file: `AGENTS.md` if present. Never add a `CLAUDE.md` copy or symlink next to it.
+- **Repo-specific** → that repo's root `AGENTS.md`. Only a `CLAUDE.md` there → rename it to `AGENTS.md` as part of that edit. Never keep a `CLAUDE.md` copy or symlink next to it.
 - **Global** → `~/.claude/CLAUDE.md`, kept repo-agnostic. Needed on nearly every task, a stop gate, or harmful if missed once.
 - **How-to for one kind of work** → a workflow skill such as `planning` or `delegating`.
 - **Tool or framework fact** → that tool's skill, if it passes the test in `CLAUDE.md` §10.
