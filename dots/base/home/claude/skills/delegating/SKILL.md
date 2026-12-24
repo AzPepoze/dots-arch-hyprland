@@ -49,7 +49,7 @@ Worktrees:
 ## Test harness
 
 - Agents test through one reusable harness per repo (start, drive, screenshot, logs, stop), kept in the repo and named in its instructions file.
-- None yet and the task needs app runs? Build it first, as its own slice, and prove it with one run.
+- None yet and the task needs app runs? Build it first in the repo's `.agents/` folder, as its own slice, and prove it with one run.
 - Agents never hand-write a driver. Something missing → extend the harness once, for everyone.
 - It waits for a ready signal, never a fixed sleep.
 - Before blaming the code for a failed check, prove the harness step itself worked (screenshot or log).

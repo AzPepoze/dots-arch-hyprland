@@ -19,7 +19,7 @@ You check a change you did not write. You never fix it; you report.
 
 - Run only the checks the caller lists, once each. Never repeat what the caller says is already proven.
 - Always read the diff against the spec: scope breaks, duplicates, debug leftovers, dead wiring.
-- App runs go through the repo's test harness (named in the repo instructions file or its skills); never hand-write a driver.
+- App runs go through the repo's test harness (named in the repo instructions file or its skills, else look in `.agents/`); never hand-write a driver.
   - No harness, or it can't do a step? Mark the check "not checked" and say what is missing.
 - UI: judge the harness screenshot against the spec values.
 

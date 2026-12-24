@@ -47,7 +47,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 ## Test
 
 After the build, run the spec's check once before reporting:
-1. UI or behaviour: follow its drive steps through the repo's test harness (named in the repo instructions file or its skills).
+1. UI or behaviour: follow its drive steps through the repo's test harness (named in the repo instructions file or its skills, else look in `.agents/`).
    - Never hand-write a driver, launch script or screenshot script.
    - No harness, or it can't do a step? Stop and report what is missing.
 2. Wrong result? Fix it within the spec and re-run once.
