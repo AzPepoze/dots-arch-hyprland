@@ -1,11 +1,49 @@
 ---
 name: github-actions
-description: Facts about GitHub Actions CI and release workflows (tags, re-runs, checkout, artifacts, logs, runners) and the gh commands around them. Use when writing, fixing or testing a workflow, when tagging a release, or when a CI job fails.
+description: Facts about GitHub Actions CI and release workflows (skipping needless runs, path filters, concurrency, caching, tags, re-runs, checkout, artifacts, logs, runners) and the gh commands around them. Use when writing, fixing or testing a workflow, when tagging a release, when a CI job fails, or when CI runs too often or too long.
 ---
 
 # github-actions
 
 Proven facts, one per bullet, each with how it was seen. Package building facts live in the `linux-packaging` skill.
+
+## Run only when needed
+
+Each workflow and job runs only for changes that can alter its result. Check this whenever you write or edit a workflow.
+
+- **Run by folder:** a build or test workflow lists in `paths` the folders and files its result depends on. It runs when at least one changed file matches.
+  - Read the repo first to find them: source and test folders, build files, lockfile, scripts the workflow calls, and the workflow file itself.
+  - A change to a file missing from the list does not start the workflow, so update the list when a folder is added or moved.
+  - Example (use the repo's real names):
+    ```yaml
+    on:
+      push:
+        branches: [main]
+        paths:
+          - 'src/**'
+          - 'tests/**'
+          - '<build file>'
+          - '<lockfile>'
+          - '.github/workflows/<this file>.yml'
+    ```
+  - `paths-ignore` is the reverse: it skips the workflow when every changed file matches.
+  - One event takes only one of the two. To mix, use `paths` with `!` patterns after the positive ones.
+  - Path filters are ignored for tag pushes, so a tag release still runs.
+  - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+- **Required checks:** a workflow skipped by path, branch or commit message leaves its check "Pending" and blocks the merge. A job skipped by `if` reports "Success".
+  - For a required check, let the workflow start and skip its heavy jobs with `if`.
+  - Source: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+- **No double runs:** `pull_request` already runs on every new commit of the PR. A `push` trigger with no branch filter runs for the same commit again, so limit it to the main branch.
+  - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+- **Drop outdated runs:** `concurrency` with group `${{ github.workflow }}-${{ github.ref }}` and `cancel-in-progress: true` stops the older run when a new commit arrives.
+  - Not for publish or deploy jobs: it can cancel them halfway.
+  - Source: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+- **Skip one commit:** `[skip ci]` in the commit message skips `push` and `pull_request` workflows only.
+  - Source: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
+- **Don't rebuild dependencies:** cache them with a key that holds `hashFiles('<lockfile>')`. Entries unused for 7 days are removed.
+  - Source: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+- **After a failure:** `gh run rerun <run-id> --failed` re-runs only the failed jobs and the jobs that depend on them.
+  - Source: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
 
 ## Releases from a tag
 
