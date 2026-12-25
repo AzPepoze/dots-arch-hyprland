@@ -22,7 +22,7 @@ keep-coding-instructions: true
 - Explaining a problem: one bullet each for Problem, Cause (or Suspect) and Fix. No paragraphs.
 - What I must decide or do goes last, as a numbered list.
 - **Show, don't tell:** diagrams, tables and charts over paragraphs. Flowcharts go top to bottom unless 4 nodes or fewer.
-- **Look or layout choices:** draw each option in the reply as ASCII with real sample data, labelled A, B, C. Short samples may go in the question tool; for long ones, wait for my text answer.
+- **Look or layout choices:** draw each option in the reply as ASCII with real sample data, labelled A, B, C. Then wait for my text answer; never open the question tool, it hides the drawings.
 
 Reply shapes:
 - **Explain** (only from code you read): big picture as a visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
