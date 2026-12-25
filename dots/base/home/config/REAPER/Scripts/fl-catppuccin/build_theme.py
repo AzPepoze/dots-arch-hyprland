@@ -22,6 +22,11 @@ THEME_NAME = "FL_Catppuccin"
 STOCK_NAME = "Default_7.0"
 SWELL_DEFAULTS = Path("/usr/lib/REAPER/libSwell.colortheme")
 
+MIDDLE_SCALE = 1.25
+MIDDLE_SCALE_FROM = 1.2
+STOCK_MIDDLE_SCALE = 1.5
+STOCK_MIDDLE_FROM = 1.34
+
 ACCENT = "#f5c2e7"
 ACCENT_DIM = "#c79bbb"
 GREEN = "#a6e3a1"
@@ -133,6 +138,18 @@ RTCONFIG_REPLACEMENTS = [
     (r"\b0 254 149\b", "166 227 161"),
     (r"\b42 168 116\b", "166 227 161"),
 ]
+MIDDLE_PERCENT = round(MIDDLE_SCALE * 100)
+MIDDLE_RTCONFIG_REPLACEMENTS = [
+    (r"\b150%_", f"{MIDDLE_PERCENT}%_"),
+    (r'"150"', f'"{MIDDLE_PERCENT}"'),
+    (r"Scale\{0\}==1\.5\b", f"Scale{{0}}=={MIDDLE_SCALE}"),
+    (r"(?m)^(draw\w+\s+(?:[ABC]\s+)?)1\.5\b", rf"\g<1>{MIDDLE_SCALE}"),
+    (r"misc_dpi_translate 134 150\b", f"misc_dpi_translate {round(MIDDLE_SCALE_FROM * 100)} {MIDDLE_PERCENT}"),
+    (rf"(?m)^(layout_dpi_translate.*\s){re.escape(str(STOCK_MIDDLE_FROM))}\b", rf"\g<1>{MIDDLE_SCALE_FROM}"),
+]
+FONTS_PER_SCALE = 5
+VERTICAL_STATES = re.compile(r"fxlist|fxparm|sendlist")
+
 PANEL_DEFAULTS = {
     "tcp": 48,
     "mcp": 48,
@@ -284,6 +301,100 @@ def recolor_image(name, data):
     return output.getvalue()
 
 
+def has_guides(rgb):
+    magenta = (rgb == (255, 0, 255)).all(axis=-1)
+    yellow = (rgb == (255, 255, 0)).all(axis=-1)
+    border = magenta[0].any() or magenta[-1].any() or magenta[:, 0].any() or magenta[:, -1].any()
+    return bool(border or yellow[0, 0] or yellow[-1, -1])
+
+
+def resize_guide_line(line, new_length):
+    old_length = len(line)
+    ratio = new_length / old_length
+    resized = np.zeros((new_length, 4), np.uint8)
+    changes = np.flatnonzero((line[1:] != line[:-1]).any(axis=1)) + 1
+    runs = zip([0, *changes], [*changes, old_length])
+    for start, end in sorted(runs, key=lambda run: line[run[0]][3]):
+        new_start = min(round(start * ratio), new_length - 1)
+        new_end = max(round(end * ratio), new_start + 1)
+        resized[new_start:new_end] = line[start]
+    return resized
+
+
+def count_states(name, width, height):
+    """Frames are resized one by one so they stay equal and don't bleed."""
+    if "stack" in name and height % width == 0:
+        return 1, height // width
+    if VERTICAL_STATES.search(name) and height % 3 == 0 and height > 1.5 * width:
+        return 1, 3
+    if width % 3 == 0 and width > 1.5 * height:
+        return 3, 1
+    return 1, 1
+
+
+def resize_frames(name, pixels, ratio):
+    height, width = pixels.shape[:2]
+    columns, rows = count_states(name, width, height)
+    size = (max(1, round(width // columns * ratio)), max(1, round(height // rows * ratio)))
+    lines = []
+    for row in np.split(pixels, rows, axis=0):
+        frames = [
+            np.array(Image.fromarray(frame).convert("RGBa").resize(size, Image.Resampling.BOX).convert("RGBA"))
+            for frame in np.split(row, columns, axis=1)
+        ]
+        lines.append(np.concatenate(frames, axis=1))
+    return np.concatenate(lines, axis=0)
+
+
+def resize_image(name, data, ratio):
+    image = Image.open(io.BytesIO(data))
+    pixels = np.array(image.convert("RGBA"))
+    if has_guides(pixels[..., :3]):
+        content = resize_frames(name, pixels[1:-1, 1:-1], ratio)
+        height, width = content.shape[:2]
+        resized = np.zeros((height + 2, width + 2, 4), np.uint8)
+        resized[1:-1, 1:-1] = content
+        for edge in (0, -1):
+            resized[edge, 1:-1] = resize_guide_line(pixels[edge, 1:-1], width)
+            resized[1:-1, edge] = resize_guide_line(pixels[1:-1, edge], height)
+            for side in (0, -1):
+                resized[edge, side] = pixels[edge, side]
+    else:
+        resized = resize_frames(name, pixels, ratio)
+    output = io.BytesIO()
+    Image.fromarray(resized).convert(image.mode).save(output, "PNG")
+    return output.getvalue()
+
+
+def middle_scale_image(name, stock_middle, stock_double):
+    same_at_every_scale = Image.open(io.BytesIO(stock_middle)).size == Image.open(io.BytesIO(stock_double)).size
+    if same_at_every_scale:
+        return stock_middle
+    return resize_image(name, stock_double, MIDDLE_SCALE / 2)
+
+
+def font_height(font):
+    return int.from_bytes(bytes.fromhex(font[:8]), "little", signed=True)
+
+
+def with_font_height(font, height):
+    """The last byte is a checksum: the sum of all bytes before it."""
+    body = height.to_bytes(4, "little", signed=True) + bytes.fromhex(font[8:-2])
+    return (body + bytes([sum(body) % 256])).hex().upper()
+
+
+def resize_middle_fonts(text):
+    fonts = dict(re.findall(r"(?m)^user_font(\d+)=(\w+)$", text))
+    progress = (MIDDLE_SCALE - 1) / (STOCK_MIDDLE_SCALE - 1)
+    for index in range(1, FONTS_PER_SCALE + 1):
+        slot = str(index + FONTS_PER_SCALE)
+        small = font_height(fonts[str(index)])
+        stock = font_height(fonts[slot])
+        height = round(small + (stock - small) * progress)
+        text = text.replace(f"user_font{slot}={fonts[slot]}", f"user_font{slot}={with_font_height(fonts[slot], height)}")
+    return text
+
+
 def recolor_theme_value(key, value):
     number = int(value) & 0xFFFFFFFF
     if key in THEME_COLORS:
@@ -322,7 +433,7 @@ def set_parameter_default(text, name, value):
 
 
 def recolor_rtconfig(text):
-    for pattern, replacement in RTCONFIG_REPLACEMENTS:
+    for pattern, replacement in RTCONFIG_REPLACEMENTS + MIDDLE_RTCONFIG_REPLACEMENTS:
         text = re.sub(pattern, replacement, text)
     prefixes = {f"{panel}Bg": gray for panel, gray in PANEL_DEFAULTS.items()}
     for prefix, gray in (prefixes | TRANSPORT_DEFAULTS).items():
@@ -342,7 +453,7 @@ def convert_entry(name, data):
     if name.endswith("rtconfig.txt"):
         return recolor_rtconfig(data.decode()).encode()
     if name.endswith(".ReaperTheme"):
-        return recolor_theme_file(data.decode()).encode()
+        return resize_middle_fonts(recolor_theme_file(data.decode())).encode()
     return data
 
 
@@ -353,7 +464,12 @@ def write_theme(stock_zip, theme_zip):
                 if entry.is_dir():
                     continue
                 name = entry.filename.replace(f"{STOCK_NAME}_unpacked", THEME_NAME)
-                theme.writestr(name, convert_entry(name, stock.read(entry)))
+                data = stock.read(entry)
+                if "/150/" in name:
+                    double = stock.read(entry.filename.replace("/150/", "/200/"))
+                    data = middle_scale_image(Path(name).name, data, double)
+                    name = name.replace("/150/", f"/{MIDDLE_PERCENT}/")
+                theme.writestr(name, convert_entry(name, data))
 
 
 def write_swell_colors(target):
