@@ -6,6 +6,19 @@
   "skillOverrides": {
     "scrutinize": "off"
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context was just compacted. Before any other work: read ~/.claude/CLAUDE.md in full, reload the skills this task needs, and re-read the task list. Then re-size what is left (§4) and give agents the parts that are theirs.'"
+          }
+        ]
+      }
+    ]
+  },
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline.sh",
