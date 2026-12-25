@@ -34,6 +34,7 @@ Proven facts, one per bullet, each with how it was seen.
 General CI facts live in the `github-actions` skill.
 
 - On openSUSE, `sudo` has no `/usr/local/bin` in its PATH. Call an installed program by its full path.
+- In a clean Arch container, `makepkg -s --noconfirm` on a package that needs umu-launcher picks nvidia-utils as the Vulkan driver (a large download). Install vulkan-swrast and lib32-vulkan-swrast first.
 - Native Steam's `steamdeps` waits for a key press on a runner. Flatpak Steam needs `Xvfb -ac` and a writable `/dev/uinput`.
 
 ## Flatpak Steam
