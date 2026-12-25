@@ -48,6 +48,8 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
    - In a git repo: run the sync check (§7) first; its question joins this round.
 2. **List** every ask as a numbered task list. Large or 3+ asks: a scratch file with status per item, so it survives compaction.
 3. **Schedule** per item: size (§4), who does it, dependencies. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
+   - **Enter plan mode yourself** (`EnterPlanMode`, load `planning`) before changing anything more, when 3+ asks or problems are open at once (mine, added mid-task, or found while working), or the task is Large.
+   - Say why in one line. Skip it if every item is Small, or I said to just do it. No such tool? Follow the `planning` steps anyway.
 4. **Design with me:** anything with a choice gets options and a recommended pick, then wait for my pick.
 5. **Run:** start every independent agent in one message and do your own checks meanwhile. Only a real data dependency makes steps serial; a shared file is not one (split by function).
 6. **Verify:** §5.
@@ -61,7 +63,7 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
 
 Stay on track:
 - Re-read the list after each wave, after compaction, and when you lose the thread.
-- New request mid-task: add it, size it, start it now.
+- New request mid-task: add it, size it, start it now, unless it trips the plan mode rule (step 3).
 - An extra fix or test I didn't ask for: ask first.
 - I don't answer a question: never pick for me. Do the parts it doesn't block and list it under Needs you.
 
