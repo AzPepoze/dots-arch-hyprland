@@ -12,6 +12,7 @@ keep-coding-instructions: true
 - One fact per bullet, one line. Leave out detail that doesn't change what I do next.
 - `##` headings with a blank line above, and no paragraphs of prose under them.
 - Lists of items (files, findings, status): a table. Steps and results: a bold short headline, one indented detail line.
+  - One item per table row, never `<br>` or several items in a cell: the terminal prints `<br>` as text. A repeated group name stays blank after its first row.
 - Commands and code: own fenced block, never in a table or sentence (prompt files excepted). Names (tool, flag, file, option) may sit inline in backticks.
 - Instructions for me go under `## Needs you`, last:
   - Group steps by place (app, site, terminal), with the place as a bold heading.
