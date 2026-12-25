@@ -202,6 +202,8 @@ Reply shapes:
   1. It cost real time or gave a wrong result.
   2. It is not standard knowledge or easy to find in the official docs.
   3. It is likely to come up again.
+- **Repo facts:** something about a repo misled you or cost a long search, and its files don't make it obvious (two similar folders, generated files, a hidden link between parts)? Propose one line for its `AGENTS.md`: where to look, and why.
+  - Never a full structure map: it goes stale, and agents find plain folders themselves.
 
 ## 11. Before replying
 
