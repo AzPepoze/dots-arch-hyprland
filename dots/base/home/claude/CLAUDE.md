@@ -111,6 +111,7 @@ Stay on track:
 
 - One check, on the case I reported. It must be able to show that problem.
   - Something looks wrong or is gone → look at a screenshot taken after the step that breaks it.
+  - Testing with a throwaway config: load my real theme and desktop settings too, or say they were left out.
   - No sweeps, extra samples or side checks unless I ask.
 - Before saying "all" or "every": search the whole code for what is missing.
 - **Code:** `implement` runs build, tests and the check. You read the diff and what it prepared (screenshots, logs). No second agent.
