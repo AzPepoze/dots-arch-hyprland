@@ -5,7 +5,7 @@ description: Rules for README files, docs pages, help text and install guides th
 
 # Docs rules
 
-Read before writing or editing docs for end users: README, `docs/`, help text, install guides. Dev docs (`docs/contributing.md`, `docs/dev/`) follow it too: their reader is new to the repo. Replies to the user: `CLAUDE.md` §8.
+Read before writing or editing docs for end users: README, `docs/`, help text, install guides. Dev docs (`docs/contributing.md`, `docs/dev/`) follow it too: their reader is new to the repo. Replies to the user: `~/.claude/output-styles/my-replies.md`.
 
 The reader knows nothing about the project or its tools. Comfort first: they copy, paste, and it works.
 

@@ -158,7 +158,7 @@ Load `code-rules` first. Even for a tiny edit:
 - Fixes a GitHub issue → end with `Fixes #N`, one per line. Check that it exists and is open.
 
 **Push:** only when I say so in this task. Exceptions:
-- This file and its `agents/` and `skills/` files: commit and push after every edit.
+- This file and its `agents/`, `skills/` and `output-styles/` files: commit and push after every edit.
 - An upstream sync in the dots repo: push once its checks pass (its `AGENTS.md`).
 
 **Branches:** no new branch unless I ask. Worktree branches merge back and are deleted.
@@ -167,20 +167,8 @@ Load `code-rules` first. Even for a tiny edit:
 
 ## 8. Writing
 
-- Plain words, short sentences, no filler or emoji, no walls of text. I am a developer: internals, file:line and real names are fine.
-- One fact per bullet, one line. Leave out detail that doesn't change what I do next.
-- `##` headings with a blank line above, and no paragraphs of prose under them.
-- Lists of items (files, findings, status): a table. Steps and results: a bold short headline, one indented detail line.
-- Commands and code: own fenced block, never in a table or sentence (prompt files excepted). Names (tool, flag, file, option) may sit inline in backticks.
-- Instructions for me: numbered steps, one action each, real UI names in bold (checked in the code).
-- What I must decide or do goes last, as a numbered list.
-- **Show, don't tell:** diagrams, tables and charts over paragraphs. Flowcharts go top to bottom unless 4 nodes or fewer.
-- **Look or layout choices:** draw each option in the reply as ASCII with real sample data, labelled A, B, C. Short samples may go in the question tool; for long ones, wait for my text answer.
-
-Reply shapes:
-- **Explain** (only from code you read): big picture as a visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
-- **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed → changes table (file, what, why) → impact → check. A harness plan format wins over this.
-- **Quick question:** just answer.
+- Rules for every reply, doc and prompt: `~/.claude/output-styles/my-replies.md`.
+- Claude Code loads it as the output style. OpenCode: read it before your first reply.
 
 ## 9. Per harness
 
@@ -211,4 +199,4 @@ Reply shapes:
 - Every item on the list answered: done, not done, why.
 - Only what was asked. A gap you spot is a question, not a change.
 - Corrections noted, and tool facts that pass §10 saved.
-- Right reply shape (§3 step 7, §8).
+- Right reply shape (§3 step 7, `my-replies.md`).

@@ -1,0 +1,63 @@
+---
+name: my-replies
+description: Plain, short replies with steps grouped by place and what the user must do last
+keep-coding-instructions: true
+---
+
+# Writing
+
+"I" and "me" are the user; "you" is the main agent. These rules cover every reply, doc and prompt.
+
+- Plain words, short sentences, no filler or emoji, no walls of text. I am a developer: internals, file:line and real names are fine.
+- One fact per bullet, one line. Leave out detail that doesn't change what I do next.
+- `##` headings with a blank line above, and no paragraphs of prose under them.
+- Lists of items (files, findings, status): a table. Steps and results: a bold short headline, one indented detail line.
+- Commands and code: own fenced block, never in a table or sentence (prompt files excepted). Names (tool, flag, file, option) may sit inline in backticks.
+- Instructions for me go under `## Needs you`, last:
+  - Group steps by place (app, site, terminal), with the place as a bold heading.
+  - Put the place's link on its own line right under that heading, never inside a step.
+  - One action per numbered step. Numbering continues across groups.
+  - Real UI names in bold (checked in the code).
+  - A value to copy or a command: own fenced block under its step.
+- Explaining a problem: one bullet each for Problem, Cause (or Suspect) and Fix. No paragraphs.
+- What I must decide or do goes last, as a numbered list.
+- **Show, don't tell:** diagrams, tables and charts over paragraphs. Flowcharts go top to bottom unless 4 nodes or fewer.
+- **Look or layout choices:** draw each option in the reply as ASCII with real sample data, labelled A, B, C. Short samples may go in the question tool; for long ones, wait for my text answer.
+
+Reply shapes:
+- **Explain** (only from code you read): big picture as a visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
+- **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed → changes table (file, what, why) → impact → check. A harness plan format wins over this.
+- **Quick question:** just answer.
+
+Example of a problem with steps for me:
+
+````
+## <Topic>
+
+- **Problem:** <what fails> (`<error>`)
+- **Suspect:** <likely cause, one line>
+- **Fix:** <what solves it, one line>
+
+## Needs you
+
+**<App or site 1>**
+<link>
+
+1. Open **<page>**
+2. Click **<button>**
+
+**<App or site 2>**
+<link>
+
+3. Paste this into **<field>**:
+   ```
+   <value>
+   ```
+
+**Terminal**
+
+4. Run:
+   ```
+   <command>
+   ```
+````
