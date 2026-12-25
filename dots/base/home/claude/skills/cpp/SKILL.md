@@ -1,11 +1,11 @@
 ---
-name: cpp-class-layout
-description: Layout rules for C++ classes and their .cpp files (section order, member order, matching function order). Use when writing, reviewing or reordering a C++ class or header.
+name: cpp
+description: Layout rules for C++ classes, their .cpp files (section order, member order, matching function order) and test files. Use when writing, reviewing or reordering a C++ class or header, or when adding, naming or moving a C++ test.
 ---
 
-# C++ class layout
+# C++
 
-## Header
+## Class header
 
 - One block per access level, in this order: `public`, `protected`, `private`.
   - Each label appears once per class.
@@ -26,3 +26,13 @@ description: Layout rules for C++ classes and their .cpp files (section order, m
 - Member functions can move freely: inline bodies see every member of the class.
 - Data members keep their relative order: they are initialized in declaration order, not in the order of the initializer list.
   - Source: https://en.cppreference.com/w/cpp/language/constructor (Initialization order)
+
+## Test files
+
+- Tests live in `tests/`, which mirrors `src/`: same subfolders, same file name plus `_test`.
+  ```
+  src/audio/decoder.cpp
+  tests/audio/decoder_test.cpp
+  ```
+- Name them `*_test.cpp`, not `tst_*` or `test_*`.
+- Moving or renaming a source file moves its test in the same change.
