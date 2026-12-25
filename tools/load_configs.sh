@@ -117,7 +117,7 @@ main() {
 			--skip-cursor)
 				skip_cursor=true
 				;;
-			--full|--force-config)
+			--force-config)
 				FORCE_CONFIG=true
 				;;
 			--post)
