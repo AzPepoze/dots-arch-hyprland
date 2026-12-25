@@ -15,9 +15,7 @@ Scope {
 
     property var actionForCorner: ({
         [RoundCorner.CornerEnum.TopLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
-        [RoundCorner.CornerEnum.BottomLeft]: () => GlobalStates.toggleState(Config.options.sidebar.cornerOpen.bottomLeftAction),
-        [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen,
-        [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.toggleState(Config.options.sidebar.cornerOpen.bottomRightAction)
+        [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
     })
 
     component CornerPanelWindow: PanelWindow {
@@ -28,7 +26,7 @@ Scope {
             && (Config.options.appearance.fakeScreenRounding === 1 || (Config.options.appearance.fakeScreenRounding === 2 && !fullscreen))
         readonly property real frameInset: Config.options.bar.frameThickness
         readonly property bool showFrameCorner: Config.options.bar.showFrame && !fullscreen
-        visible: showFakeRounding || Config.options.sidebar.cornerOpen.enable || showFrameCorner
+        visible: showFakeRounding || sidebarCornerOpenInteractionLoader.active || showFrameCorner
         property var corner
 
         exclusionMode: ExclusionMode.Ignore
@@ -69,14 +67,14 @@ Scope {
                 id: sidebarCornerOpenInteractionLoader
                 active: {
                     if (!Config.options.sidebar.cornerOpen.enable) return false;
+                    if (cornerWidget.isBottom) return false;
                     if (cornerPanelWindow.fullscreen) return false;
                     return true;
                 }
                 anchors {
-                    top: (cornerWidget.isTopLeft || cornerWidget.isTopRight) ? parent.top : undefined
-                    bottom: (cornerWidget.isBottomLeft || cornerWidget.isBottomRight) ? parent.bottom : undefined
-                    left: (cornerWidget.isLeft) ? parent.left : undefined
-                    right: (cornerWidget.isTopRight || cornerWidget.isBottomRight) ? parent.right : undefined
+                    top: parent.top
+                    left: cornerWidget.isLeft ? parent.left : undefined
+                    right: cornerWidget.isRight ? parent.right : undefined
                 }
 
                 sourceComponent: FocusedScrollMouseArea {
@@ -85,16 +83,14 @@ Scope {
                     implicitHeight: Config.options.sidebar.cornerOpen.cornerRegionHeight
                     hoverEnabled: true
                     onPositionChanged: {
-                        if (cornerWidget.isBottom) return;
                         if (!Config.options.sidebar.cornerOpen.clicklessCornerEnd || !Config.options.sidebar.cornerOpen.clickless) return;
                         const verticalOffset = Config.options.sidebar.cornerOpen.clicklessCornerVerticalOffset;
                         const correctX = (cornerWidget.isRight && mouseArea.mouseX >= mouseArea.width - 2) || (cornerWidget.isLeft && mouseArea.mouseX <= 2);
-                        const correctY = (cornerWidget.isTop && mouseArea.mouseY > verticalOffset || cornerWidget.isBottom && mouseArea.mouseY < mouseArea.height - verticalOffset);
+                        const correctY = mouseArea.mouseY > verticalOffset;
                         if (correctX && correctY)
                             screenCorners.actionForCorner[cornerPanelWindow.corner]();
                     }
                     onEntered: {
-                        if (cornerWidget.isBottom) return;
                         if (Config.options.sidebar.cornerOpen.clickless)
                             screenCorners.actionForCorner[cornerPanelWindow.corner]();
                     }

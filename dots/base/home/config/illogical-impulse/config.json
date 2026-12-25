@@ -565,9 +565,6 @@
         },
         "bottomGroup": true,
         "cornerOpen": {
-            "bottom": false,
-            "bottomLeftAction": "sessionOpen",
-            "bottomRightAction": "sidebarRightOpen",
             "clickless": false,
             "clicklessCornerEnd": true,
             "clicklessCornerVerticalOffset": 1,

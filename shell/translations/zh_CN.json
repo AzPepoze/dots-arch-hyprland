@@ -400,7 +400,6 @@
   "Left": "左侧",
   "Tip: right-clicking a group\nalso expands it": "提示：右键点击一个分组\n也可将其展开",
   "Change any time later with /dark, /light, /wallpaper in the launcher\nIf the shell's colors aren't changing:\n    1. Open the right sidebar with Super+N\n    2. Click \"Reload Hyprland & Quickshell\" in the top-right corner": "稍后可在启动器中通过 /dark、/light、/wallpaper 随时更改\n如果 Shell 的配色没有变化：\n    1. 用 Super+N 打开右侧边栏\n    2. 点击右上角的“重新加载 Hyprland 与 Quickshell”",
-  "Place at bottom": "放置在底部",
   "Allows you to open sidebars by clicking or hovering screen corners regardless of bar position": "无论条栏位置，都允许通过点击或悬停在屏幕角落来打开侧边栏",
   "Positioning": "位置",
   "Disconnect": "断开连接",

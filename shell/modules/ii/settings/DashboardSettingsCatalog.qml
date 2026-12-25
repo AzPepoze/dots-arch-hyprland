@@ -168,8 +168,6 @@ QtObject {
         "interface:Weeb policy": { type: "select", get: () => Config.options.policies.weeb, set: v => { Config.options.policies.weeb = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Closet"), icon: "ev_shadow", value: 2 }] },
         "interface:Overview order horizontal": { type: "select", get: () => Config.options.overview.orderRightLeft, set: v => { Config.options.overview.orderRightLeft = v; }, options: [{ displayName: Translation.tr("Left to right"), icon: "arrow_forward", value: 0 }, { displayName: Translation.tr("Right to left"), icon: "arrow_back", value: 1 }] },
         "interface:Overview order vertical": { type: "select", get: () => Config.options.overview.orderBottomUp, set: v => { Config.options.overview.orderBottomUp = v; }, options: [{ displayName: Translation.tr("Top-down"), icon: "arrow_downward", value: 0 }, { displayName: Translation.tr("Bottom-up"), icon: "arrow_upward", value: 1 }] },
-        "interface:Hot corner bottom-left": { type: "select", get: () => Config.options.sidebar.cornerOpen.bottomLeftAction, set: v => { Config.options.sidebar.cornerOpen.bottomLeftAction = v; }, get options() { return GlobalStates.hotCornerOptions; } },
-        "interface:Hot corner bottom-right": { type: "select", get: () => Config.options.sidebar.cornerOpen.bottomRightAction, set: v => { Config.options.sidebar.cornerOpen.bottomRightAction = v; }, get options() { return GlobalStates.hotCornerOptions; } },
         "interface:Border color": { type: "select", get: () => Config.options.settings.borderColor, set: v => { Config.options.settings.borderColor = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer0Border"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
         "interface:Floating image source": { type: "text", get: () => Config.options.overlay.floatingImage.imageSource, set: v => { Config.options.overlay.floatingImage.imageSource = v; } },
         "interface:Crosshair code": { type: "text", get: () => Config.options.crosshair.code, set: v => { Config.options.crosshair.code = v; } },
@@ -361,15 +359,12 @@ QtObject {
             page: Translation.tr("Interface"), title: Translation.tr("Hot Corners"), icon: "call_to_action", cards: [
                 { type: "toggle", key: "interface:Hot Corners/Enable", title: Translation.tr("Enable"), icon: "call_to_action" },
                 { type: "toggle", key: "interface:Hover to trigger", title: Translation.tr("Hover to trigger"), icon: "ads_click" },
-                { type: "toggle", key: "interface:Place at bottom", title: Translation.tr("Place at bottom"), icon: "position_bottom_left" },
                 { type: "toggle", key: "interface:Value scroll", title: Translation.tr("Value scroll"), icon: "unfold_more" },
                 { type: "toggle", key: "interface:Visualize region", title: Translation.tr("Visualize region"), icon: "visibility" },
                 { type: "toggle", key: "interface:Force hover at absolute corner", title: Translation.tr("Absolute corner"), icon: "crop_free" },
                 { type: "spin", key: "interface:Vertical offset", title: Translation.tr("Vertical offset"), icon: "vertical_align_center" },
                 { type: "spin", key: "interface:Region width", title: Translation.tr("Region width"), icon: "width" },
-                { type: "spin", key: "interface:Region height", title: Translation.tr("Region height"), icon: "height" },
-                { type: "combo", key: "interface:Hot corner bottom-left", title: Translation.tr("Bottom-left"), icon: "position_bottom_left" },
-                { type: "combo", key: "interface:Hot corner bottom-right", title: Translation.tr("Bottom-right"), icon: "position_bottom_right" }
+                { type: "spin", key: "interface:Region height", title: Translation.tr("Region height"), icon: "height" }
             ]
         },
         {

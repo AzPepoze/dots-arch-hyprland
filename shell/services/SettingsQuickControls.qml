@@ -137,7 +137,6 @@ Singleton {
         "interface:Microphone": root.optionSwitch("sidebar.quickSliders.showMic"),
         "interface:Hot Corners/Enable": root.optionSwitch("sidebar.cornerOpen.enable"),
         "interface:Hover to trigger": root.optionSwitch("sidebar.cornerOpen.clickless"),
-        "interface:Place at bottom": root.optionSwitch("sidebar.cornerOpen.bottom"),
         "interface:Value scroll": root.optionSwitch("sidebar.cornerOpen.valueScroll"),
         "interface:Visualize region": root.optionSwitch("sidebar.cornerOpen.visualize"),
         "interface:Force hover at absolute corner": root.optionSwitch("sidebar.cornerOpen.clicklessCornerEnd"),

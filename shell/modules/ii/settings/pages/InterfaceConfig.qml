@@ -537,12 +537,6 @@ ContentPage {
                         onCheckedChanged: { Config.options.sidebar.cornerOpen.clickless = checked }
                     }
                     ConfigSwitch {
-                        buttonIcon: "vertical_align_bottom"
-                        text: Translation.tr("Place at bottom")
-                        checked: Config.options.sidebar.cornerOpen.bottom
-                        onCheckedChanged: { Config.options.sidebar.cornerOpen.bottom = checked }
-                    }
-                    ConfigSwitch {
                         buttonIcon: "unfold_more_double"
                         text: Translation.tr("Value scroll")
                         checked: Config.options.sidebar.cornerOpen.valueScroll
@@ -582,31 +576,6 @@ ContentPage {
                         value: Config.options.sidebar.cornerOpen.cornerRegionHeight
                         from: 1; to: 300; stepSize: 1
                         onValueChanged: { Config.options.sidebar.cornerOpen.cornerRegionHeight = value }
-                    }
-                }
-            }
-            ContentSubsection {
-                title: Translation.tr("Bottom")
-                GroupedList {
-                    ConfigComboBox {
-                        Layout.fillWidth: true
-                        buttonIcon: "position_bottom_left"
-                        text: Translation.tr("Bottom-left")
-                        textRole: "displayName"
-                        fieldWidth: 50
-                        model: GlobalStates.hotCornerOptions
-                        currentValue: Config.options.sidebar.cornerOpen.bottomLeftAction
-                        onSelected: newValue => { Config.options.sidebar.cornerOpen.bottomLeftAction = newValue }
-                    }
-                    ConfigComboBox {
-                        Layout.fillWidth: true
-                        buttonIcon: "position_bottom_right"
-                        text: Translation.tr("Bottom-right")
-                        textRole: "displayName"
-                        fieldWidth: 55
-                        model: GlobalStates.hotCornerOptions
-                        currentValue: Config.options.sidebar.cornerOpen.bottomRightAction
-                        onSelected: newValue => { Config.options.sidebar.cornerOpen.bottomRightAction = newValue }
                     }
                 }
             }
