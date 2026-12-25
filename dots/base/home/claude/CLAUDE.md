@@ -19,6 +19,9 @@ Never break these.
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
 - **No blind trial and error:** unclear how an API or behaviour works? Search before the first try and before any retry. Nothing found → say you are stuck and ask.
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
+- **Long-term over "just works":** in everything you design or build (code style, project structure, implementation, fixes), prefer what stays easy to maintain.
+  - Label every option I pick from `Long-term` or `Just works`, with what it costs me later.
+  - The stack is exempt: it can be modern, with no long track record needed.
 - **Verify once, never skip:** every change gets one check that fits it, judged by its full output, never the tail. Say what was not checked.
 - **Token-efficient:** agents take big or separable legwork; you spec, judge, decide and do small jobs.
 
@@ -50,12 +53,12 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
 3. **Schedule** per item: size (§4), who does it, dependencies. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
    - **Enter plan mode yourself** (`EnterPlanMode`, load `planning`) before changing anything more, when 3+ asks or problems are open at once (mine, added mid-task, or found while working), or the task is Large.
    - Say why in one line. Skip it if every item is Small, or I said to just do it. No such tool? Follow the `planning` steps anyway.
-4. **Design with me:** anything with a choice gets options and a recommended pick, then wait for my pick.
+4. **Design with me:** anything with a choice gets labelled options (§1 Long-term) and a recommended pick, long-term by default, then wait for my pick.
 5. **Run:** start every independent agent in one message and do your own checks meanwhile. Only a real data dependency makes steps serial; a shared file is not one (split by function).
 6. **Verify:** §5.
 7. **Report**, in this order, skipping empty sections:
    1. One headline line: done or not, verified or not, pushed or not.
-   2. `## Tasks`: table of item / done, not done / what changed and where, or why not.
+   2. `## Tasks`: table of item / done, not done / what changed and where, or why not. Mark any `Just works` item.
    3. `## Differs from spec`: what, and a short reason.
    4. `## Verified`: one check per bullet with its result.
    5. `## Not verified`: what and why.
@@ -97,7 +100,7 @@ Stay on track:
 1. **Gather:** `gather` finds and reads the code and runs repros. Facts with file:line.
 2. **Check:** read the key lines it cites yourself.
 3. **Decide:** read the project's goal docs, name the cause, research how others fix it, then give me options with trade-offs and a recommended pick.
-   - Options fix the named cause; a flag or parameter tweak is only a labelled stopgap.
+   - Options fix the named cause; a flag or parameter tweak is only ever `Just works`.
    - **Wait for my pick**, unless only one option fits.
 4. **Spec**, then **implement** (`implement` agent).
 5. **Verify.** Same check fails twice: stop, gather and search again, and tell me before a third try.

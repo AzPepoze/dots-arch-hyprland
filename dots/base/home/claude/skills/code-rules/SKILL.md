@@ -13,7 +13,7 @@ Read before writing, reviewing or speccing code.
   - Build reusable code or UI shared and generic from the start.
 - **Dynamic by default:** behaviour from config, data and parameters.
   - No magic numbers or copy-paste branches.
-- **Long-term design:** pick what stays clean as the project grows.
+- **Long-term design:** code style, project structure and implementation stay easy to maintain as the project grows.
   - A quick one-off seems wanted? Ask first.
 - **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`).
   - Every surface gets a dark pair.
