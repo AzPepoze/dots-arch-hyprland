@@ -36,6 +36,7 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **One flow, one page:** steps shared by every variant (platform, distro, desktop) appear once.
   - The part that differs folds open inside its step: `<details>`, blank line after `<summary>`, code blocks not indented inside lists.
   - No `<details>` in the renderer: one sub-heading per variant instead.
+  - GitHub shows an alert (`> [!TIP]`) inside `<details>` as plain `[!TIP]` text: put the alert outside the block, or a plain quote inside. Checked with `gh api markdown -f mode=gfm -f text=...`.
   - Example: install is one page; only "install libraries" differs per distro.
 - **Cover every case:** each platform the project supports gets exact copy-paste commands, then an "Other" part using upstream library names.
   - A reader stuck on a step means that step lacks exact commands.
