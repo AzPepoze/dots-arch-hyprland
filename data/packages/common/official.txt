@@ -20,3 +20,6 @@ jq
 gnome-online-accounts
 evolution-data-server
 gnome-control-center
+
+# Terminal panel inside Dolphin (F4).
+konsole
