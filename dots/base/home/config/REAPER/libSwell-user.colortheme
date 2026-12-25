@@ -1,0 +1,93 @@
+default_font_face Liberation Sans
+default_font_size 13
+menubar_height 17
+menubar_font_size 12
+menubar_spacing_width 8
+menubar_margin_width 6
+scrollbar_width 14
+scrollbar_min_thumb_height 4
+combo_height 20
+_3dface #242424
+_3dshadow #1a1a1a
+_3dhilight #3a3a3a
+_3ddkshadow #101010
+button_bg #303030
+button_text #dcdcdc
+button_text_disabled #6a6a6a
+button_shadow #1a1a1a
+button_hilight #444444
+checkbox_text #dcdcdc
+checkbox_text_disabled #6a6a6a
+checkbox_fg #f5c2e7
+checkbox_inter #8c8c8c
+checkbox_bg #1a1a1a
+scrollbar #4a4a4a
+scrollbar_fg #4a4a4a
+scrollbar_bg #1a1a1a
+edit_cursor #f5c2e7
+edit_bg #1a1a1a
+edit_bg_disabled #242424
+edit_text #dcdcdc
+edit_text_disabled #6a6a6a
+edit_bg_sel #f5c2e7
+edit_text_sel #1a1a1a
+; edit_hilight #e0e0e0 ; defaults to _3dhilight
+; edit_shadow #606060 ; defaults to _3dshadow
+info_bk #303030
+info_text #dcdcdc
+menu_bg #242424
+; menu_shadow #606060 ; defaults to _3dshadow
+; menu_hilight #e0e0e0 ; defaults to _3dhilight
+menu_text #dcdcdc
+menu_text_disabled #6a6a6a
+menu_bg_sel #f5c2e7
+menu_text_sel #1a1a1a
+menu_scroll #3a3a3a
+; menu_scroll_arrow #606060 ; defaults to _3dshadow
+menu_submenu_arrow #8c8c8c
+menubar_bg #1a1a1a
+menubar_text #dcdcdc
+menubar_text_disabled #6a6a6a
+; menubar_bg_sel #000000 ; defaults to menu_bg_sel
+; menubar_text_sel #e0e0e0 ; defaults to menu_text_sel
+trackbar_track #3a3a3a
+trackbar_mark #8c8c8c
+trackbar_knob #f5c2e7
+progress #f5c2e7
+; label_text #000000 ; defaults to button_text
+; label_text_disabled #808080 ; defaults to button_text_disabled
+; combo_text #000000 ; defaults to button_text
+; combo_text_disabled #808080 ; defaults to button_text_disabled
+combo_bg #303030
+combo_bg2 #303030
+combo_shadow #1a1a1a
+; combo_hilight #e0e0e0 ; defaults to _3dhilight
+combo_arrow #8c8c8c
+; combo_arrow_press #e0e0e0 ; defaults to _3dhilight
+listview_bg #1a1a1a
+listview_bg_sel #f5c2e7
+listview_text #dcdcdc
+listview_text_sel #1a1a1a
+listview_bg_sel_inactive #3a3a3a
+listview_text_sel_inactive #dcdcdc
+listview_grid #242424
+listview_hdr_arrow #8c8c8c
+; listview_hdr_shadow #606060 ; defaults to _3dshadow
+; listview_hdr_hilight #e0e0e0 ; defaults to _3dhilight
+; listview_hdr_bg #c0c0c0 ; defaults to _3dface
+; listview_hdr_text #000000 ; defaults to button_text
+treeview_text #dcdcdc
+treeview_bg #1a1a1a
+treeview_bg_sel #f5c2e7
+treeview_text_sel #1a1a1a
+treeview_bg_sel_inactive #3a3a3a
+treeview_text_sel_inactive #dcdcdc
+treeview_arrow #8c8c8c
+tab_shadow #1a1a1a
+tab_hilight #4a4a4a
+tab_text #dcdcdc
+focusrect #f5c2e7
+group_text #dcdcdc
+; group_shadow #606060 ; defaults to _3dshadow
+; group_hilight #e0e0e0 ; defaults to _3dhilight
+focus_hilight #f5c2e7

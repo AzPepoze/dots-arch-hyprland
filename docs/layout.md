@@ -22,6 +22,7 @@
 | `data/packages/end4/` | Package lists for the shell. |
 | `data/pkgbuilds/` | Package build files, such as `microtex`. |
 | `dots/base/` | Dotfiles that every machine gets. `dots/base/home/` holds all dotfiles, including end-4's non-shell configs. Each top folder maps to `~/.<name>/`: `config/` to `~/.config/`, `claude/` to `~/.claude/`. |
+| `dots/base/home/config/REAPER/` | REAPER menu colors and the theme script. Run `python3 ~/.config/REAPER/Scripts/fl-catppuccin/build_theme.py` (needs `python-numpy` and `python-pillow`) to build the `FL_Catppuccin` theme from the stock one. |
 | `dots/<model>/` | Dotfiles for one machine type, such as `pc`. |
 | `tui/` | Go source for the menu app. `tui/cmd/dots` is the entry point. |
 | `docs/` | These pages. |
