@@ -41,6 +41,7 @@ Proven facts about xmake, one per bullet, each with its source.
 
 - xmake refuses to run as root (e.g. in a CI container) unless `XMAKE_ROOT=y` is set.
   - Source: https://xmake.io/guide/extras/environment-variables.html
+- In a git worktree inside the main repo, `cd` into it and also pass `-P .`. Without `-P`, xmake can use the outer project; with `-P <path>` from elsewhere, output lands in the current folder. Seen on v3.1.3.
 - `xmake test` builds targets that have `add_tests` even when they have `set_default(false)`; a plain `xmake` skips them.
   - Source: https://xmake.io/guide/basic-commands/run-tests.html
 - In xmake v3.0.7 (Ubuntu 26.04 package), `xmake show -l targets` knows only `--json`; `--format=json` came later. `--json` still works in v3.1.3.
