@@ -164,9 +164,11 @@ Load `code-rules` first. Even for a tiny edit:
 - Stage explicit paths, never `git add -A`. Scan the diff for personal data.
 - Commit a finished logical change without asking. Still trying things on the same file: wait for my OK, or commit a safe point before a risky step.
 - **Husky** (git hooks in `.husky/`):
-  - Its hooks must run on every commit. Not active → install them the repo's way first.
-  - Never `--no-verify`. A hook fails → fix the cause.
+  - Its hooks must run on every commit of finished work. Not active → install them the repo's way first. A hook fails → fix the cause.
+  - Unfinished work may skip them: put `[skip ci]` in the message. The repo's hooks don't read it → add `--no-verify` too.
   - Setting up a repo with a `package.json`: add Husky too, but no `pre-push` hook.
+    - Checks go in `commit-msg`, which exits 0 on `[skip ci]`: `pre-commit` can't see the message.
+    - Check only, no auto-fix: files changed there miss the commit.
 - Fixes a GitHub issue → end with `Fixes #N`, one per line. Check that it exists and is open.
 
 **Push:** only when I say so in this task. Exceptions:
