@@ -99,8 +99,9 @@ const HEALTH_COLOR: Record<Exclude<Health, 'ok'>, string> = { warn: WARN_COLOR, 
 
 const STATUS_PROBE = `
 root=$(opencode-workers root 2>/dev/null) || exit 1
-list=$(opencode-workers status 2>/dev/null) || exit 1
-for name in $(echo "$list" | awk '{print $1}'); do
+for start in "$root"/*.start; do
+  [ -f "$start" ] || continue
+  name=$(basename "$start" .start)
   if [ -f "$root/$name.done" ]; then
     age=$(( $(date +%s) - $(stat -c %Y "$root/$name.done") ))
     [ "$age" -gt ${KEEP_FINISHED_SECONDS} ] && continue
@@ -116,6 +117,7 @@ const LOG_PROBE = `
 root=$(opencode-workers root 2>/dev/null) || exit 1
 tail -n ${LOG_LINES} "$root/$1.log" 2>/dev/null | cut -c1-${LINE_WIDTH}
 `
+const STOP_COMMAND = 'opencode-workers stop "$1"'
 
 // ============================
 // State
@@ -349,17 +351,25 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'opencode', description: 'Show OpenCode workers in a pane' })
     const cwd = await $.session.cwd()
-    $.clock.every(POLL_MS, async () => {
-      const ran = await $.process.run(['bash', '-c', STATUS_PROBE], { cwd })
-      const inRepo = ran.exitCode === 0
-      await update($, workers, () => (inRepo ? parse(ran.stdout) : []))
-      await update($, today, () => (inRepo ? todayRuns(ran.stdout) : 0))
-      await update($, error, () => (inRepo ? '' : NOT_REPO_TEXT))
-      const name = await read($, selected)
-      if (name === '') return
-      const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', name], { cwd })
-      await update($, log, () => clean(tailed.stdout).split('\n').filter(line => line !== ''))
-    })
+    let polling = false
+    async function pollWorkers() {
+      if (polling) return
+      polling = true
+      try {
+        const ran = await $.process.run(['bash', '-c', STATUS_PROBE], { cwd })
+        const inRepo = ran.exitCode === 0
+        await update($, workers, () => (inRepo ? parse(ran.stdout) : []))
+        await update($, today, () => (inRepo ? todayRuns(ran.stdout) : 0))
+        await update($, error, () => (inRepo ? '' : NOT_REPO_TEXT))
+        const name = await read($, selected)
+        if (name === '') return
+        const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', name], { cwd })
+        await update($, log, () => clean(tailed.stdout).split('\n').filter(line => line !== ''))
+      } finally {
+        polling = false
+      }
+    }
+    $.clock.every(POLL_MS, pollWorkers)
 
     return next(e)
   })
@@ -389,7 +399,7 @@ export const register: Register = on => {
     const cancelStop = async () => update($, stopTarget, () => '')
     const confirmStop = async () => {
       const cwd = await $.session.cwd()
-      await $.process.run(['opencode-workers', 'stop', stopping], { cwd })
+      await $.process.run(['bash', '-c', STOP_COMMAND, 'stop', stopping], { cwd })
       await update($, stopTarget, () => '')
     }
     const cycleFilter = async () => update($, logFilter, () => nextFilter(filterNow))

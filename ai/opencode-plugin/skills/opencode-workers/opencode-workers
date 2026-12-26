@@ -1,7 +1,7 @@
 #!/bin/bash
 # opencode-workers: run OpenCode coding workers, tracked and controllable.
 #   opencode-workers start <name> <model> <prompt-file> [low|medium|high|max] [timeout-secs|0]
-#        model = alias (ds, pro, ember, tinsel, subq, subq-go) or any full `opencode models` id (provider/model)
+#        model = alias (ds, pro, ember, subq-go) or any full `opencode models` id (provider/model)
 #        effort becomes the #variant for models that have one (ds, pro, ember); ignored otherwise (warned, shown as "none")
 #        runs in its own git worktree (branch <name>); if the repo has no commits yet, runs in place
 #   opencode-workers run <same args as start>   start + wait + print the report: launch THIS with run_in_background so the
@@ -18,8 +18,15 @@
 # Read whole before running, so editing this file cannot break a running command.
 {
 set -u
+IS_WINDOWS=0
+case "$(uname -s)" in MINGW*|MSYS*) IS_WINDOWS=1;; esac
+SELF=$(readlink -f "$0")
+PID_WAIT_SECS=5
+PID_POLL_SECS=0.1
+WATCH_POLL_SECS=2
 REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 [ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)" >&2; exit 1; }
+[ "$IS_WINDOWS" = 1 ] && REPO=$(cygpath -m "$REPO")
 ROOT=${OPENCODE_WORKERS_ROOT:-/tmp/opencode-workers/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
 DB=${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db
 DS_MODEL=${OPENCODE_WORKERS_DS_MODEL:-opencode-go/deepseek-v4.1-flash}
@@ -28,11 +35,9 @@ model_of() {
   case "$1" in
     ds) echo "$DS_MODEL 1";;
     pro) echo "opencode-go/deepseek-v4-pro 1";;
-    ember) echo "opencode-go/muse-ember-1.1-free 1";;
-    opencode-go/muse-ember-1.1-free) echo "$1 1";;
-    tinsel) echo "opencode/tinsel-alpha-free 0";;
-    subq) echo "opencode/subq-savant-1.4-free 0";;
-    subq-go) echo "opencode-go/subq-savant-1.4-free 0";;
+    ember) echo "opencode/muse-ember-1.1-free 1";;
+    opencode/muse-ember-1.1-free) echo "$1 1";;
+    subq-go) echo "opencode-go/subq-savant-1.5 0";;
     */*) echo "$1 0";;
     *) return 1;;
   esac
@@ -45,7 +50,7 @@ f() { echo "$ROOT/$1.$2"; }
 ignore_worktrees() {
   local ex rel
   ex=$(git -C "$REPO" rev-parse --git-path info/exclude)
-  case "$ex" in /*) ;; *) ex=$REPO/$ex;; esac
+  case "$ex" in /*|[A-Za-z]:/*) ;; *) ex=$REPO/$ex;; esac
   rel=${WT_DIR#"$REPO"/}
   [ "$rel" = "$WT_DIR" ] && return 0
   grep -qxF "/$rel/" "$ex" 2>/dev/null || { mkdir -p "$(dirname "$ex")"; echo "/$rel/" >> "$ex"; }
@@ -63,17 +68,64 @@ record() {
 }
 # tree_pids: $1=pid ; prints $1 and every descendant pid
 tree_pids() {
+  if [ "$IS_WINDOWS" = 1 ]; then win_tree_pids "$1"; return; fi
   local p c; echo "$1"
   for c in $(ps -o pid= --ppid "$1" 2>/dev/null); do tree_pids "$c"; done
 }
 # wt_pids: $1=worktree dir ; prints pids whose cwd is inside it (opencode runs tool shells under its own pty daemon,
 # so builds a worker started are not in its process tree)
 wt_pids() {
+  if [ "$IS_WINDOWS" = 1 ]; then win_wt_pids "$1"; return; fi
   local p c
   for p in $(ps -eo pid=); do
     c=$(readlink "/proc/$p/cwd" 2>/dev/null) || continue
     case "$c/" in "$1"/*) echo "$p";; esac
   done
+}
+# win_tree_pids: $1=pid ; $1 and its descendants from one ps -ef snapshot (Git Bash ps has no --ppid)
+win_tree_pids() {
+  ps -ef | awk -v root="$1" '
+    NR > 1 { kids[$3] = kids[$3] " " $2 }
+    END {
+      queue[1] = root; head = 1; tail = 1
+      while (head <= tail) {
+        p = queue[head++]; print p
+        n = split(kids[p], c, " ")
+        for (i = 1; i <= n; i++) queue[++tail] = c[i]
+      }
+    }'
+}
+# win_wt_pids: $1=worktree dir ; pids whose cwd is inside it (/proc cwd is /c/... form, so compare with cygpath)
+win_wt_pids() {
+  local want p c
+  want=$(cygpath -u "$1")
+  for p in $(ps -ef | awk 'NR > 1 { print $2 }'); do
+    c=$(readlink "/proc/$p/cwd" 2>/dev/null) || continue
+    case "$c/" in "$want"/*) echo "$p";; esac
+  done
+}
+# ancestor_pids: this script's pid and its parents (the Windows stop never kills them)
+ancestor_pids() {
+  ps -ef | awk -v me="$$" '
+    NR > 1 { parent[$2] = $3 }
+    END {
+      p = me
+      while (p != "" && p != "0" && !(p in seen)) { seen[p] = 1; print p; p = parent[p] }
+    }'
+}
+# win_kill_pids: $1=tree|single, rest=unix pids ; taskkill each one (tree: with its children), skipping this script and its parents
+win_kill_pids() {
+  local scope=$1 p w keep args=(); shift
+  [ "$scope" = tree ] && args+=(//T)
+  keep=" $(ancestor_pids | tr '\n' ' ') "
+  for p in "$@"; do
+    case "$keep" in *" $p "*) continue;; esac
+    w=$(cat "/proc/$p/winpid" 2>/dev/null) || continue
+    args+=(//PID "$w")
+  done
+  case "${args[*]}" in *//PID*) ;; *) return 0;; esac
+  taskkill //F "${args[@]}" >/dev/null 2>&1
+  return 0
 }
 # changed_count: $1=name ; files changed since the task's base commit, committed or not
 changed_count() {
@@ -179,13 +231,33 @@ seed_build() {
 task_key() { echo "${1//\//-}"; }
 # branch_of: $1=key ; the task's git branch
 branch_of() { cat "$(f "$1" branch)" 2>/dev/null || echo "$1"; }
+# detach: runs "$@" so it outlives this command: setsid when present, else nohup
+detach() {
+  if command -v setsid >/dev/null; then setsid "$@"; else nohup "$@"; fi
+}
+# wait_pid: $1=name ; 0 once the worker wrote its pid file, 1 after PID_WAIT_SECS
+wait_pid() {
+  local end=$(( $(date +%s) + PID_WAIT_SECS ))
+  until [ -s "$(f "$1" pid)" ]; do
+    [ "$(date +%s)" -ge "$end" ] && return 1
+    sleep "$PID_POLL_SECS"
+  done
+}
+# start_watchdog: $1=name $2=tmo ; Windows only: runs watch_timeout detached (timeout cannot kill native children there)
+start_watchdog() {
+  local n=$1 tmo=$2
+  (
+    export OPENCODE_WORKERS_REPO=$REPO OPENCODE_WORKERS_ROOT=$ROOT
+    detach bash "$SELF" watch "$n" "$tmo" "$(cat "$(f "$n" pid)")" >/dev/null 2>&1 &
+  )
+}
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
   wt=$(wtof "$n"); eff=$(cat "$(f "$n" effort)"); tmo=$(cat "$(f "$n" tmo)")
   bank_elapsed "$n" "$mode"
-  rm -f "$(f "$n" done)" "$(f "$n" rc)"; date +%s > "$(f "$n" start)"
-  local tc=""; [ "$tmo" != 0 ] && tc="timeout -s KILL $tmo"
+  rm -f "$(f "$n" done)" "$(f "$n" rc)" "$(f "$n" pid)"; date +%s > "$(f "$n" start)"
+  local tc=""; [ "$tmo" != 0 ] && [ "$IS_WINDOWS" != 1 ] && tc="timeout -s KILL $tmo"
   local cmd model v
   set -- $(model_of "$b"); model=$1
   if [ "$2" = 1 ]; then v=$eff; [ "$v" = medium ] && v=high; model="$model#$v"; fi
@@ -197,7 +269,58 @@ launch() {
     cmd="$tc opencode run --standalone -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
   fi
   [ "$mode" = resume ] && echo "$msg" > "$(f "$n" resume)"
-  ( cd "$wt" && setsid bash -c "echo \$\$ > '$(f "$n" pid)'; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
+  ( cd "$wt" && detach bash -c "echo \$\$ > '$(f "$n" pid)'; [ -e '$(f "$n" done)' ] && exit; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
+  if ! wait_pid "$n"; then
+    echo 127 > "$(f "$n" rc)"; touch "$(f "$n" done)"
+    echo "opencode-workers: worker $n did not start" >&2
+    return 1
+  fi
+  if [ "$tmo" != 0 ] && [ "$IS_WINDOWS" = 1 ]; then start_watchdog "$n" "$tmo"; fi
+  return 0
+}
+# stop_windows: $1=name $2=pid ; the tree is killed only while the pid still runs this task (Git Bash reuses pids fast)
+stop_windows() {
+  local n=$1 pid=$2 wt
+  if [ -n "$pid" ] && [ ! -f "$(f "$n" done)" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -qF "$(f "$n" pid)"; then
+    win_kill_pids tree $(tree_pids "$pid")
+  fi
+  wt=$(wtof "$n" 2>/dev/null)
+  if [ -n "$wt" ] && [ "$wt" != "$REPO" ]; then win_kill_pids single $(wt_pids "$wt"); fi
+}
+# stop_linux: $1=name $2=pid ; kills the worker's tree and the tools it started in its worktree
+stop_linux() {
+  local n=$1 pid=$2 tree wt strays
+  # Worker tools (builds) run in their own process groups, so kill the whole descendant tree, not just the group.
+  # TERM is not enough: a worker can finish the file write it is in the middle of, so escalate to KILL
+  if [ -n "$pid" ]; then
+    tree=$(tree_pids "$pid")
+    kill -TERM -- -"$pid" $tree 2>/dev/null; sleep 2
+    kill -KILL -- -"$pid" $tree $(tree_pids "$pid") 2>/dev/null
+  fi
+  wt=$(wtof "$n" 2>/dev/null)
+  if [ -n "$wt" ] && [ "$wt" != "$REPO" ]; then
+    strays=$(wt_pids "$wt"); [ -n "$strays" ] && kill -KILL $strays 2>/dev/null
+  fi
+}
+# stop_task: $1=name ; stops the worker and its tools, then marks the task done with rc 143
+stop_task() {
+  local n=$1 pid
+  pid=$(cat "$(f "$n" pid)" 2>/dev/null)
+  if [ "$IS_WINDOWS" = 1 ]; then stop_windows "$n" "$pid"; else stop_linux "$n" "$pid"; fi
+  echo 143 > "$(f "$n" rc)"; touch "$(f "$n" done)"; echo "stopped $n"
+}
+# watch_timeout: $1=name $2=tmo $3=pid ; Windows only: stops this run once tmo seconds have passed
+watch_timeout() {
+  local n=$1 tmo=$2 pid=$3 start
+  start=$(date +%s)
+  while [ ! -f "$(f "$n" done)" ] && [ "$(cat "$(f "$n" pid)" 2>/dev/null)" = "$pid" ]; do
+    if [ $(( $(date +%s) - start )) -ge "$tmo" ]; then
+      echo "timed out after ${tmo}s" >> "$(f "$n" log)"
+      stop_task "$n"
+      return 0
+    fi
+    sleep "$WATCH_POLL_SECS"
+  done
 }
 # A task name may carry a branch type (feat/x, fix/x): the branch keeps it, files use the flat key (feat-x).
 BRANCH=${2:-}
@@ -205,7 +328,7 @@ if [ "${1:-}" != run ] && [ $# -ge 2 ]; then set -- "$1" "$(task_key "$2")" "${@
 case "${1:-}" in
 start)
   n=$2 b=$3 prompt=$4 eff=${5:-low} tmo=${6:-0}
-  model_of "$b" >/dev/null || { echo "model must be ds, pro, ember, tinsel, subq, subq-go or a provider/model id" >&2; exit 1; }
+  model_of "$b" >/dev/null || { echo "model must be ds, pro, ember, subq-go or a provider/model id" >&2; exit 1; }
   set -- "$@" ""; vflag=$(model_of "$b" | cut -d' ' -f2)
   if [ "$vflag" != 1 ]; then
     [ -n "${5:-}" ] && echo "warning: effort '$5' ignored: $b has no effort variants"
@@ -229,7 +352,7 @@ start)
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
   { cat "$HERE/common.md"; [ -f "$REPO/.agent-rules.md" ] && { echo; cat "$REPO/.agent-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
-  launch "$n" "$b" new; echo "started $n ($b/$eff) in $wt";;
+  launch "$n" "$b" new || exit 1; echo "started $n ($b/$eff) in $wt";;
 status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
     st=running; [ -f "$(f "$n" done)" ] && st="done rc=$(cat "$(f "$n" rc)")"
@@ -243,23 +366,12 @@ result)
   echo "== $2 ($(cat "$(f "$2" backend)")/$(cat "$(f "$2" effort)"))"
   if [ -s "$(f "$2" final)" ]; then cat "$(f "$2" final)"; else echo "(no final report written; last log lines:)"; clean < "$(f "$2" log)" | tail -40; fi;;
 diff) git -C "$(wtof "$2")" add -N . 2>/dev/null; git -C "$(wtof "$2")" diff --stat; git -C "$(wtof "$2")" status --short;;
-stop) pid=$(cat "$(f "$2" pid)" 2>/dev/null)
-  # Worker tools (builds) run in their own process groups, so kill the whole descendant tree, not just the group.
-  # TERM is not enough: a worker can finish the file write it is in the middle of, so escalate to KILL
-  if [ -n "$pid" ]; then
-    tree=$(tree_pids "$pid")
-    kill -TERM -- -"$pid" $tree 2>/dev/null; sleep 2
-    kill -KILL -- -"$pid" $tree $(tree_pids "$pid") 2>/dev/null
-  fi
-  wt=$(wtof "$2" 2>/dev/null)
-  if [ -n "$wt" ] && [ "$wt" != "$REPO" ]; then
-    strays=$(wt_pids "$wt"); [ -n "$strays" ] && kill -KILL $strays 2>/dev/null
-  fi
-  echo 143 > "$(f "$2" rc)"; touch "$(f "$2" done)"; echo "stopped $2";;
+stop) stop_task "$2";;
+watch) watch_timeout "$2" "$3" "$4";;
 root) echo "$ROOT";;
 stats-json) stats_json "$2";;
 today) awk -F'\t' -v d="$(LC_ALL=C date +%F)" '$1 == d { n++ } END { print n + 0 }' "$HERE/history.tsv" 2>/dev/null || echo 0;;
-resume) n=$2; launch "$n" "$(cat "$(f "$n" backend)")" resume "${3:-Continue where you stopped, finish the task, then give the full final report (files changed, commands run with results, what you could not verify).}"; echo "resumed $n";;
+resume) n=$2; launch "$n" "$(cat "$(f "$n" backend)")" resume "${3:-Continue where you stopped, finish the task, then give the full final report (files changed, commands run with results, what you could not verify).}" || exit 1; echo "resumed $n";;
 stats)
   [ -s "$HERE/history.tsv" ] || { echo "no history yet (finished tasks are logged when you run: opencode-workers drop <name>)"; exit 0; }
   awk -F'\t' 'BEGIN { printf "%-34s %5s %9s %9s %12s\n", "backend/effort", "runs", "avg sec", "failures", "avg tokens" }

@@ -1,6 +1,6 @@
 ---
 name: opencode-workers
-description: Delegate coding tasks to OpenCode models (DeepSeek V4.1 Flash, DeepSeek V4 Pro, SubQ Savant 1.4, Tinsel Alpha, or any `opencode models` id) with full control through the `opencode-workers` tool: start, peek, wait, stop, resume, diff, result. Use when the user says opencode/ds/deepseek/subq/tinsel, or wants implementation delegated cheaply while Claude reviews and tests.
+description: Delegate coding tasks to OpenCode models (DeepSeek V4.1 Flash, DeepSeek V4 Pro, Muse Ember 1.1, SubQ Savant 1.5, or any `opencode models` id) with full control through the `opencode-workers` tool: start, peek, wait, stop, resume, diff, result. Use when the user says opencode/ds/deepseek/ember/subq, or wants implementation delegated cheaply while Claude reviews and tests.
 ---
 
 # opencode-workers
@@ -13,10 +13,8 @@ Tool: `opencode-workers` (on PATH, works in any git repo; run `opencode-workers`
 |---|---|---|---|
 | `ds` (default) | `opencode-go/deepseek-v4.1-flash` | yes (`#low`..`#max`) | normal implementation |
 | `pro` | `opencode-go/deepseek-v4-pro` | yes | hard work: concurrency, protocols, security, big refactors |
-| `ember` | `opencode-go/muse-ember-1.1-free` | yes (`#low`..`#max`, checked 2026-12-10) | free (OpenCode Go) |
-| `subq-go` | `opencode-go/subq-savant-1.4-free` | no | second choice, mechanical edits |
-| `subq` | `opencode/subq-savant-1.4-free` | no | same model on the free Zen route (had a 126 s stall) |
-| `tinsel` | `opencode/tinsel-alpha-free` | no | free fallback; chatty, ignores strict output formats |
+| `ember` | `opencode/muse-ember-1.1-free` | yes (`#low`..`#max`) | free (OpenCode Zen) |
+| `subq-go` | `opencode-go/subq-savant-1.5` | no | second choice, mechanical edits |
 
 Any full id from `opencode models` also works as the model argument. Effort shows as `<model>/<effort>` in `status`, `result` and `stats`; a model with no variants shows `none` and `start` warns if you passed one. Override `ds` with `OPENCODE_WORKERS_DS_MODEL`.
 
@@ -34,14 +32,14 @@ Tasks: fix 2 bugs to pass a check, rename a function across 3 files and run a ch
 | Model | Pass | Avg time | Followed output format |
 |---|---|---|---|
 | ds (go) | 6/6 | 12 s | yes |
-| subq-go | 6/6 | 12 s | yes |
-| subq (zen) | 6/6 | 31 s (one 126 s stall) | yes |
-| tinsel | 6/6 | 12 s | no (adds narration) |
+| subq-go (Savant 1.4) | 6/6 | 12 s | yes |
 
 All passed: the tasks were too easy to rank on skill. `ds` stays default because it has effort variants and a Pro sibling. Run `opencode-workers stats` for real-task history.
 
 ## Gotchas
 - Never launch a worker with a bare `&`; always use `opencode-workers` so it is tracked and stoppable. Check `opencode-workers status` before starting a task that touches the same files.
 - `opencode-workers resume` uses `opencode run -c` (continue the last session in that worktree) with the model the task started with.
-- `/tmp` is a small tmpfs: after a big batch run `df -h /tmp` and delete stale worker copies (see `common.md`).
+- On Linux `/tmp` is a small tmpfs: after a big batch run `df -h /tmp` and delete stale worker copies (see `common.md`).
 - Session crashes kill workers; worktrees survive. After a restart check `opencode-workers status` (stale "running" with no process) and commit/resume. Commit worktree progress to `<name>` before leaving, since /tmp may be cleared.
+- `done rc=127` right after a start: the worker process never started. Check that `opencode` runs in bash.
+- Windows: runs under Git Bash. `/tmp` is the user's Temp folder, and token, cost and tool stats need `sqlite3` on PATH (they show `-` without it).
