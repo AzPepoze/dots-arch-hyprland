@@ -113,9 +113,11 @@ end, { description = "Window: Toggle Float + Pin" })
 -------------------------------------------------------
 -- Cycle Windows & Groups
 -------------------------------------------------------
-hl.bind("ALT + Tab", hl.dsp.exec_cmd("hyprctl dispatch cyclenext && hyprctl dispatch bringactivetotop"))
+hl.bind("ALT + Tab", function()
+    hl.dispatch(hl.dsp.window.cycle_next())
+    hl.dispatch(hl.dsp.window.bring_to_top())
+end, { description = "Window: Next in workspace" })
 hl.bind("SUPER + W", hl.dsp.exec_cmd("hyprctl dispatch togglegroup"), { description = "Window: Toggle Group" })
-hl.bind("ALT + Tab", hl.dsp.exec_cmd("hyprctl dispatch changegroupactive f"))
 
 -------------------------------------------------------
 -- Switch Workspaces & Move Windows
