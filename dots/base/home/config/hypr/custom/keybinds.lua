@@ -113,10 +113,26 @@ end, { description = "Window: Toggle Float + Pin" })
 -------------------------------------------------------
 -- Cycle Windows & Groups
 -------------------------------------------------------
-hl.bind("ALT + Tab", function()
+local FULLSCREEN_MODES = { [1] = "maximized", [2] = "fullscreen" }
+
+local function active_fullscreen_mode()
+    local window = hl.get_active_window()
+    if not window or not window.workspace.has_fullscreen then
+        return nil
+    end
+    return FULLSCREEN_MODES[window.workspace.fullscreen_mode]
+end
+
+local function focus_next_window()
+    local mode = active_fullscreen_mode()
     hl.dispatch(hl.dsp.window.cycle_next())
     hl.dispatch(hl.dsp.window.bring_to_top())
-end, { description = "Window: Next in workspace" })
+    if mode then
+        hl.dispatch(hl.dsp.window.fullscreen({ mode = mode, action = "set" }))
+    end
+end
+
+hl.bind("ALT + Tab", focus_next_window, { description = "Window: Next in workspace" })
 hl.bind("SUPER + W", hl.dsp.exec_cmd("hyprctl dispatch togglegroup"), { description = "Window: Toggle Group" })
 
 -------------------------------------------------------
