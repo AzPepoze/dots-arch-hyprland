@@ -22,6 +22,8 @@ local utilScripts = archSetupRoot .. "/tools/utils"
 -- First in this file: unbind drops every bind on the key, so the binds below stay.
 hl.unbind("SUPER + W") -- browser
 hl.unbind("SUPER + C") -- code editor
+hl.unbind("SUPER + A") -- left sidebar
+hl.unbind("SUPER + Q") -- close window
 
 -------------------------------------------------------
 -- Release Guard
