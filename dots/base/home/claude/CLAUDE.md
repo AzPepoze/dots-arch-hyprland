@@ -92,6 +92,7 @@ Stay on track:
 **Everything else is Normal or Large.** Start an agent when the work repays its start-up cost: wide reading, long logs, independent pieces, or a build slice with an exact spec.
 - Gathering goes to `gather`, unless a few reads or one search answers it.
 - **Tripwire:** after 3 of your own calls with no agent started, size what is left. Wide reading left → start `gather`.
+  - A hook refuses the 9th own call in a row. Work that is yours: `: own-work <reason>` in Bash, alone on one line, lifts it until my next message. Never start an agent only to pass it.
 - Re-size when the scope grows. A follow-up that needs logs, a database or test runs is a new request.
 
 ## 5. Doing the work

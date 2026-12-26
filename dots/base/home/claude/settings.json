@@ -13,7 +13,30 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context was just compacted. Before any other work: read ~/.claude/CLAUDE.md in full, reload the skills this task needs, and re-read the task list. Then re-size what is left (§4) and give agents the parts that are theirs.'"
+            "command": "echo 'Context was just compacted. The rules and used skills are already back in context. Before any tool call, write the user a short message with: 1) the numbered task list, each item done or open; 2) for each open item its size (§4) and who does it: you, gather, implement or verify; 3) the skills the open items need. Then load the ones that are missing. Open choices go to the user as labelled options, never picked for them. Reports keep the shape of §3 step 7 and my-replies.md.'"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|NotebookEdit|Grep|Glob|Agent|Task|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/delegate-guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/delegate-guard.py",
+            "timeout": 5
           }
         ]
       }
