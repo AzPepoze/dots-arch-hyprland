@@ -29,7 +29,7 @@ description: Where a rule or fact belongs and how to edit instruction files, ski
 
 ## Skills
 
-- Home: dots repo `dots/base/home/claude/skills/<name>/SKILL.md`. Link the file into `~/.claude/skills/<name>/`, never the folder: the dots loader links per file.
+- Home: dots repo `dots/base/home/claude/skills/<name>/SKILL.md`. Link the file into `~/.claude/skills/<name>/`, never the folder: the dots loader links per file. On Windows, copy it instead (`CLAUDE.md` §7).
 - Add to an existing skill that fits. A new one only when none fits and there are several facts that pass the test. Until then, tell me and don't save it.
 - General only: no repo names, paths or project values.
 - Proven only (read, searched or run), with its source URL or command.

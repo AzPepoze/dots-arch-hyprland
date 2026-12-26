@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Builds exactly one spec from the caller. Use after the fix is picked and the spec has files, values, a check and an expected time.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write
 model: haiku
 omitClaudeMd: true
 maxTurns: 60

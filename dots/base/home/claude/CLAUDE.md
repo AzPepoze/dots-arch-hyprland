@@ -173,6 +173,8 @@ Load `code-rules` first. Even for a tiny edit:
 
 **Push:** only when I say so in this task. Exceptions:
 - This file and its `agents/`, `skills/` and `output-styles/` files: commit and push after every edit.
+  - Their one home is the dots repo (`dots/base/home/claude/`), shared by my Linux and Windows PCs.
+  - Linux links to it. Windows has plain copies in `~/.claude`: edit the repo file, push, then copy it over. Never change only the copy.
 - An upstream sync in the dots repo: push once its checks pass (its `AGENTS.md`).
 
 **Branches:** no new branch unless I ask. Worktree branches merge back and are deleted.
