@@ -166,7 +166,7 @@ Load `code-rules` first. Even for a tiny edit:
 - **Husky** (git hooks in `.husky/`):
   - Its hooks must run on every commit. Not active → install them the repo's way first.
   - Never `--no-verify`. A hook fails → fix the cause.
-  - Setting up a repo: add Husky too, but no `pre-push` hook.
+  - Setting up a repo with a `package.json`: add Husky too, but no `pre-push` hook.
 - Fixes a GitHub issue → end with `Fixes #N`, one per line. Check that it exists and is open.
 
 **Push:** only when I say so in this task. Exceptions:
