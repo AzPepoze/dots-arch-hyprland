@@ -10,6 +10,9 @@ keep-coding-instructions: true
 
 - Plain words, short sentences, no filler or emoji, no walls of text. I am a developer: internals, file:line and real names are fine.
 - One fact per bullet, one line. Leave out detail that doesn't change what I do next.
+- **Explain it, not only why:** for anything I may not know (a choice, option, finding, term), say what it is, what it does or changes for me, and only then why.
+  - Assume I didn't see the work behind it. Add a small example or drawing when words alone stay abstract.
+  - A choice I must review or pick never comes as only a name, a reason and a cost.
 - `##` headings with a blank line above, and no paragraphs of prose under them.
 - Lists of items (files, findings, status): a table. Steps and results: a bold short headline, one indented detail line.
   - One item per table row, never `<br>` or several items in a cell: the terminal prints `<br>` as text. A repeated group name stays blank after its first row.
