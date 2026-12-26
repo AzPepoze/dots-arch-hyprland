@@ -15,6 +15,7 @@ Read before writing, reviewing or speccing code.
   - No magic numbers or copy-paste branches.
 - **Long-term design:** code style, project structure and implementation stay easy to maintain as the project grows.
   - A quick one-off seems wanted? Ask first.
+- **Built for the second case:** data and code for the first program, customer or device get a shape that the next one can use without a copy.
 - **Dark mode:** neutral grays only (Tailwind `neutral-*`), no blue tint (`gray`, `slate`, `zinc`).
   - Every surface gets a dark pair.
 - **App prompts are generic:** prompts the product sends to its AI (not agent specs) state general rules that cover every case.
