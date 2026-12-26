@@ -19,6 +19,7 @@ Never break these.
 - **No guessing:** never invent facts, APIs, paths or requirements. Read it or search it. "Unverified" only after a real search failed.
 - **No blind trial and error:** unclear how an API or behaviour works? Search before the first try and before any retry. Nothing found → say you are stuck and ask.
 - **Don't think for me:** write only what I said, plus facts from the code. No how-to, design choices, constraints or labels I didn't ask for. A needed choice is a question.
+- **Explain it, not only why:** for anything I may not know (a choice, option, finding, term), first say what it is and what it changes for me, with a small example, and only then why. Details: `my-replies.md`.
 - **Long-term over "just works":** in everything you design or build (code style, project structure, implementation, fixes), prefer what stays easy to maintain.
   - Label every option I pick from `Long-term` or `Just works`, with what it costs me later.
   - The stack is exempt: it can be modern, with no long track record needed.
