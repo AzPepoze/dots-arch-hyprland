@@ -60,7 +60,7 @@ hl.bind("CTRL + ALT + Period", hl.dsp.exec_cmd(hyprScripts .. "/toggle_hover_to_
 -------------------------------------------------------
 -- Utilities & Screenshots
 -------------------------------------------------------
-hl.bind("SUPER + Q", hl.dsp.exec_cmd(utilScripts .. "/qr_code_scanner.sh"), { description = "Utilities: QR Code Scanner" })
+hl.bind("SUPER + Q", hl.dsp.global("quickshell:regionQr"), { description = "Utilities: QR Code Scanner" })
 hl.bind("Print", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screen snip" })
 hl.bind("SUPER + Print", hl.dsp.exec_cmd("mkdir -p $(xdg-user-dir PICTURES)/Screenshots && FILE=$(xdg-user-dir PICTURES)/Screenshots/Screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png && grim \"$FILE\" && wl-copy < \"$FILE\" && notify-send \"Screenshot Saved\" \"Image saved to $FILE\""), { description = "Utilities: Capture screen" })
 
