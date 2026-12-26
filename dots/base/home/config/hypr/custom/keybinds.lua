@@ -123,9 +123,31 @@ local function active_fullscreen_mode()
     return FULLSCREEN_MODES[window.workspace.fullscreen_mode]
 end
 
+local function active_tab_group()
+    local window = hl.get_active_window()
+    local group = window and window.group
+    if group and group.size > 1 then
+        return group
+    end
+    return nil
+end
+
+local function focus_next_tab_or_window()
+    local group = active_tab_group()
+    if group and group.current_index < group.size then
+        hl.dispatch(hl.dsp.group.next())
+        return
+    end
+
+    hl.dispatch(hl.dsp.window.cycle_next())
+    if active_tab_group() then
+        hl.dispatch(hl.dsp.group.active({ index = 1 }))
+    end
+end
+
 local function focus_next_window()
     local mode = active_fullscreen_mode()
-    hl.dispatch(hl.dsp.window.cycle_next())
+    focus_next_tab_or_window()
     hl.dispatch(hl.dsp.window.bring_to_top())
     if mode then
         hl.dispatch(hl.dsp.window.fullscreen({ mode = mode, action = "set" }))
