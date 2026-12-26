@@ -164,9 +164,9 @@ Load `code-rules` first. Even for a tiny edit:
 - Stage explicit paths, never `git add -A`. Scan the diff for personal data.
 - Commit a finished logical change without asking. Still trying things on the same file: wait for my OK, or commit a safe point before a risky step.
 - **Husky** (git hooks in `.husky/`):
-  - Its hooks must run on every commit and push. Not active → install them the repo's way first.
+  - Its hooks must run on every commit. Not active → install them the repo's way first.
   - Never `--no-verify`. A hook fails → fix the cause.
-  - Setting up a repo: add Husky too.
+  - Setting up a repo: add Husky too, but no `pre-push` hook.
 - Fixes a GitHub issue → end with `Fixes #N`, one per line. Check that it exists and is open.
 
 **Push:** only when I say so in this task. Exceptions:
