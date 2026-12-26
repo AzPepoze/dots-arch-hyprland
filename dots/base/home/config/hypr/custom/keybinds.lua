@@ -133,7 +133,7 @@ local function focus_next_window()
 end
 
 hl.bind("ALT + Tab", focus_next_window, { description = "Window: Next in workspace" })
-hl.bind("SUPER + W", hl.dsp.exec_cmd("hyprctl dispatch togglegroup"), { description = "Window: Toggle Group" })
+hl.bind("SUPER + W", hl.dsp.group.toggle(), { description = "Window: Toggle Group" })
 
 -------------------------------------------------------
 -- Switch Workspaces & Move Windows
