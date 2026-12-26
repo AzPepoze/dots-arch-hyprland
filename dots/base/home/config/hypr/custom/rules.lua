@@ -26,3 +26,6 @@ hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
 -- Panels that fade in: blur would snap on once they pass ignore_alpha
 hl.layer_rule({ match = { namespace = "quickshell:systemCenter" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:aiFullscreen" }, blur = false })
+
+-- REAPER plays the PC keyboard only while its piano window is open: keep it open on a hidden workspace
+hl.window_rule({match = {title = "^(Virtual MIDI Keyboard)$"}, workspace = "special:piano silent", no_initial_focus = true})
