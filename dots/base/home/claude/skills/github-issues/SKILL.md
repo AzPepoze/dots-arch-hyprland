@@ -23,6 +23,10 @@ description: Rules for creating, updating, splitting and reading GitHub issues w
 
 - Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
 - Log decisions.
+- **Vague ask → still create the issue**, in my words. I may want to think about it later.
+  - Don't ask me to settle the details, before or after, and don't list them under Needs you. This beats "Unclear? Ask" in `CLAUDE.md`.
+  - Ask only when you can't tell what the issue is about or which repo it belongs to.
+  - The details get decided when I ask to start work on the issue.
 
 ## Images
 
