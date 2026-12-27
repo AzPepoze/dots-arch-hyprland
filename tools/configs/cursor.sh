@@ -243,8 +243,8 @@ configure_cursor_theme() {
                 if [[ " ${themes[*]} " =~ " ${theme_name} " ]]; then
                     echo "Installing theme: $theme_name" >&2
 
-                    # Only built themes are copied; user-dir themes are used in place
-                    if [ -d "$BUILT_THEMES_DIR/$theme_name" ]; then
+                    # An installed theme may have more sizes than the built one, so never copy over it
+                    if [ -d "$BUILT_THEMES_DIR/$theme_name" ] && [ ! -d "$USER_ICON_DIR/$theme_name" ]; then
                         mkdir -p "$USER_ICON_DIR"
                         echo "Ensured icon directory exists at '$USER_ICON_DIR'" >&2
 
