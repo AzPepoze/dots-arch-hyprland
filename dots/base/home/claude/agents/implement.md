@@ -33,7 +33,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 - No UI test files. No tests of LLM output or fixed text; test the code that processes them.
 - No personal data (names, home paths, emails, tokens, keys) in files, output or commits.
 - Foreground commands get a timeout under 9 min.
-  - A longer build runs once in the background; wait for its notice, never a polling shell.
+  - Waiting (build, test run, window, file): one call that ends by itself, with a bounded `until` loop on the real signal. A longer one runs once in the background; wait for its notice. Never repeated sleep or status calls.
 - Stop every shell you started before reporting.
 - Do all work yourself. Do not spawn agents; ask your caller.
 - Stuck (too long, or the same step looped more than 2 times; the `## Test` re-run doesn't count)?
