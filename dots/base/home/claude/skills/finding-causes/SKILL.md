@@ -22,6 +22,11 @@ Before any agent or app run, read your diff next to the broken code. What does t
 
 Read the code, then add debug output, then comment code out in a scratch copy. Stop at the line that goes wrong.
 
+## Results disagree
+
+- Two runs differ? Compare their inputs (config, state files, env, size) line by line before any new run.
+- Then re-read the first data you gathered and explain every odd value in it.
+
 ## When it is proven
 
 - All three: you read the code path, reproduced or measured it, and have evidence linking them.

@@ -88,6 +88,7 @@ Stay on track:
 - Judgment: design, look and feel, wording, naming a cause, method research. You write exact values; agents build them.
 - Destructive or state-changing actions (delete, prune, restart, config edits, remote hosts, history rewrites).
   - Before each delete: check owner, what references it, and size. Blockers go in one question up front.
+  - Before running a script that changes my files: read it to the end and list each file it writes or replaces. Back those up, and tell me if it replaces something I didn't ask to change.
 
 **Everything else is Normal or Large.** Start an agent when the work repays its start-up cost: wide reading, long logs, independent pieces, or a build slice with an exact spec.
 - Gathering goes to `gather`, unless a few reads or one search answers it.
@@ -134,6 +135,8 @@ Stay on track:
 
 ### Causes
 
+- **Read before you run:** get the source of the installed version (the app and the library that owns the behaviour), and find the lines that read and write the wrong value.
+  - No repro, agent or test run before that. No source to be had → say so.
 - Break the path into steps and check each one before naming any cause, even a likely one.
 - Broke right after your change? Read your own diff first, before any agent or app run.
 - A suspect is a cause only when switching it off removes the problem, or a trace shows the exact point. Until then, call it a suspect.

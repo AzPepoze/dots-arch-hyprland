@@ -19,7 +19,7 @@ description: How to write a spec for a subagent, run agents in parallel worktree
 - For UI or behaviour: the drive steps (run, click, input) and the expected result.
 - My report and decisions quoted verbatim, with the full scope. Anything I didn't say (how often, where, which browser) is marked as not said.
 - What to prepare for your check (screenshots, logs, check output).
-- Expected time, for the time-box.
+- Expected time and stop time, for the time-box.
 
 ## Running agents
 
@@ -27,7 +27,7 @@ description: How to write a spec for a subagent, run agents in parallel worktree
 - **One agent, one job:** resume an agent only to finish or fix its own job. New request, new agent.
 - **Opinions:** agents give none, except a reviewer agent I ask for or the `planning` skill calls for.
 - **Live state:** `gather` looks, `implement` and `verify` drive, nobody changes real data.
-- **Time-box:** well past the expected time → check progress, stop, keep what works, split the rest.
+- **Time-box:** every spec says the expected time and a stop time, at most twice that. At the stop time the agent reports what it has. Never extend it without telling me why.
 - **Stuck:** answer its question or fix the spec, then resume the same agent. My choice, or facts you lack → ask me first.
 - **Redo:** a wrong result means the spec was thin. Fix the spec and re-run.
 - Don't take over an agent's job unless it is Small.
