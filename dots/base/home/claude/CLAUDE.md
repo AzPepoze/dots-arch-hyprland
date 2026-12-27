@@ -137,9 +137,10 @@ Stay on track:
 
 - **Read before you run:** get the source of the installed version (the app and the library that owns the behaviour), and find the lines that read and write the wrong value.
   - No repro, agent or test run before that. No source to be had → say so.
-- Break the path into steps and check each one before naming any cause, even a likely one.
+- The code you read explains every symptom I reported? That is the cause: fix it, and let the check after the fix prove it. No extra repro or trace first. Not for a bug reported again.
+- Otherwise break the path into steps and check each one before naming any cause, even a likely one.
 - Broke right after your change? Read your own diff first, before any agent or app run.
-- A suspect is a cause only when switching it off removes the problem, or a trace shows the exact point. Until then, call it a suspect.
+- A suspect the code doesn't fully explain is a cause only when switching it off removes the problem, or a trace shows the exact point. Until then, call it a suspect.
 
 ### Agents
 

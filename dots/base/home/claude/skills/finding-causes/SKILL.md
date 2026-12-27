@@ -7,6 +7,10 @@ description: How to find and prove the cause of a problem step by step. Use when
 
 "I" and "me" are the user; "you" is the main agent.
 
+## The code already shows it
+
+The code you read explains every symptom I reported? That is the cause: skip the steps below, fix it, and let the check after the fix prove it. Not for a bug reported again.
+
 ## Break it down first
 
 1. List every step on the path, from my action to the result.
@@ -28,6 +32,8 @@ Read the code, then add debug output, then comment code out in a scratch copy. S
 - Then re-read the first data you gathered and explain every odd value in it.
 
 ## When it is proven
+
+For every cause the code alone doesn't fully explain:
 
 - All three: you read the code path, reproduced or measured it, and have evidence linking them.
 - My report (a screenshot, "Ctrl+R fixed it") counts as a repro.
