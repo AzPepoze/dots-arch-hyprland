@@ -3,3 +3,4 @@ vicinae
 vicinae-bin
 hyprshutdown
 hyprshutdown-git
+rofi

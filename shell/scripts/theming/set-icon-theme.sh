@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apply icon theme system-wide. Usage: set-icon-theme.sh <theme>
-# Ported from the rofi settings-menu script (gsettings + gtk2/3/4 + xsettingsd + rofi).
+# Sets it in gsettings, gtk2/3/4 and xsettingsd.
 set -u
 
 theme="$1"
@@ -16,14 +16,6 @@ set_ini_key() { # file key value
         echo "${key}=${value}" >>"$file"
     fi
 }
-
-# Rofi
-mkdir -p "$HOME/.config/rofi/themes"
-cat >"$HOME/.config/rofi/themes/icons.rasi" <<EOF
-* {
-  icon-theme: "$theme";
-}
-EOF
 
 gsettings set org.gnome.desktop.interface icon-theme "$theme" 2>/dev/null
 

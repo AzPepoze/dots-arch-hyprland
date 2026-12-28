@@ -7,12 +7,6 @@ source "$SCRIPT_DIR/../lib/init.sh"
 # Group: Applications
 #-------------------------------------------------------
 
-install_rofi() {
-    _log INFO "Installing Rofi..."
-    install_paru_package "rofi" "Rofi"
-}
-
-
 install_vscode() {
     install_paru_package "visual-studio-code-bin" "VS Code"
 }

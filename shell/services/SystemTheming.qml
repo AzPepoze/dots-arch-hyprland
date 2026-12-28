@@ -10,7 +10,7 @@ import qs.modules.common.functions
 /**
  * System theming: icon/GTK/cursor themes + matugen app templates.
  * Theme lists come from the standard theme dirs; apply goes through
- * scripts/theming/*.sh (ported from the rofi settings-menu).
+ * scripts/theming/*.sh.
  * Matugen templates are parsed at runtime from the user's own
  * config.toml.orig (backed up once from config.toml on first run —
  * it stays the source of truth). ~/.config/matugen/config.toml is then

@@ -220,12 +220,6 @@ func getInstallItems(r repo.Repo) []InstallItem {
 
 		{IsHeader: true, Text: "--- Applications ---"},
 		{
-			Type:        ItemTypeEssential,
-			Text:        "Install Rofi",
-			Func:        "install_rofi",
-			Description: "Installs Rofi, a window switcher, application launcher, and dmenu replacement.",
-		},
-		{
 			Type:        ItemTypeOptional,
 			Text:        "Install Zen Browser",
 			Func:        "install_zen_browser",
