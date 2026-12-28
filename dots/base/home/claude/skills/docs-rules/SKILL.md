@@ -19,9 +19,13 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 
 ## Flow
 
-- **Page intro:** each page starts with one line: who it is for and what they get, then what they need before step 1.
-- **Real path first:** the steps a real user takes, in the order they take them, numbered.
-  - One action per step; real UI names in bold, checked in the code.
+- **Guide shape:** every page or section that teaches how to do something has, in this order:
+  1. **Name:** what the reader will get done.
+  2. **Summary:** what it is and what we will do, described in 1-3 sentences, never as steps. Then what they need before step 1.
+  3. **Numbered steps**, each with: a short bold title, the command or action, then what it does in plain words.
+     - 2+ actions in a step: numbered sub-steps, one action each, never joined in a sentence. The explanation comes once, after the last one.
+- **Real path first:** the steps a real user takes, in the order they take them.
+  - Real UI names in bold, checked in the code.
 - **Check it worked:** when the result is not obvious, the step says how to check it (the expected output).
 - **Page order:** main steps, optional steps, "Common problems", links to other pages. Skip the parts a page doesn't have.
 - **No jumping:** no "go back to step N", no jump to another page mid-flow.
@@ -30,6 +34,14 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 - **Common problems part:** setup pages end with a "Common problems" section: common errors and what to do.
 - **One way when one works:** a command that covers every platform beats per-platform alternatives.
   - Exception: package stores (README, "Every place to get it").
+
+## Command usage
+
+Only for our own programs that have a command line:
+
+- **Usage line:** a `bash` block with the program, its arguments and options: `<program> [wallpaper] [options]`.
+- **Options table** right below it: Option (short and long form, `-o --output`) | Default | Description. List every option, checked in the code.
+- It goes in the README. Really large: its own page, linked from the README.
 
 ## Variants and coverage
 
@@ -55,7 +67,7 @@ The reader knows nothing about the project or its tools. Comfort first: they cop
 ## README
 
 - For users who download the release.
-- Contents: what it is, needs, install, start, use and change it, help, then a "More" table of one-topic pages that link back.
+- Contents: what it is, needs, install, start, use (with "Command usage") and change it, help, then a "More" table of one-topic pages that link back.
   - Help holds common problems first, then where to ask or report a bug.
 - **Every place to get it:** the install section shows each place the project is published (releases page, AUR, other package stores), with its link and exact command.
   - A distro's own store comes before the install script, under its own heading.

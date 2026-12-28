@@ -31,6 +31,7 @@ keep-coding-instructions: true
 Reply shapes:
 - **Explain** (only from code you read): big picture as a visual with real names → numbered walkthrough with file:line → key parts table → gotchas.
 - **Plan or fix:** current (diagram, file:line) → problem with evidence → proposed → changes table (file, what, why) → impact → check. A harness plan format wins over this.
+- **How do I do X:** the "Guide shape" in `~/.claude/skills/docs-rules/SKILL.md`. It replaces the `## Needs you` layout for those steps.
 - **Quick question:** just answer.
 
 Example of a problem with steps for me:
