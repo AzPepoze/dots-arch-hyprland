@@ -64,7 +64,7 @@ To list your own shortcut there, give it a description in the Hyprland config. T
 
 ## App grid (Super+A)
 
-Super+A shows all your installed apps in a full-screen grid, sorted by name. The grid is split into pages that slide sideways. Press Super+A again or Esc to close it.
+Super+A shows all your installed apps in a panel the size of a maximized window, sorted by name. The grid is split into pages that slide sideways. Press Super+A again, press Esc or click outside it to close it.
 
 | To | Do this |
 |----|---------|

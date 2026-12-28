@@ -23,7 +23,7 @@ Item {
         anchors.margins: root.constants.tileMargin
         radius: Appearance.rounding.large
         color: root.selected ? Appearance.colors.colSecondaryContainer
-            : mouse.containsMouse ? root.constants.hoverColor
+            : mouse.containsMouse ? Appearance.colors.colLayer1Hover
             : "transparent"
 
         Column {
@@ -46,7 +46,7 @@ Item {
                 text: root.entry?.name ?? ""
                 elide: Text.ElideRight
                 maximumLineCount: 1
-                color: root.selected ? Appearance.colors.colOnSecondaryContainer : root.constants.tileTextColor
+                color: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer0
             }
         }
     }

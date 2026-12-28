@@ -137,10 +137,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.constants.edgePaddingHorizontal
-        anchors.rightMargin: root.constants.edgePaddingHorizontal
-        anchors.topMargin: root.constants.edgePaddingVertical
-        anchors.bottomMargin: root.constants.edgePaddingVertical
+        anchors.margins: root.constants.cardPadding
         spacing: root.constants.sectionGap
 
         Item { // Search field
@@ -204,11 +201,6 @@ Item {
                     width: pager.width
                     height: pager.height
 
-                    MouseArea { // Empty space closes
-                        anchors.fill: parent
-                        onClicked: root.closeRequested()
-                    }
-
                     Grid {
                         columns: root.constants.columns
 
@@ -222,7 +214,7 @@ Item {
                                 width: pageItem.width / root.constants.columns
                                 height: pageItem.height / root.constants.rows
                                 entry: modelData
-                                selected: root.selectedIndex === pageItem.firstIndex + index
+                                selected: root.selectedIndex === (pageItem?.firstIndex ?? 0) + index
                                 onActivated: root.launchIndex(pageItem.firstIndex + index)
                             }
                         }
@@ -235,7 +227,7 @@ Item {
                 visible: root.apps.length === 0
                 text: Translation.tr("No apps found")
                 font.pixelSize: Appearance.font.pixelSize.larger
-                color: root.constants.tileTextColor
+                color: Appearance.colors.colOnLayer0
             }
         }
 
@@ -254,7 +246,7 @@ Item {
                     width: root.constants.dotSize
                     height: root.constants.dotSize
                     radius: width / 2
-                    color: dot.index === root.currentPage ? root.constants.tileTextColor : root.constants.inactiveDotColor
+                    color: dot.index === root.currentPage ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
 
                     MouseArea {
                         anchors.fill: parent

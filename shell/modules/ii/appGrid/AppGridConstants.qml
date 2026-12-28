@@ -6,9 +6,8 @@ QtObject {
     readonly property int iconSize: 56
     readonly property int searchWidth: 420
     readonly property int searchHeight: 44
-    readonly property int edgePaddingHorizontal: 96
-    readonly property int edgePaddingVertical: 40
-    readonly property int sectionGap: 24
+    readonly property int cardPadding: 24
+    readonly property int sectionGap: 16
     readonly property int tileMargin: 4
     readonly property int tilePadding: 6
     readonly property int iconNameGap: 6
@@ -17,9 +16,4 @@ QtObject {
     readonly property int dotGap: 10
     readonly property int slideDuration: 300
     readonly property int wheelCooldown: 200
-
-    // Light on the dark scrim in both themes, so it does not follow the theme's surface colours
-    readonly property color tileTextColor: "#F2F2F2"
-    readonly property color hoverColor: Qt.rgba(1, 1, 1, 0.12)
-    readonly property color inactiveDotColor: Qt.rgba(1, 1, 1, 0.35)
 }

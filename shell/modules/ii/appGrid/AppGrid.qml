@@ -51,7 +51,7 @@ Scope {
                 left: true
                 right: true
             }
-            exclusionMode: ExclusionMode.Ignore
+            exclusiveZone: 0
             WlrLayershell.namespace: "quickshell:appGrid"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -83,19 +83,25 @@ Scope {
                     content.entered = true;
                 })
 
-                Rectangle {
+                MouseArea { // Outside the card closes
                     anchors.fill: parent
-                    color: Appearance.colors.colScrim
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root.close()
-                    }
+                    onClicked: root.close()
                 }
 
-                AppGridContent {
+                Rectangle {
                     anchors.fill: parent
-                    onCloseRequested: root.close()
+                    anchors.margins: Appearance.sizes.hyprlandGapsOut
+                    radius: Appearance.rounding.windowRounding
+                    color: Appearance.colors.colLayer0Base
+
+                    MouseArea { // Keeps clicks inside the card from closing it
+                        anchors.fill: parent
+                    }
+
+                    AppGridContent {
+                        anchors.fill: parent
+                        onCloseRequested: root.close()
+                    }
                 }
             }
         }
