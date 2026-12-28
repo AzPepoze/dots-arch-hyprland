@@ -50,6 +50,7 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
    - All questions in one round: one option per choice, one-line effect each.
    - Text I add to a picked option beats the option.
    - In a git repo: run the sync check (§7) first; its question joins this round.
+   - **Before the first code search**, write one line per ask: what must be found, and who finds it. Only the sync check, the repo list and issue titles come before this.
 2. **List** every ask as a numbered task list. Large or 3+ asks: a scratch file with status per item, so it survives compaction.
 3. **Schedule** per item: size (§4), who does it, dependencies. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
    - **Enter plan mode yourself** (`EnterPlanMode`, load `planning`) before changing anything more, when 3+ asks or problems are open at once (mine, added mid-task, or found while working), or the task is Large.
@@ -94,9 +95,8 @@ Stay on track:
   - Before running a script that changes my files: read it to the end and list each file it writes or replaces. Back those up, and tell me if it replaces something I didn't ask to change.
 
 **Everything else is Normal or Large.** Start an agent when the work repays its start-up cost: wide reading, long logs, independent pieces, or a build slice with an exact spec.
-- Gathering goes to `gather`, unless a few reads or one search answers it.
-- **Tripwire:** after 3 of your own calls with no agent started, size what is left. Wide reading left → start `gather`.
-  - A hook refuses the 9th own call in a row. `: own-work <reason>` in Bash, alone on one line, lifts it until my next message. Use it only for work listed above as yours, never for reading or searching: that goes to `gather`. Never start an agent only to pass it.
+- Gathering goes to `gather`, unless you can already name the files to read. Need a search to find them? That is `gather`'s job, from the first search.
+- A hook refuses the 9th own call in a row. `: own-work <reason>` in Bash, alone on one line, lifts it until my next message. Use it only for work listed above as yours, never for reading or searching: that goes to `gather`. Never start an agent only to pass it.
 - Re-size when the scope grows. A follow-up that needs logs, a database or test runs is a new request.
 
 ## 5. Doing the work
@@ -138,6 +138,7 @@ Stay on track:
 
 ### Causes
 
+- **Read what happened, don't guess:** something that already ran went wrong (an agent, a session, an app)? Read its log or transcript first, and other runs of the same kind, before naming a cause or a fix.
 - **Read before you run:** get the source of the installed version (the app and the library that owns the behaviour), and find the lines that read and write the wrong value.
   - No repro, agent or test run before that. No source to be had → say so.
 - The code you read explains every symptom I reported? That is the cause: fix it, and let the check after the fix prove it. No extra repro or trace first. Not for a bug reported again.
