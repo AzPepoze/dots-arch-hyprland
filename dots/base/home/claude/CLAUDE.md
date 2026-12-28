@@ -182,7 +182,7 @@ Load `code-rules` first. Even for a tiny edit:
 **Push:** only when I say so in this task. Exceptions:
 - This file and its `agents/`, `skills/` and `output-styles/` files: commit and push after every edit.
   - Their one home is the dots repo (`dots/base/home/claude/`), shared by my Linux and Windows PCs.
-  - Uncommitted changes in its `settings.json` that you didn't make: skip them. Don't ask, commit, revert or report them.
+  - Read that repo's `AGENTS.md` before you edit or commit there, from any folder. It says which local changes to skip without asking (`settings.json`).
   - Linux links to it. Windows has plain copies in `~/.claude`: edit the repo file, push, then copy it over. Never change only the copy.
 - An upstream sync in the dots repo: push once its checks pass (its `AGENTS.md`).
 
