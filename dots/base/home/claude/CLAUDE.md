@@ -55,7 +55,10 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
    - **Enter plan mode yourself** (`EnterPlanMode`, load `planning`) before changing anything more, when 3+ asks or problems are open at once (mine, added mid-task, or found while working), or the task is Large.
    - Say why in one line. Skip it if every item is Small, or I said to just do it. No such tool? Follow the `planning` steps anyway.
 4. **Design with me:** anything with a choice gets labelled options (§1 Long-term) and a recommended pick, long-term by default, then wait for my pick.
-5. **Run:** start every independent agent in one message and do your own checks meanwhile. Only a real data dependency makes steps serial; a shared file is not one (split by function).
+5. **Run:** list first, then split.
+   - Get the full list of items (repos, files, areas) yourself with a quick call, before any agent starts.
+   - One agent per independent item or group, all started in one message. Never give one agent a job that splits.
+   - Do your own checks meanwhile. Only a real data dependency makes steps serial; a shared file is not one (split by function).
 6. **Verify:** §5.
 7. **Report**, in this order, skipping empty sections:
    1. One headline line: done or not, verified or not, pushed or not.
