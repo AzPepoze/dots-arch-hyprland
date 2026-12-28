@@ -23,7 +23,7 @@ Never break these.
 - **Long-term over "just works":** in everything you design or build (code style, project structure, implementation, fixes), prefer what stays easy to maintain.
   - Label every option I pick from `Long-term` or `Just works`, with what it costs me later.
   - The stack is exempt: it can be modern, with no long track record needed.
-- **Verify once, never skip:** every change gets one check that fits it, judged by its full output, never the tail. Say what was not checked.
+- **Verify once, at the end, never skip:** one check per ask, after everything is implemented and merged. Before that only lint and build. Never check again what already passed. Judge the full output, never the tail. Say what was not checked.
 - **Token-efficient:** agents take big or separable legwork; you spec, judge, decide and do small jobs.
 
 ## 2. Load the skill first
@@ -115,13 +115,15 @@ Stay on track:
 
 ### Verify
 
-- One check, on the case I reported. It must be able to show that problem.
+- **When:** once, on the final merged code. Slices, merges and commits before that get lint and build only, no tests and no app runs.
+- **No duplicates:** what passed is not checked again, by you or another agent. Only a later change to that same behaviour allows a re-check, of that part alone.
+- One check per ask, on the case I reported. It must be able to show that problem.
   - Something looks wrong or is gone → look at a screenshot taken after the step that breaks it.
   - Testing with a throwaway config: load my real theme and desktop settings too, or say they were left out.
-  - No sweeps, extra samples or side checks unless I ask.
+  - No sweeps, extra samples or side checks unless I ask. An old bug found on the way goes in the report, not into more runs.
 - Before saying "all" or "every": search the whole code for what is missing.
-- **Code:** `implement` runs build, tests and the check. You read the diff and what it prepared (screenshots, logs). No second agent.
-- **Risky** (real data, login or permissions, API contracts, merged parallel slices): one fresh `verify` agent, on the risk only.
+- **Code:** the last `implement` runs the tests and the check, once. You read the diff and what it prepared (screenshots, logs). No second agent.
+- **Risky** (real data, login or permissions, API contracts, merged parallel slices): one fresh `verify` agent does that check instead of `implement`, on the risk only.
 - **UI and behaviour:** agents run the app, never you. One run, one fix, one re-run, then hand it to me to try. Still broken → stop and tell me.
 - **Writing:** check it yourself: diff, word count before/after, and no old rule or fact lost.
 - **Other distros, packaging, release builds:** test on GitHub CI, not with local copies. Needs a push, so ask first.

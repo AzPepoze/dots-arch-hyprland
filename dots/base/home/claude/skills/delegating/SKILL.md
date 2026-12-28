@@ -10,6 +10,7 @@ description: How to write a spec for a subagent, run agents in parallel worktree
 ## Every spec has
 
 - Owned files and acceptance criteria.
+- The check, only in the spec that finishes the work (`CLAUDE.md` §5 Verify). A slice that gets merged later says: lint and build, no tests, no app runs.
 - 3-4 checks at most, `gather` included; split longer lists. Many probes → one script per check.
 - Limits that name the exact program or path ("don't run `qs`"), never a vague word like "shell".
 - Concrete values, never "make it look good". Can't write the values? The design isn't done.
@@ -37,13 +38,13 @@ description: How to write a spec for a subagent, run agents in parallel worktree
 ## Parallel agents
 
 - Each gets its own worktree, test database, env file and named test instance (display, server, scratch dir).
-- They skip heavy steps; you run those once per merge. They share a `flock` or split the CPU.
+- They lint and build only; tests and app runs happen once, after the last merge. They share a `flock` or split the CPU.
 - A single agent works on the current branch, without a worktree.
 
 Worktrees:
 - Create from the current branch: `git worktree add .worktrees/<slice> -b <slice> <branch>`.
 - `.worktrees/` goes in the ignore file (`.git/info/exclude` if `.gitignore` shouldn't change).
-- Shared generated output (builds, baked scenes): slices test in their worktree; regenerate once after the merge.
+- Shared generated output (builds, baked scenes): regenerate once after the last merge.
 - Reword worker commits to the commit style before cherry-picking.
 
 ## Test harness

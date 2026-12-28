@@ -27,7 +27,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
   - Keep each claim at the scope you proved: one distro, file or run is not "all", and a general thing is not only the one case you saw.
   - No proof? Write "not checked", never a guess.
 - Every step in the spec gets done; none dropped.
-- Builds: lint/syntax first, then only touched targets and tests. Repo instructions may turn worker builds off.
+- Builds: lint/syntax first, then only touched targets. Tests and app runs only when the spec has a check. Repo instructions may turn worker builds off.
 - Read the full output of every command; grep it for warning/error.
 - Never delete outside owned files, restart services, edit config outside the repo, touch remote hosts, rewrite history or push.
 - No UI test files. No tests of LLM output or fixed text; test the code that processes them.
@@ -46,7 +46,7 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 
 ## Test
 
-After the build, run the spec's check once before reporting:
+The spec has no check (a slice, checked after the merge)? Lint, build, report. Otherwise run it once after the build:
 1. UI or behaviour: follow its drive steps through the repo's test harness (named in the repo instructions file or its skills, else look in `.agents/`).
    - Never hand-write a driver, launch script or screenshot script.
    - No harness, or it can't do a step? Stop and report what is missing.

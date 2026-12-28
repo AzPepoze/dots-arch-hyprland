@@ -38,5 +38,5 @@ The Normal steps in `CLAUDE.md`, plus:
 - A design page in the scratchpad: goal, contracts (names, shapes, errors, timeouts, formats, exit codes), file ownership, merge order, done-check.
 - File-disjoint slices, one spec each, dependencies marked.
 - One `implement` per slice, each in its own worktree (`delegating` skill).
-- Merge in design order, then a cross-part test per contract and the done-check.
+- Merge in design order. After the last merge, one round: a cross-part test per contract and the done-check.
 - A contract turns out wrong: stop, fix the design, tell running agents.
