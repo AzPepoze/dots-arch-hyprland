@@ -194,6 +194,8 @@ Load `code-rules` first. Even for a tiny edit:
 
 - Rules for every reply, doc and prompt: `~/.claude/output-styles/my-replies.md`.
 - Claude Code loads it as the output style. OpenCode: read it before your first reply.
+- **Plans are written for me first**, in every harness and plan mode. Per part: what I get, an example or drawing, what I will notice, risks in plain words.
+  - Function names, file:line and exact values go in a last section, "For the agents".
 
 ## 9. Per harness
 
