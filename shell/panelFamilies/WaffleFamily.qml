@@ -17,6 +17,7 @@ import qs.modules.waffle.sessionScreen
 import qs.modules.waffle.taskView
 
 // Fallbacks
+import qs.modules.ii.appGrid
 import qs.modules.ii.cheatsheet
 import qs.modules.ii.notificationHistory
 import qs.modules.ii.onScreenKeyboard
@@ -39,6 +40,7 @@ Scope {
     PanelLoader { component: WaffleSessionScreen {} }
     PanelLoader { component: WaffleTaskView {} }
 
+    PanelLoader { component: AppGrid {} }
     PanelLoader { component: Cheatsheet {} }
     PanelLoader { component: NotificationHistory {} }
     PanelLoader { component: OnScreenKeyboard {} }

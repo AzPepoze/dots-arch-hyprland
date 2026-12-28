@@ -47,7 +47,9 @@ Singleton {
                 t.id === app.id
             ))
     )
-    
+
+    readonly property var listByName: list.slice().sort((a, b) => a.name.localeCompare(b.name))
+
     readonly property var preppedNames: list.map(a => ({
         name: Fuzzy.prepare(`${a.name} `),
         entry: a
@@ -75,6 +77,24 @@ Singleton {
         }).map(r => {
             return r.obj.entry
         });
+    }
+
+    function filterByName(text) {
+        const needle = text.trim().toLowerCase();
+        if (needle.length === 0) return root.listByName;
+        return root.listByName.filter(entry => {
+            return entry.name.toLowerCase().includes(needle)
+                || entry.genericName.toLowerCase().includes(needle);
+        });
+    }
+
+    function launch(entry) {
+        if (!entry.runInTerminal)
+            entry.execute();
+        else {
+            // Probably needs more proper escaping, but this will do for now
+            Quickshell.execDetached(["bash", '-c', `${Config.options.apps.terminal} -e '${StringUtils.shellSingleQuoteEscape(entry.command.join(' '))}'`]);
+        }
     }
 
     function iconExists(iconName) {

@@ -62,6 +62,19 @@ Super+/ shows all your keyboard shortcuts, read live from Hyprland. Press Super+
 
 To list your own shortcut there, give it a description in the Hyprland config. The part before `:` is the group, for example `Window: Close`.
 
+## App grid (Super+A)
+
+Super+A shows all your installed apps in a full-screen grid, sorted by name. The grid is split into pages that slide sideways. Press Super+A again or Esc to close it.
+
+| To | Do this |
+|----|---------|
+| Find an app | Type part of its name, or what it is, such as `web browser` |
+| Pick an app | Arrow keys |
+| Open an app | Enter, or click it |
+| Change page | Page Up or Page Down, the mouse wheel, drag sideways, or click a dot at the bottom |
+
+- **Code:** `shell/modules/ii/appGrid/`. Columns, rows, sizes and timing live in `AppGridConstants.qml`.
+
 ## System center (Super+G)
 
 Super+G opens a full-screen panel over a slowly moving dark gradient. Press Super+G again or Esc to close it.

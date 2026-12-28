@@ -22,6 +22,8 @@ hl.window_rule({match = {class = "(?i).*missioncenter.*"}, center = true})
 
 -- Blur the full-screen notification history behind its see-through scrim
 hl.layer_rule({ match = { namespace = "quickshell:notificationHistory" }, ignore_alpha = 0 })
+-- Blur the desktop behind the app grid's see-through scrim
+hl.layer_rule({ match = { namespace = "quickshell:appGrid" }, ignore_alpha = 0 })
 hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
 -- Panels that fade in: blur would snap on once they pass ignore_alpha
 hl.layer_rule({ match = { namespace = "quickshell:systemCenter" }, blur = false })

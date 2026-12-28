@@ -25,6 +25,7 @@ import qs.modules.ii.sidebarRight
 import qs.modules.ii.overlay
 import qs.modules.ii.systemCenter
 import qs.modules.ii.aiPanel
+import qs.modules.ii.appGrid
 import qs.modules.ii.verticalBar
 import qs.modules.ii.wallpaperSelector
 import qs.modules.ii.dropover
@@ -46,6 +47,7 @@ Scope {
     PanelLoader { component: Overlay {} }
     PanelLoader { component: SystemCenter {} }
     PanelLoader { component: AiPanel {} }
+    PanelLoader { component: AppGrid {} }
     PanelLoader { component: Overview {} }
     PanelLoader { component: Polkit {} }
     PanelLoader { component: RegionSelector {} }

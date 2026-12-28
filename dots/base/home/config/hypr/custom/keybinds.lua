@@ -45,7 +45,7 @@ end
 -------------------------------------------------------
 -- App Launcher
 -------------------------------------------------------
-hl.bind("SUPER + A", hl.dsp.exec_cmd("pgrep -x rofi && killall rofi || rofi -show drun"), { description = "App: Rofi Launcher" })
+hl.bind("SUPER + A", hl.dsp.global("quickshell:appGridToggle"), { description = "App: App grid" })
 hl.bind("SUPER + Semicolon", hl.dsp.global("quickshell:overviewEmojiToggle"), { description = "Utilities: Emoji Picker" })
 hl.bind("CTRL + SUPER + V", hl.dsp.exec_cmd("pavucontrol-qt || pavucontrol"), { description = "App: Volume Mixer" })
 
