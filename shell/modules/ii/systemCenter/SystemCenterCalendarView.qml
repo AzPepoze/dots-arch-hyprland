@@ -18,10 +18,11 @@ ColumnLayout {
     readonly property int monthGridDays: 42
     readonly property int scheduleDayCount: 61
     readonly property int headerSpacing: 6
+    readonly property int headerBottomSpacing: 12
     readonly property int calendarRowSpacing: 12
     readonly property real agendaWidthFraction: 0.34
 
-    spacing: root.headerSpacing
+    spacing: root.headerBottomSpacing
 
     property bool fullscreen: false
     signal fullscreenToggled()
@@ -164,8 +165,8 @@ ColumnLayout {
 
         UnderlineTabBar {
             id: viewTabs
-            tabSpacing: root.headerSpacing
-            tabs: [{ name: Translation.tr("Month") }, { name: Translation.tr("Schedule") }]
+            showNames: true
+            tabs: [{ name: Translation.tr("Month"), icon: "calendar_month" }, { name: Translation.tr("Schedule"), icon: "view_agenda" }]
         }
         Item { Layout.fillWidth: true }
 

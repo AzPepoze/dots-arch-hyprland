@@ -17,6 +17,7 @@ ColumnLayout {
     readonly property int timeColumnWidth: 70
     readonly property int columnSpacing: 8
     readonly property int rowSpacing: 6
+    readonly property int dayPadding: 10
 
     spacing: 0
 
@@ -41,61 +42,75 @@ ColumnLayout {
 
         Repeater {
             model: root.groups
-            delegate: RowLayout {
-                id: dayRow
+            delegate: ColumnLayout {
+                id: day
                 required property var modelData
+                required property int index
                 Layout.fillWidth: true
-                spacing: root.columnSpacing
+                spacing: root.dayPadding
 
-                StyledText {
-                    Layout.preferredWidth: root.dateColumnWidth
-                    Layout.alignment: Qt.AlignTop
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    font.weight: Font.DemiBold
-                    color: Appearance.colors.colOnLayer1
-                    text: Qt.formatDate(dayRow.modelData.date, "ddd d MMM")
+                Rectangle {
+                    visible: day.index > 0
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Appearance.colors.colOutlineVariant
                 }
 
-                ColumnLayout {
+                RowLayout {
+                    id: dayRow
                     Layout.fillWidth: true
-                    spacing: root.rowSpacing
+                    spacing: root.columnSpacing
 
-                    // ============================
-                    // Items
-                    // ============================
-                    Repeater {
-                        model: dayRow.modelData.items
-                        delegate: RowLayout {
-                            id: itemRow
-                            required property var modelData
-                            readonly property var swatch: root.swatchOf(itemRow.modelData)
-                            Layout.fillWidth: true
-                            spacing: root.columnSpacing
+                    StyledText {
+                        Layout.preferredWidth: root.dateColumnWidth
+                        Layout.alignment: Qt.AlignTop
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        font.weight: Font.DemiBold
+                        color: Appearance.colors.colOnLayer1
+                        text: Qt.formatDate(day.modelData.date, "ddd d MMM")
+                    }
 
-                            Rectangle {
-                                Layout.preferredWidth: SystemCenterItemColor.barWidth
-                                Layout.fillHeight: true
-                                color: itemRow.swatch.fill
-                            }
-                            StyledText {
-                                Layout.preferredWidth: root.timeColumnWidth
-                                elide: Text.ElideRight
-                                font.pixelSize: Appearance.font.pixelSize.small
-                                color: Appearance.colors.colPrimary
-                                text: root.timeText(itemRow.modelData)
-                            }
-                            StyledText {
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: root.rowSpacing
+
+                        // ============================
+                        // Items
+                        // ============================
+                        Repeater {
+                            model: day.modelData.items
+                            delegate: RowLayout {
+                                id: itemRow
+                                required property var modelData
+                                readonly property var swatch: root.swatchOf(itemRow.modelData)
                                 Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                font.pixelSize: Appearance.font.pixelSize.normal
-                                color: Appearance.colors.colOnLayer1
-                                text: itemRow.modelData.summary
-                            }
-                            StyledText {
-                                elide: Text.ElideRight
-                                font.pixelSize: Appearance.font.pixelSize.small
-                                color: Appearance.colors.colSubtext
-                                text: itemRow.modelData.source
+                                spacing: root.columnSpacing
+
+                                Rectangle {
+                                    Layout.preferredWidth: SystemCenterItemColor.barWidth
+                                    Layout.fillHeight: true
+                                    color: itemRow.swatch.fill
+                                }
+                                StyledText {
+                                    Layout.preferredWidth: root.timeColumnWidth
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Appearance.font.pixelSize.small
+                                    color: Appearance.colors.colPrimary
+                                    text: root.timeText(itemRow.modelData)
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Appearance.font.pixelSize.normal
+                                    color: Appearance.colors.colOnLayer1
+                                    text: itemRow.modelData.summary
+                                }
+                                StyledText {
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Appearance.font.pixelSize.small
+                                    color: Appearance.colors.colSubtext
+                                    text: itemRow.modelData.source
+                                }
                             }
                         }
                     }
