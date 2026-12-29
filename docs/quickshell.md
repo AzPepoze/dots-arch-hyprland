@@ -226,7 +226,7 @@ Type `/` in the text box to open the list. Arrow keys move, **Enter** picks.
 | `/rename` | Rename this chat: type the new name after it |
 | `/delete` | Delete this chat. Press **Enter** twice |
 
-The list also has every command your OpenCode offers, and your own. Commands made for coding, such as `/init` and `/review`, need tools this assistant does not have, so use them in a terminal. OpenCode's `/share` and `/redo` are missing because its server has no call for them.
+The list also has every command your OpenCode offers, and your own. Commands made for coding, such as `/init` and `/review`, expect a project folder, and the shell chat runs in its own folder, so use them in a terminal. OpenCode's `/share` and `/redo` are missing because its server has no call for them.
 
 ### What the assistant knows about your desktop
 
@@ -250,7 +250,7 @@ The switches are in `~/.config/illogical-impulse/config.json`, under `sidebar.ai
 The clipboard and selected text are never sent by themselves. Click the attach button and choose **Clipboard** or **Selected text** to add them to your next message.
 
 - **Code:** `shell/services/AiContext.qml` builds the summary, `shell/services/AiAttachments.qml` reads the clipboard.
-- **Assistant instructions:** the `assistant` agent in `shell/opencode/opencode.json`. It has no coding tools and no image or video generation; it can search the web and use the shell tools below. Your normal `opencode` in a terminal is not changed.
+- **Assistant instructions:** the `assistant` agent in `shell/opencode/opencode.json`. It reads and searches files without asking, asks before it runs a command or changes a file, and has no skills, subagents or image and video generation. It can also search the web and use the shell tools below. It can read private files without a prompt, and it also reads web pages. Your normal `opencode` in a terminal is not changed.
 - **`CLAUDE.md` is not sent:** the server starts with `OPENCODE_DISABLE_CLAUDE_CODE=1`.
 
 ### Code layout
@@ -272,7 +272,7 @@ qs -c shell ipc call aiPanel toggleFullscreen
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. The update, delete and complete tools first read the current item, so the approval card shows its real title and time. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent goes further and denies them, with the other coding tools. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. The update, delete and complete tools first read the current item, so the approval card shows its real title and time. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent repeats both `ask` rules and allows `read`, `glob`, `grep` and `external_directory` without asking. It denies skills, subagents, questions and image or video generation. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
 
 The plugin and the config load only in the shell's working folder, `<working folder>/.opencode/`. The shell links both there on each server start. Normal OpenCode in any other folder loads neither, and no environment variable is needed.
 
