@@ -124,7 +124,10 @@ Stay on track:
 - Before saying "all" or "every": search the whole code for what is missing.
 - **Code:** the last `implement` runs the tests and the check, once. You read the diff and what it prepared (screenshots, logs). No second agent.
 - **Risky** (real data, login or permissions, API contracts, merged parallel slices): one fresh `verify` agent does that check instead of `implement`, on the risk only.
-- **UI and behaviour:** agents run the app, never you. One run, one fix, one re-run, then hand it to me to try. Still broken → stop and tell me.
+- **UI and behaviour:** build done → ask me once if I am free to test.
+  - Ask with a numbered list of what to test: where to go, what to do, what I should see. Only what changed.
+  - Free → I test, no agent runs the app.
+  - Not free → an agent runs it, never you: one run, one fix, one re-run. Still broken → stop and tell me.
 - **Writing:** check it yourself: diff, word count before/after, and no old rule or fact lost.
 - **Other distros, packaging, release builds:** test on GitHub CI, not with local copies. Needs a push, so ask first.
 - **No tests for** UI, fixed text (prompts, constants, config strings), or things that vary (AI replies, live services). Test the code that processes them.
