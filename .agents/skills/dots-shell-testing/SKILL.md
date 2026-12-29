@@ -99,6 +99,7 @@ If the harness cannot do what you need (another hook point, another output, a mi
 - The live session is the oldest Hyprland instance that no nested state dir owns (`hyprctl instances`). The nested script handles this; do not call `hyprctl -i` on the live signature yourself.
 - Each instance has its own `QSTEST` output. The script picks the right one by name.
 - The scratch profile has no user config, so some panels show defaults (no API keys, default theme).
+- The `QSTEST` scale can differ from the real screen, so a panel can look clipped when it is not. Before you judge layout, give the nested output the resolution and scale of the current machine's monitor (`hyprctl monitors`, read only). They differ per machine: never reuse a value from an earlier run. Change it only with the env file sourced in a subshell.
 - `qmllint` gives no usable signal here (silent on broken files). The real checks are the `log` output and screenshots.
 - For AI chat tests the script starts an OpenCode server for the test shell, with its data and state in the scratch profile, and links `~/.config/opencode` into the profile. Use the linked config read-only and never print key contents.
 - `stop` removes the state dir, including `shot.png`. Copy screenshots out before you stop.
