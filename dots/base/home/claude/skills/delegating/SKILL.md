@@ -60,6 +60,7 @@ Worktrees:
 - Open the key lines an agent cites before deciding on them. Skip that only when the fact is very common or you are really sure.
 - Check reports against what you know; re-check contradictions yourself.
 - Look at before/after screenshots side by side yourself; an agent's "no difference" is not a result.
+- Before merging an agent's work, list the comment lines its diff adds; remove each one that is not a non-obvious why.
 - Thin evidence for a risk: send it back once.
 - `verify` never repeats what `implement` already proved.
 - Agents may pre-read for you:
