@@ -129,6 +129,7 @@ Stay on track:
   - Free → I test, no agent runs the app.
   - Not free → an agent runs it, never you: one run, one fix, one re-run. Still broken → stop and tell me.
 - **Writing:** check it yourself: diff, word count before/after, and no old rule or fact lost.
+  - Compare each new or moved part with its writing rules (`docs-rules`, `my-replies.md`) before you commit or send it.
 - **Other distros, packaging, release builds:** test on GitHub CI, not with local copies. Needs a push, so ask first.
 - **No tests for** UI, fixed text (prompts, constants, config strings), or things that vary (AI replies, live services). Test the code that processes them.
 
