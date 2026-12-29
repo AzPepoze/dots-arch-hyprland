@@ -93,17 +93,17 @@ Super+G opens a full-screen panel over a slowly moving dark gradient. Press Supe
 
 The calendar, the **Todo** tab and the AI tools read and write your Google account, so changes sync with your phone and other devices.
 
-Before you start: the packages `gnome-online-accounts`, `evolution-data-server` and `gnome-control-center` (the install's package list has them).
+Before you start: the packages `gnome-online-accounts`, `evolution-data-server` and `gnome-online-accounts-gtk` (the install's package list has them).
 
 The installer's **Shell environment** item does steps 1 to 3 for you when no Google account is connected yet. To do them by hand:
 
-1. Open the account window. It normally runs only on GNOME, so the command tells it you are on GNOME:
+1. Open the account window:
 
 ```
-XDG_CURRENT_DESKTOP=GNOME gnome-control-center online-accounts
+gnome-online-accounts-gtk
 ```
 
-2. Click **Google**, sign in, and leave **Calendar** on.
+2. Click **Google**, sign in, and leave **Calendar** on. There is no Tasks switch: tasks come with the calendar.
 3. Close the window, then restart the calendar service so it sees the new account:
 
 ```
@@ -111,13 +111,7 @@ systemctl --user restart evolution-source-registry
 ```
 
 4. Press Super+G. Your events show in the calendar after a few seconds, and your tasks in the **Todo** tab.
-5. Remove the sign-in window once the account works. It is only needed to sign in. This also removes GNOME's desktop parts (GNOME Shell, mutter, GNOME Session), which change the theme and file dialogs. Your Google account and calendar stay:
-
-```
-sudo pacman -Rs gnome-control-center
-```
-
-   Type `y` when pacman asks. Check it worked: step 4 still shows your events.
+If you installed `gnome-control-center` for this before, you can remove it with `sudo pacman -Rs gnome-control-center`. It pulls in GNOME's desktop parts, and your account stays.
 
 - **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` re-reads the local copy every 5 minutes.
 - **Reload:** the reload button at the right of the Win+G calendar pulls from Google first, then re-reads. It spins while it syncs.
@@ -148,8 +142,7 @@ The AI can add, change and delete events and tasks. Repeating events must be cha
 
 Stuck?
 - **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. `[]` means no Google account with Calendar or Tasks is on: redo steps 2 and 3.
-- **"evolution-data-server is not installed":** run `sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-control-center`, then sign in (step 1).
-- **"Running gnome-control-center is only supported under GNOME":** the command in step 1 was run without `XDG_CURRENT_DESKTOP=GNOME`.
+- **"evolution-data-server is not installed":** run `sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-online-accounts-gtk`, then sign in (step 1).
 
 ## AI chat (OpenCode)
 

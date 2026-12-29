@@ -16,10 +16,10 @@ upower
 # Required by repository configuration and Hyprland helper scripts.
 jq
 
-# Google Calendar and Tasks sync for the system center (sign-in window: gnome-control-center).
+# Google Calendar and Tasks sync for the system center (sign-in window: gnome-online-accounts-gtk).
 gnome-online-accounts
 evolution-data-server
-gnome-control-center
+gnome-online-accounts-gtk
 
 # Terminal panel inside Dolphin (F4).
 konsole

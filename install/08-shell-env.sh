@@ -80,14 +80,13 @@ install_shell_google_account() {
         _log INFO "A Google account is already connected. Skipping."
         return 0
     fi
-    if ! command -v gnome-control-center &>/dev/null; then
-        _log WARN "gnome-control-center is missing. Skipping the Google sign-in."
+    if ! command -v gnome-online-accounts-gtk &>/dev/null; then
+        _log WARN "gnome-online-accounts-gtk is missing. Skipping the Google sign-in."
         return 0
     fi
 
     _log INFO "Sign in with Google, keep Calendar on, then close the window."
-    # The window refuses to start outside GNOME unless it is told it runs there.
-    XDG_CURRENT_DESKTOP=GNOME gnome-control-center online-accounts || true
+    gnome-online-accounts-gtk || true
     systemctl --user restart evolution-source-registry || _log WARN "Could not restart evolution-source-registry."
 }
 

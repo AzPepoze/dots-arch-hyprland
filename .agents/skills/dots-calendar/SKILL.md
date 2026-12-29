@@ -21,7 +21,7 @@ The shell syncs Google Calendar and Google Tasks through GNOME Online Accounts a
 
 ## Commands
 
-Run from the repo root. Output is JSON on stdout; an error is `{"error": "..."}` with exit code 1.
+Run from the repo root. Output is JSON on stdout; an error is `{"error": "...", "kind": "..."}` with exit code 1. The error text says what failed and what to do: follow it before looking anywhere else. Skipped calendars are one line each on stderr, with exit code 0.
 
 ```
 python3 -I shell/scripts/calendar/eds_calendar.py sources
@@ -50,6 +50,14 @@ python3 -I shell/scripts/calendar/eds_calendar.py undo <journal file> <record id
 - Only Google sources are used: calendars with backend `caldav`, task lists with backend `gtasks`. Local ones are skipped.
 - `default` for `add-event` picks the first writable Google calendar (holiday calendars are read-only).
 - The `tasks` command takes about 5 s; `events` well under 1 s.
+
+## Errors
+
+| `kind` | Meaning | Do |
+|---|---|---|
+| `missing_package` | A package is not installed | Give the user the command in the message. Packages: `evolution-data-server`, `gnome-online-accounts`, `gnome-online-accounts-gtk`. They run `sudo`, not you. |
+| `no_account` | No Google calendar or task list | Restart the service (below). Still failing: the user signs in with `gnome-online-accounts-gtk` and leaves **Calendar** on. There is no Tasks switch. |
+| `other` | Anything else | Read the message. An unconfirmed write may have happened: list again before retrying. |
 
 ## Gotchas
 

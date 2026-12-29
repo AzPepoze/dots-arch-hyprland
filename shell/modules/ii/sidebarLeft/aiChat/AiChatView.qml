@@ -196,7 +196,7 @@ Item {
                     anchors.centerIn: parent
                     shown: !root.compact && Ai.messages.length === 0
                     icon: "neurology"
-                    title: Ai.serverReady ? Translation.tr("Ask OpenCode") : Translation.tr("Starting OpenCode")
+                    title: Ai.serverError.length > 0 ? Translation.tr("OpenCode is not running") : Ai.serverReady ? Translation.tr("Ask OpenCode") : Translation.tr("Starting OpenCode")
                     description: Ai.serverError.length > 0 ? Ai.serverError : ""
                 }
             }

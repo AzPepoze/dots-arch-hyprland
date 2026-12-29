@@ -64,7 +64,7 @@ X_EVOLUTION_PREFIX = "X-EVOLUTION"
 def exit_missing_package(error):
     message = (
         "Calendar: evolution-data-server is not installed. "
-        "Run: sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-control-center. "
+        "Run: sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-online-accounts-gtk. "
         f"Then {SETUP_STEP} (detail: {error})"
     )
     print(json.dumps({"error": message, "kind": MISSING_PACKAGE_KIND}, ensure_ascii=False))
@@ -402,7 +402,7 @@ def google_sources(extension):
 
 def no_account_error(extension):
     what = f"Calendar: no enabled Google {SOURCE_NOUNS[extension]} is connected"
-    return failure(what, f"Connect a Google account in GNOME Settings > Online Accounts, then {SETUP_STEP}", kind=NO_ACCOUNT_KIND)
+    return failure(what, f"Connect a Google account with gnome-online-accounts-gtk, then {SETUP_STEP}", kind=NO_ACCOUNT_KIND)
 
 
 def connect_failure(source, detail):

@@ -16,11 +16,11 @@ StyledFlickable {
     // Config
     // ============================
     property bool compact: false
-    readonly property var settingsCommand: ["gnome-control-center", "online-accounts"]
+    readonly property var settingsCommand: ["gnome-online-accounts-gtk"]
     readonly property var steps: [
-        Translation.tr("1. Open <b>Settings → Online Accounts</b>"),
+        Translation.tr("1. Press <b>Open settings</b>"),
         Translation.tr("2. Add <b>Google</b>"),
-        Translation.tr("3. Turn on <b>Calendar</b> and <b>Tasks</b>")
+        Translation.tr("3. Leave <b>Calendar</b> on (tasks come with it)")
     ]
     readonly property int stepSpacing: 6
     readonly property int columnSpacing: root.compact ? 7 : 14
@@ -41,7 +41,7 @@ StyledFlickable {
     }
 
     function settingsFailureText(detail) {
-        return Translation.tr("Could not open Online Accounts. Check that gnome-control-center is installed. (detail: %1)").arg(detail)
+        return Translation.tr("Could not open Online Accounts. Check that gnome-online-accounts-gtk is installed. (detail: %1)").arg(detail)
     }
 
     function errorReason() {
@@ -69,7 +69,6 @@ StyledFlickable {
     Process {
         id: settingsProcess
         command: ["sh", "-c", "exec \"$@\"", "sh", ...root.settingsCommand]
-        environment: ({ XDG_CURRENT_DESKTOP: "GNOME" })
         stderr: StdioCollector {
             id: settingsStderr
         }
