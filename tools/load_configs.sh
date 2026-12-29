@@ -211,6 +211,8 @@ main() {
 
 	link_extra_repo_paths
 
+	python3 "$REPO_DIR/tools/utils/godot_shortcuts.py" || _log WARN "Failed to set Godot shortcuts."
+
 	if [ -n "$preserve_snapshot" ]; then
 		local rel
 		for rel in "${preserved_present[@]}"; do

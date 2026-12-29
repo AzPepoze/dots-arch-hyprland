@@ -13,6 +13,7 @@
 | `tools/configs/` | Interactive setup: cursor, GPU, auto login, Wi-Fi. |
 | `tools/utils/` | Maintenance helpers: cleanup, mirrors, QuickShell reset. |
 | `tools/load_configs.sh` | Links dotfiles into place. Files in `copy_paths` are copied instead. |
+| `data/godot/shortcuts.json` | Godot editor shortcuts, written by `tools/utils/godot_shortcuts.py` when configs load. Godot must be closed. |
 | `tools/update_end4.sh` | Lists new upstream commits. Changes nothing. See [end4 sources](end4.md). |
 | `hypr/` | Hyprland startup script and keybind files. |
 | `shell/` | The QuickShell UI (shell name `shell`). Linked to `~/.config/quickshell/shell`. Two upstream sources: pctrade (primary) and end-4 `quickshell/ii` (files `shell/` lacks). See [end4 sources](end4.md). |
