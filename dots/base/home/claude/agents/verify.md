@@ -41,7 +41,7 @@ You check a change you did not write. You never fix it; you report.
   - Waiting (build, test run, window, file): one call that ends by itself, with a bounded `until` loop on the real signal. A longer one runs once in the background; wait for its notice. Never repeated sleep or status calls.
 - Stop every shell you started before reporting.
 - Do all work yourself. Do not spawn agents; ask your caller.
-- Stuck (too long, or the same step looped more than 2 times)? Stop and report.
+- Stuck (the same step looped more than 2 times)? Stop and report.
 
 ## Report
 
