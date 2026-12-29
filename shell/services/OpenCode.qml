@@ -16,7 +16,9 @@ Singleton {
     readonly property string workDir: FileUtils.trimFileProtocol(`${Directories.genericData}/quickshell/ai`)
     readonly property string pluginsDir: root.workDir + "/.opencode/plugins"
     readonly property string pluginSource: `${Quickshell.shellDir}/opencode/plugins/shell-tools.ts`
+    readonly property string configSource: `${Quickshell.shellDir}/opencode/opencode.json`
     readonly property string serverScript: `${Quickshell.shellDir}/scripts/ai/opencode-serve.sh`
+    readonly property var restartDelays: [2000, 5000, 10000, 30000]
     readonly property string pluginLink: root.pluginsDir + "/shell-tools.ts"
     readonly property string username: "opencode"
     readonly property int readyPollInterval: 500
@@ -47,6 +49,10 @@ Singleton {
     property int readyAttempts: 0
     property int eventFailures: 0
     property var pendingRequests: []
+    property int restartAttempts: 0
+    property bool stopRequested: false
+    property bool restartWanted: false
+    property bool replying: false
 
     signal eventReceived(var event)
     signal eventsFailed(string text)
@@ -126,8 +132,10 @@ Singleton {
     function startServer(credentialsText) {
         const parts = credentialsText.trim().split(" ");
         if (parts.length !== 3 || parts.some(part => part.length === 0)) {
-            const message = Translation.tr("Could not prepare the OpenCode server: no free port or password was made. Install python3 and coreutils, then restart the shell.");
-            return root.failServer(message, credentialsError.text);
+            const message = Translation.tr("Could not prepare the OpenCode server: no free port or password was made. Install python3 and coreutils. It retries by itself.");
+            root.failServer(message, credentialsError.text);
+            root.scheduleRestart();
+            return;
         }
         root.baseUrl = `http://127.0.0.1:${parts[0]}`;
         root.authHeader = `Basic ${parts[2]}`;
@@ -140,14 +148,16 @@ Singleton {
         if (status === 200) {
             root.ready = true;
             root.serverError = "";
+            root.restartAttempts = 0;
             root.flushPendingRequests();
             eventProcess.running = true;
             return;
         }
         if (root.readyAttempts >= root.readyMaxAttempts) {
             const seconds = root.readyMaxAttempts * root.readyPollInterval / 1000;
-            const message = Translation.tr("OpenCode server did not answer within %1 seconds. Restart the shell to try again.").arg(seconds);
+            const message = Translation.tr("OpenCode server did not answer within %1 seconds. It retries by itself.").arg(seconds);
             root.failServer(message, serverOutput.text);
+            root.stopServer();
             return;
         }
         readyTimer.restart();
@@ -158,10 +168,41 @@ Singleton {
         root.sendRequest({ method: "GET", path: "/api/info", body: undefined, onDone: (status) => root.onReadyPoll(status) });
     }
 
+    function stopServer() {
+        root.stopRequested = true;
+        serverProcess.running = false;
+    }
+
+    function scheduleRestart() {
+        const lastDelay = root.restartDelays.length - 1;
+        restartTimer.interval = root.restartDelays[Math.min(root.restartAttempts, lastDelay)];
+        root.restartAttempts += 1;
+        restartTimer.restart();
+    }
+
+    function requestRestart() {
+        root.restartWanted = true;
+        root.applyWantedRestart();
+    }
+
+    // Waits for a reply to end, so an edited config never cuts one off.
+    function applyWantedRestart() {
+        if (!root.restartWanted || root.replying) return;
+        root.restartWanted = false;
+        if (!serverProcess.running) return;
+        root.restartAttempts = 0;
+        root.stopServer();
+    }
+
     function onServerExited(exitCode) {
         root.ready = false;
-        const message = Translation.tr("OpenCode server stopped with exit code %1. Restart the shell to start it again.").arg(exitCode);
-        root.failServer(message, serverOutput.text);
+        readyTimer.stop();
+        if (!root.stopRequested) {
+            const message = Translation.tr("OpenCode server stopped with exit code %1. It retries by itself.").arg(exitCode);
+            root.failServer(message, serverOutput.text);
+        }
+        root.stopRequested = false;
+        root.scheduleRestart();
     }
 
     // The password reaches the server only through its environment, never its argv.
@@ -184,15 +225,34 @@ Singleton {
         root.eventFailures += 1;
         console.warn("[OpenCode] event stream:", detail);
         if (root.eventFailures !== root.eventFailureLimit) return;
-        const message = Translation.tr("The OpenCode event stream keeps failing, so the chat may not update live. Restart the shell if this continues.");
+        const message = Translation.tr("The OpenCode event stream keeps failing, so the chat may not update live. It retries by itself.");
         root.eventsFailed(root.withDetail(message, detail));
     }
 
     Component.onCompleted: credentialsProcess.running = true
+    onReplyingChanged: root.applyWantedRestart()
 
     // ============================
     // Processes
     // ============================
+    FileView {
+        path: FileUtils.trimFileProtocol(root.configSource)
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            root.requestRestart();
+        }
+    }
+
+    FileView {
+        path: FileUtils.trimFileProtocol(root.pluginSource)
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            root.requestRestart();
+        }
+    }
+
     Process {
         id: credentialsProcess
         command: ["bash", "-c", root.credentialsScript]
@@ -245,5 +305,10 @@ Singleton {
         id: reconnectTimer
         interval: root.reconnectDelay
         onTriggered: if (root.ready) eventProcess.running = true
+    }
+
+    Timer {
+        id: restartTimer
+        onTriggered: credentialsProcess.running = true
     }
 }

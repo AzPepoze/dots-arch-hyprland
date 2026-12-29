@@ -2,8 +2,10 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 
 import qs.modules.common
+import qs.modules.common.functions
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 /**
  * Calendar events and Google Tasks, read and written through
@@ -16,6 +18,10 @@ Singleton {
 
     readonly property string scriptPath: Quickshell.shellPath("scripts/calendar/eds_calendar.py")
     readonly property int refreshIntervalMs: 300000
+    readonly property int sourcesRetryIntervalMs: 10000
+    readonly property string goaAccountsPath: FileUtils.trimFileProtocol(`${Directories.config}/goa-1.0/accounts.conf`)
+    readonly property var googleProviderPattern: /^Provider=google\s*$/m
+    readonly property string registryService: "evolution-source-registry"
 
     property var events: []
     property var tasks: []
@@ -51,6 +57,9 @@ Singleton {
     readonly property bool notConnected: root.sourcesError !== "" || (root.sourcesLoaded && root.sources.length === 0)
     readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
     readonly property bool syncing: syncProc.running
+    readonly property bool noGoogleSource: root.sources.length === 0 && (root.sourcesLoaded || root.errorKind === "no_account")
+    readonly property bool sourcesRetryNeeded: root.errorKind === "missing_package" || root.noGoogleSource
+    property string handledAccountsText: ""
     property string rangeFrom: ""
     property string rangeTo: ""
     property var writeArgs: null
@@ -111,6 +120,28 @@ Singleton {
         root.runScript(syncProc, ["sync"])
     }
 
+    function onSourcesReplied(data, errorText, errorKind, warningText) {
+        const hadNoSources = root.sources.length === 0 || root.sourcesError !== ""
+        root.sourcesError = errorText
+        root.sourcesErrorKind = errorKind
+        root.sourcesWarning = warningText
+        if (errorText !== "") return
+        root.sources = data
+        root.sourcesLoaded = true
+        if (hadNoSources && data.length > 0) {
+            root.refreshTasks()
+            root.refreshEvents()
+        }
+    }
+
+    // Restarts the registry once per change of accounts.conf that adds a Google account while no source exists.
+    function onAccountsLoaded(text) {
+        const changed = text !== root.handledAccountsText
+        root.handledAccountsText = text
+        if (!changed || !root.noGoogleSource) return
+        if (root.googleProviderPattern.test(text)) registryRestartProc.running = true
+    }
+
     function loadRange(from, to) {
         root.rangeFrom = root.dayString(from)
         root.rangeTo = root.dayString(to)
@@ -152,14 +183,7 @@ Singleton {
 
     CalendarScriptProcess {
         id: sourcesProc
-        onReplied: (data, errorText, errorKind, warningText) => {
-            root.sourcesError = errorText
-            root.sourcesErrorKind = errorKind
-            root.sourcesWarning = warningText
-            if (errorText !== "") return
-            root.sources = data
-            root.sourcesLoaded = true
-        }
+        onReplied: (data, errorText, errorKind, warningText) => root.onSourcesReplied(data, errorText, errorKind, warningText)
     }
 
     CalendarScriptProcess {
@@ -205,6 +229,36 @@ Singleton {
                 root.syncErrorKind = "other"
             }
             root.refresh()
+        }
+    }
+
+    Process {
+        id: registryRestartProc
+        command: ["systemctl", "--user", "restart", root.registryService]
+        stderr: StdioCollector { id: registryRestartError }
+        onExited: exitCode => {
+            if (exitCode !== 0) console.warn("[Calendar] restart of", root.registryService, "failed:", registryRestartError.text.trim())
+            root.refresh()
+        }
+    }
+
+    FileView {
+        id: accountsFile
+        path: root.goaAccountsPath
+        watchChanges: root.noGoogleSource
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.onAccountsLoaded(text())
+    }
+
+    Timer {
+        id: sourcesRetryTimer
+        interval: root.sourcesRetryIntervalMs
+        running: root.sourcesRetryNeeded
+        repeat: true
+        onTriggered: {
+            root.refreshSources()
+            accountsFile.reload()
         }
     }
 }

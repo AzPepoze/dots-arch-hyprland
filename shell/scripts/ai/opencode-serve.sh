@@ -23,7 +23,7 @@ die() {
 }
 
 checkOpencodeInstalled() {
-    command -v opencode >/dev/null || die "the opencode program is not installed or not on PATH. Install OpenCode, then restart the shell."
+    command -v opencode >/dev/null || die "the opencode program is not installed or not on PATH. Install OpenCode. It retries by itself."
 }
 
 linkPlugin() {
@@ -105,20 +105,20 @@ main() {
     local pidFile
     [[ -n "${XDG_RUNTIME_DIR:-}" ]] || die "XDG_RUNTIME_DIR is not set. Start the shell from your login session, then restart it."
     pidFile=$(pidFileFor "$XDG_RUNTIME_DIR" "$QS_SHELL_PID")
-    linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink" || die "could not link the chat plugin into $pluginsDir. Check that this folder is writable, then restart the shell."
-    linkConfig "$pluginsDir" "$pluginSource" || die "could not link opencode.json next to $pluginsDir. Check that this folder is writable, then restart the shell."
-    cd "$workDir" || die "could not open the chat folder $workDir. Check that it exists and can be read, then restart the shell."
+    linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink" || die "could not link the chat plugin into $pluginsDir. Check that this folder is writable. It retries by itself."
+    linkConfig "$pluginsDir" "$pluginSource" || die "could not link opencode.json next to $pluginsDir. Check that this folder is writable. It retries by itself."
+    cd "$workDir" || die "could not open the chat folder $workDir. Check that it exists and can be read. It retries by itself."
     checkOpencodeInstalled
     trap 'stopServer; exit 0' TERM INT
     killStaleServer "$pidFile"
     startServer "$port"
     writeServerPid "$pidFile" || {
         stopServer
-        die "could not save the server pid to $pidFile. Check that $XDG_RUNTIME_DIR is writable, then restart the shell."
+        die "could not save the server pid to $pidFile. Check that $XDG_RUNTIME_DIR is writable. It retries by itself."
     }
     watchShell
     if shellIsRunning; then
-        die "opencode serve stopped on its own. The reason is printed above. Restart the shell to start it again."
+        die "opencode serve stopped on its own. The reason is printed above. It retries by itself."
     fi
     stopServer
 }

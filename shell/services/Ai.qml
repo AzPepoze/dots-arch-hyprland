@@ -179,8 +179,8 @@ Singleton {
     }
 
     function errorMessage(failed, status, json) {
-        if (status === 0) return Translation.tr("%1. OpenCode server is not reachable. Restart the shell, then try again.").arg(failed);
-        if (status === OpenCode.timeoutStatus) return Translation.tr("%1. OpenCode did not answer in %2 seconds. Try again, or restart the shell if this keeps happening.").arg(failed).arg(OpenCode.requestTimeout / 1000);
+        if (status === 0) return Translation.tr("%1. OpenCode server is not reachable. It retries by itself; try again shortly.").arg(failed);
+        if (status === OpenCode.timeoutStatus) return Translation.tr("%1. OpenCode did not answer in %2 seconds. Try again. If the server is down, it restarts by itself.").arg(failed).arg(OpenCode.requestTimeout / 1000);
         if (status === 200) return Translation.tr("%1. OpenCode sent a reply that could not be read. Try again.").arg(failed);
         const detail = json?.message ?? Translation.tr("no message from OpenCode");
         return Translation.tr("%1. OpenCode returned status %2: %3. Try again.").arg(failed).arg(status).arg(detail);
@@ -914,6 +914,12 @@ Singleton {
         function onEventsFailed(text) {
             root.lastError = text;
         }
+    }
+
+    Binding {
+        target: OpenCode
+        property: "replying"
+        value: root.busy
     }
 
     Timer {

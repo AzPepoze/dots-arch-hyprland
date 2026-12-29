@@ -104,7 +104,7 @@ gnome-online-accounts-gtk
 ```
 
 2. Click **Google**, sign in, and leave **Calendar** on. There is no Tasks switch: tasks come with the calendar.
-3. Close the window, then restart the calendar service so it sees the new account:
+3. Close the window. Within about 10 seconds the shell sees the new account and restarts the calendar service for you. To do it now, run:
 
 ```
 systemctl --user restart evolution-source-registry
@@ -117,6 +117,7 @@ If you installed `gnome-control-center` for this before, you can remove it with 
 - **Reload:** the reload button at the right of the Win+G calendar pulls from Google first, then re-reads. It spins while it syncs.
 - **Only Google sources are used.** Local calendars and task lists are skipped.
 - **Not connected or failing:** with no Google source, or when the sources cannot be read, the calendar and the **Todo** tab show a title (**Google account not connected**, **Calendar packages not installed** or **Calendar error**), the reason, the steps to link a Google account, and **Open settings** and **Ask AI to help** buttons. Errors reading events or tasks show in the **Todo** tab's error row and the reload tooltip.
+- **Comes back by itself:** while **Calendar packages not installed** shows, or while no Google source exists, the shell checks again every 10 seconds, so you do not need to restart the shell. With no Google source, it also watches `~/.config/goa-1.0/accounts.conf`: when a Google account appears there, it restarts `evolution-source-registry` once and reloads. The error stays on screen while it retries. Once a Google source exists, the retries stop and events and tasks reload.
 - **Hide a calendar:** turn it off in evolution-data-server (for example in GNOME Calendar or Evolution). The panel shows only calendars that are on.
 - **Command line** (also what the AI tools run):
 
@@ -166,6 +167,8 @@ What the shell does when it starts the server:
 - Working folder `$XDG_DATA_HOME/quickshell/ai` (default `~/.local/share/quickshell/ai`). OpenCode keeps chats per folder, so shell chats are separate from your terminal chats.
 - Runs `shell/scripts/ai/opencode-serve.sh`, which links `<working folder>/.opencode/plugins/shell-tools.ts` to the running shell's plugin (`opencode/plugins/shell-tools.ts` in the shell folder) and `<working folder>/.opencode/opencode.json` to `opencode/opencode.json` in the shell folder (the permission rules). OpenCode loads plugins from the working folder's `.opencode/plugins/`, and project config from `.opencode/opencode.json`.
 - Passes the shell's pid as `QS_SHELL_PID`. The script checks that pid every 2 s and stops the server when the shell is gone; a SIGTERM to the script stops it too.
+- Starts again by itself: when the server exits or fails to start (for example `opencode` is missing), the shell tries again after 2 s, then 5 s, 10 s, and every 30 s after that. The delays reset after a successful start, and the last error stays on screen until then.
+- Restarts the server when `shell/opencode/opencode.json` or `shell/opencode/plugins/shell-tools.ts` changes. If a reply is running, the restart waits until it ends.
 - Writes the server pid to `$XDG_RUNTIME_DIR/quickshell-ai/server-<shell pid>.pid`. On start it stops the server named in that file (only if it is still `opencode serve`), so a `qs` reload that kills the script leaves no orphan server.
 - Does not set `OPENCODE_CONFIG_DIR`. Providers and models from `~/.config/opencode` are used as is: OpenCode merges the shell's `opencode.json` into them.
 
