@@ -22,6 +22,10 @@ Singleton {
     readonly property int readyPollInterval: 500
     readonly property int readyMaxAttempts: 60
     readonly property int reconnectDelay: 2000
+    readonly property int requestTimeout: 30000
+    readonly property int timeoutStatus: -1
+    readonly property int eventFailureLimit: 3
+    readonly property var unlimitedRequestPattern: /\/(prompt|command|compact)$/
     readonly property string freePortCommand: "python3 -c 'import socket; s = socket.socket(); s.bind((\"127.0.0.1\", 0)); print(s.getsockname()[1])'"
     readonly property string passwordCommand: "head -c 24 /dev/urandom | base64 -w0"
     readonly property string authCommand: "printf 'opencode:%s' \"$pw\" | base64 -w0"
@@ -41,9 +45,11 @@ Singleton {
     property bool ready: false
     property string serverError: ""
     property int readyAttempts: 0
+    property int eventFailures: 0
     property var pendingRequests: []
 
     signal eventReceived(var event)
+    signal eventsFailed(string text)
 
     // ============================
     // Helpers
@@ -57,11 +63,28 @@ Singleton {
         }
     }
 
+    function withDetail(message, detail) {
+        const trimmed = (detail ?? "").trim();
+        if (trimmed.length === 0) return message;
+        return Translation.tr("%1 Detail: %2").arg(message).arg(trimmed);
+    }
+
+    function timeoutFor(path) {
+        return root.unlimitedRequestPattern.test(path) ? 0 : root.requestTimeout;
+    }
+
+    function doneStatus(xhr, startedAt) {
+        const timedOut = xhr.timeout > 0 && xhr.status === 0 && Date.now() - startedAt >= xhr.timeout;
+        return timedOut ? root.timeoutStatus : xhr.status;
+    }
+
     function sendRequest(pending) {
         const xhr = new XMLHttpRequest();
+        const startedAt = Date.now();
+        xhr.timeout = root.timeoutFor(pending.path);
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
-            pending.onDone(xhr.status, root.parseJson(xhr.responseText));
+            pending.onDone(root.doneStatus(xhr, startedAt), root.parseJson(xhr.responseText));
         };
         xhr.open(pending.method, root.baseUrl + pending.path);
         xhr.setRequestHeader("Authorization", root.authHeader);
@@ -76,7 +99,6 @@ Singleton {
     // ============================
     // Main logic
     // ============================
-    // Calls onDone(status, json) with status 0 when the server cannot be reached.
     function request(method, path, body, onDone) {
         const pending = { method: method, path: path, body: body, onDone: onDone ?? (() => {}) };
         if (root.serverError.length > 0) {
@@ -96,8 +118,17 @@ Singleton {
         for (const pending of queued) root.sendRequest(pending);
     }
 
+    function failServer(message, detail) {
+        root.serverError = root.withDetail(message, detail);
+        root.flushPendingRequests();
+    }
+
     function startServer(credentialsText) {
         const parts = credentialsText.trim().split(" ");
+        if (parts.length !== 3 || parts.some(part => part.length === 0)) {
+            const message = Translation.tr("Could not prepare the OpenCode server: no free port or password was made. Install python3 and coreutils, then restart the shell.");
+            return root.failServer(message, credentialsError.text);
+        }
         root.baseUrl = `http://127.0.0.1:${parts[0]}`;
         root.authHeader = `Basic ${parts[2]}`;
         serverProcess.port = parts[0];
@@ -114,8 +145,9 @@ Singleton {
             return;
         }
         if (root.readyAttempts >= root.readyMaxAttempts) {
-            root.serverError = "OpenCode server did not start";
-            root.flushPendingRequests();
+            const seconds = root.readyMaxAttempts * root.readyPollInterval / 1000;
+            const message = Translation.tr("OpenCode server did not answer within %1 seconds. Restart the shell to try again.").arg(seconds);
+            root.failServer(message, serverOutput.text);
             return;
         }
         readyTimer.restart();
@@ -124,6 +156,12 @@ Singleton {
     function pollReady() {
         root.readyAttempts += 1;
         root.sendRequest({ method: "GET", path: "/api/info", body: undefined, onDone: (status) => root.onReadyPoll(status) });
+    }
+
+    function onServerExited(exitCode) {
+        root.ready = false;
+        const message = Translation.tr("OpenCode server stopped with exit code %1. Restart the shell to start it again.").arg(exitCode);
+        root.failServer(message, serverOutput.text);
     }
 
     // The password reaches the server only through its environment, never its argv.
@@ -137,7 +175,17 @@ Singleton {
         const text = line.trim();
         if (!text.startsWith("data: ")) return;
         const event = root.parseJson(text.slice("data: ".length));
-        if (event) root.eventReceived(event);
+        if (!event) return root.noteEventFailure(`bad event line: ${text}`);
+        root.eventFailures = 0;
+        root.eventReceived(event);
+    }
+
+    function noteEventFailure(detail) {
+        root.eventFailures += 1;
+        console.warn("[OpenCode] event stream:", detail);
+        if (root.eventFailures !== root.eventFailureLimit) return;
+        const message = Translation.tr("The OpenCode event stream keeps failing, so the chat may not update live. Restart the shell if this continues.");
+        root.eventsFailed(root.withDetail(message, detail));
     }
 
     Component.onCompleted: credentialsProcess.running = true
@@ -151,6 +199,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: root.startServer(text)
         }
+        stderr: StdioCollector { id: credentialsError }
     }
 
     Process {
@@ -165,7 +214,9 @@ Singleton {
             root.readyAttempts = 0;
             readyTimer.restart();
         }
+        onExited: exitCode => root.onServerExited(exitCode)
         stderr: StdioCollector {
+            id: serverOutput
             onStreamFinished: if (text.length > 0) console.warn("[OpenCode] server:", text.trim())
         }
     }
@@ -178,12 +229,16 @@ Singleton {
 
     Process {
         id: eventProcess
-        command: ["bash", "-c", "exec curl -sN -H \"Authorization: $OPENCODE_AUTH_HEADER\" \"$1/api/event\"", "opencode-events", root.baseUrl]
+        command: ["bash", "-c", "exec curl -sSN -H \"Authorization: $OPENCODE_AUTH_HEADER\" \"$1/api/event\"", "opencode-events", root.baseUrl]
         environment: ({ OPENCODE_AUTH_HEADER: root.authHeader })
         stdout: SplitParser {
             onRead: line => root.handleEventLine(line)
         }
-        onExited: reconnectTimer.restart()
+        stderr: StdioCollector { id: eventError }
+        onExited: exitCode => {
+            root.noteEventFailure(`stream ended with exit code ${exitCode}: ${eventError.text.trim()}`);
+            reconnectTimer.restart();
+        }
     }
 
     Timer {

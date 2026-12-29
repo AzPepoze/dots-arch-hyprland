@@ -84,15 +84,5 @@ Rectangle {
                 onClicked: AiUndo.dismiss()
             }
         }
-
-        StyledText {
-            Layout.fillWidth: true
-            visible: AiUndo.errorText.length > 0
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.m3colors.m3error
-            text: AiUndo.errorText
-        }
     }
 }

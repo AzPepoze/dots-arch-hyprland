@@ -60,6 +60,7 @@ Singleton {
 
     readonly property bool serverReady: OpenCode.ready
     readonly property string serverError: OpenCode.serverError
+    readonly property string displayError: root.firstText([root.serverError, root.lastError, AiUndo.errorText, AiUndo.journalError])
     readonly property bool busy: root.isSessionBusy(root.currentSession)
     readonly property var currentModelRef: root.pickCurrentModelRef()
     readonly property var currentModel: root.findModelEntry(root.currentModelRef)
@@ -71,6 +72,7 @@ Singleton {
     readonly property real contextUsed: root.computeContextUsed(root.lastTokenMessage)
 
     signal promptRequested(string text)
+    signal noticeRequested(string text)
     signal responseFinished()
 
     onBusyChanged: root.updateAwaiting()
@@ -172,12 +174,20 @@ Singleton {
         };
     }
 
-    function setError(status, json) {
-        if (status === 0) {
-            root.lastError = "OpenCode server is not reachable";
-            return;
-        }
-        root.lastError = json?.message ?? `Request failed (${status})`;
+    function firstText(texts) {
+        return texts.find(text => text.length > 0) ?? "";
+    }
+
+    function errorMessage(failed, status, json) {
+        if (status === 0) return Translation.tr("%1. OpenCode server is not reachable. Restart the shell, then try again.").arg(failed);
+        if (status === OpenCode.timeoutStatus) return Translation.tr("%1. OpenCode did not answer in %2 seconds. Try again, or restart the shell if this keeps happening.").arg(failed).arg(OpenCode.requestTimeout / 1000);
+        if (status === 200) return Translation.tr("%1. OpenCode sent a reply that could not be read. Try again.").arg(failed);
+        const detail = json?.message ?? Translation.tr("no message from OpenCode");
+        return Translation.tr("%1. OpenCode returned status %2: %3. Try again.").arg(failed).arg(status).arg(detail);
+    }
+
+    function setError(failed, status, json) {
+        root.lastError = root.errorMessage(failed, status, json);
     }
 
     // Destroyed later, so no view still holds a removed object when it goes.
@@ -218,6 +228,11 @@ Singleton {
         root.permissions = [];
         root.updateAwaiting();
         Persistent.states.ai.sessionId = "";
+    }
+
+    function closeMissingChat() {
+        root.clearSelection();
+        root.noticeRequested(Translation.tr("This chat no longer exists, so it was closed."));
     }
 
     // ============================
@@ -433,7 +448,7 @@ Singleton {
     // ============================
     function refreshSessions() {
         OpenCode.request("GET", `/api/session?limit=${root.sessionListLimit}&order=desc`, undefined, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200 || !json?.data) return root.setError(Translation.tr("Could not load your chats"), status, json);
             const list = json.data.map(session => root.sessionSummary(session));
             root.sessions = list.sort((first, second) => second.updated - first.updated);
         });
@@ -449,15 +464,15 @@ Singleton {
     function syncAgent(session) {
         if (session.agent === undefined || session.agent === root.agentId) return;
         OpenCode.request("POST", `/api/session/${session.id}/agent`, { agent: root.agentId }, (status, json) => {
-            if (status !== 200 && status !== 204) root.setError(status, json);
+            if (status !== 200 && status !== 204) root.setError(Translation.tr("Could not move this chat to the assistant agent"), status, json);
         });
     }
 
     function refreshCurrentInfo() {
         if (root.currentSessionId === "") return;
         OpenCode.request("GET", `/api/session/${root.currentSessionId}`, undefined, (status, json) => {
-            if (status === 404) return root.clearSelection();
-            if (status !== 200) return root.setError(status, json);
+            if (status === 404) return root.closeMissingChat();
+            if (status !== 200) return root.setError(Translation.tr("Could not load this chat"), status, json);
             root.applySession(json.data);
         });
     }
@@ -473,7 +488,7 @@ Singleton {
         const sessionId = root.currentSessionId;
         const path = `/api/session/${sessionId}/message?order=desc&limit=${root.messageListLimit}`;
         OpenCode.request("GET", path, undefined, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(Translation.tr("Could not load the messages of this chat"), status, json);
             if (sessionId !== root.currentSessionId) return;
             root.applyMessageList(json.data.reverse());
         });
@@ -497,7 +512,7 @@ Singleton {
     // Fetches one message while a reply runs, so the whole list is not reloaded per event.
     function refreshMessage(sessionId, messageId) {
         OpenCode.request("GET", `/api/session/${sessionId}/message/${messageId}`, undefined, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(Translation.tr("Could not load a reply"), status, json);
             if (sessionId !== root.currentSessionId) return;
             root.applyMessage(json.data);
         });
@@ -527,7 +542,7 @@ Singleton {
             const names = {};
             for (const provider of providerJson?.data ?? []) names[provider.id] = provider.name;
             OpenCode.request("GET", "/api/model", undefined, (status, json) => {
-                if (status !== 200) return root.setError(status, json);
+                if (status !== 200) return root.setError(Translation.tr("Could not load the models"), status, json);
                 root.models = json.data.map(model => root.modelEntry(model, names[model.providerID] ?? model.providerID));
             });
         });
@@ -640,7 +655,7 @@ Singleton {
 
     function newSession(onCreated) {
         OpenCode.request("POST", "/api/session", root.newSessionBody(), (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(Translation.tr("Could not start a new chat"), status, json);
             root.nextSessionModelRef = null;
             root.selectSession(json.data.id);
             root.refreshSessions();
@@ -666,7 +681,8 @@ Singleton {
     function compactChat() {
         if (root.currentSessionId === "") return;
         OpenCode.request("POST", `/api/session/${root.currentSessionId}/compact`, {}, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(Translation.tr("Could not compact the chat"), status, json);
+            root.lastError = "";
             root.scheduleRefresh();
         });
     }
@@ -675,7 +691,8 @@ Singleton {
     function forkChat() {
         if (root.currentSessionId === "") return;
         OpenCode.request("POST", `/api/session/${root.currentSessionId}/fork`, {}, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(Translation.tr("Could not copy the chat"), status, json);
+            root.lastError = "";
             root.selectSession(json.data.id);
             root.refreshSessions();
         });
@@ -684,14 +701,15 @@ Singleton {
     // Removes the last message and its reply, and puts the message back in the input.
     function undoLast() {
         const message = root.findLastMessage(item => item.role === "user");
-        if (!message || root.busy) return;
+        if (!message) return root.noticeRequested(Translation.tr("Nothing to undo"));
+        if (root.busy) return root.noticeRequested(Translation.tr("Wait for the reply to finish before undoing"));
         const text = message.text;
         root.revertFrom(message.id, () => root.requestPrompt(text));
     }
 
     function renameSession(sessionId, title) {
         OpenCode.request("PATCH", `/api/session/${sessionId}`, { title: title }, (status, json) => {
-            if (status !== 204 && status !== 200) return root.setError(status, json);
+            if (status !== 204 && status !== 200) return root.setError(Translation.tr("Could not rename the chat"), status, json);
             root.refreshSessions();
             if (sessionId === root.currentSessionId) root.refreshCurrentSession();
         });
@@ -699,7 +717,8 @@ Singleton {
 
     function deleteSession(sessionId) {
         OpenCode.request("DELETE", `/api/session/${sessionId}`, undefined, (status, json) => {
-            if (status !== 204 && status !== 200 && status !== 404) return root.setError(status, json);
+            if (status === 404) root.noticeRequested(Translation.tr("This chat was already deleted."));
+            else if (status !== 204 && status !== 200) return root.setError(Translation.tr("Could not delete the chat"), status, json);
             if (sessionId === root.currentSessionId) root.clearSelection();
             root.refreshSessions();
         });
@@ -712,19 +731,21 @@ Singleton {
             return;
         }
         OpenCode.request("POST", `/api/session/${root.currentSessionId}/model`, { model: root.withEffort(modelRef) }, (status, json) => {
-            if (status !== 200 && status !== 204) return root.setError(status, json);
+            if (status !== 200 && status !== 204) return root.setError(Translation.tr("Could not change the model"), status, json);
+            root.lastError = "";
             root.refreshCurrentSession();
         });
     }
 
     // Level "" is the model's default; any other level must be one of effortLevels.
     function chooseEffort(level) {
-        if (level.length > 0 && !root.effortLevels.includes(level)) return;
+        if (level.length > 0 && !root.effortLevels.includes(level)) return root.noticeRequested(Translation.tr("This model has no such effort level"));
         root.effort = level;
         if (root.currentSessionId === "") return;
         const body = { model: root.withEffort(root.currentModelRef) };
         OpenCode.request("POST", `/api/session/${root.currentSessionId}/model`, body, (status, json) => {
-            if (status !== 200 && status !== 204) return root.setError(status, json);
+            if (status !== 200 && status !== 204) return root.setError(Translation.tr("Could not change the thinking effort"), status, json);
+            root.lastError = "";
             root.refreshCurrentInfo();
         });
     }
@@ -732,7 +753,7 @@ Singleton {
     function stop() {
         if (root.currentSessionId === "") return;
         OpenCode.request("POST", `/api/session/${root.currentSessionId}/interrupt`, undefined, (status, json) => {
-            if (status !== 200) root.setError(status, json);
+            if (status !== 200) root.setError(Translation.tr("Could not stop the reply"), status, json);
         });
     }
 
@@ -746,7 +767,7 @@ Singleton {
         const path = `/api/experimental/session/${sessionId}/instructions/entries/${root.instructionsKey}`;
         OpenCode.request("PUT", path, { value: text }, (status, json) => {
             if (status === 200 || status === 204) root.sentInstructions[sessionId] = text;
-            else console.warn("[Ai] desktop context not sent, status", status);
+            else root.noticeRequested(root.errorMessage(Translation.tr("Could not send the desktop context, so the reply may not include it"), status, json));
             onDone();
         });
     }
@@ -756,29 +777,32 @@ Singleton {
             const body = { text: text };
             if (files?.length > 0) body.files = files;
             OpenCode.request("POST", `/api/session/${sessionId}/prompt`, body, (status, json) => {
-                if (status !== 200) return root.setError(status, json);
+                if (status !== 200) return root.setError(Translation.tr("Could not send the message"), status, json);
+                root.lastError = "";
                 root.refreshCurrentSession();
                 onSent?.();
             });
         });
     }
 
-    // Sends the text with every pending attachment.
-    function sendUserMessage(text) {
+    function sendUserMessage(text, onSent) {
         const trimmed = text.trim();
-        const attachments = AiAttachments.take();
+        const attachments = AiAttachments.items;
         if (trimmed.length === 0 && attachments.length === 0) return;
         root.lastError = "";
         const prompt = AiAttachments.buildPrompt(attachments, trimmed);
         const files = AiAttachments.promptFiles(attachments);
-        root.withSession(sessionId => root.postPrompt(sessionId, prompt, files, () => AiAttachments.discard(attachments)));
+        root.withSession(sessionId => root.postPrompt(sessionId, prompt, files, () => {
+            AiAttachments.dropSent(attachments);
+            onSent?.();
+        }));
     }
 
     function runCommand(name, text) {
         root.lastError = "";
         root.withSession(sessionId => root.pushInstructions(sessionId, () => {
             OpenCode.request("POST", `/api/session/${sessionId}/command`, { name: name, text: text }, (status, json) => {
-                if (status !== 204 && status !== 200) return root.setError(status, json);
+                if (status !== 204 && status !== 200) return root.setError(Translation.tr("Could not run /%1").arg(name), status, json);
                 root.refreshCurrentSession();
             });
         }));
@@ -787,13 +811,15 @@ Singleton {
     // Drops the message and everything after it, then runs onDone.
     function revertFrom(messageId, onDone) {
         const sessionId = root.currentSessionId;
+        const removeLabel = Translation.tr("Could not remove the last message from the chat");
         OpenCode.request("POST", `/api/session/${sessionId}/revert/stage`, { messageID: messageId }, (status, json) => {
-            if (status !== 200) return root.setError(status, json);
+            if (status !== 200) return root.setError(removeLabel, status, json);
             OpenCode.request("POST", `/api/session/${sessionId}/revert/commit`, undefined, (commitStatus, commitJson) => {
                 if (commitStatus !== 204 && commitStatus !== 200) {
                     OpenCode.request("DELETE", `/api/session/${sessionId}/revert`, undefined, () => {});
-                    return root.setError(commitStatus, commitJson);
+                    return root.setError(removeLabel, commitStatus, commitJson);
                 }
+                root.lastError = "";
                 root.refreshCurrentSession();
                 onDone();
             });
@@ -811,7 +837,7 @@ Singleton {
     function regenerate(assistantMessageId) {
         const index = root.messages.findIndex(message => message.id === assistantMessageId);
         const userMessage = root.messages.slice(0, Math.max(index, 0)).reverse().find(message => message.role === "user");
-        if (!userMessage) return;
+        if (!userMessage) return root.noticeRequested(Translation.tr("Nothing to regenerate: there is no message before this reply"));
         const text = userMessage.attachedText + userMessage.text;
         root.revertFrom(userMessage.id, () => root.postPrompt(root.currentSessionId, text));
     }
@@ -819,7 +845,8 @@ Singleton {
     function replyPermission(requestId, decision) {
         const path = `/api/session/${root.currentSessionId}/permission/${requestId}/reply`;
         OpenCode.request("POST", path, { decision: decision }, (status, json) => {
-            if (status !== 200 && status !== 204) return root.setError(status, json);
+            if (status !== 200 && status !== 204) return root.setError(Translation.tr("Could not answer the permission request"), status, json);
+            root.lastError = "";
             root.refreshPermissions();
         });
     }
@@ -881,6 +908,9 @@ Singleton {
         }
         function onEventReceived(event) {
             root.handleEvent(event);
+        }
+        function onEventsFailed(text) {
+            root.lastError = text;
         }
     }
 

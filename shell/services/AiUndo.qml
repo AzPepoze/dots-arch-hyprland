@@ -22,16 +22,23 @@ Singleton {
     property real dismissedTime: 0
     property string lastRecordId: ""
     property string errorText: ""
+    property string journalError: ""
     readonly property var latest: root.newestOf(root.records.filter(record => root.isShown(record)))
 
     // ============================
     // Helpers
     // ============================
     function parseRecords(text) {
+        root.journalError = "";
+        if (text.trim().length === 0) return [];
         try {
             const parsed = JSON.parse(text);
-            return Array.isArray(parsed) ? parsed : [];
+            if (Array.isArray(parsed)) return parsed;
+            root.journalError = Translation.tr("The undo journal is not a list, so undo is unavailable. Delete %1 to reset it.").arg(root.journalPath);
+            return [];
         } catch (error) {
+            const detail = error.message ?? String(error);
+            root.journalError = Translation.tr("The undo journal could not be read, so undo is unavailable. Delete %1 to reset it. Detail: %2").arg(root.journalPath).arg(detail);
             return [];
         }
     }

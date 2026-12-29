@@ -259,7 +259,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: 6
-            visible: Ai.permissions.length > 0 || Ai.lastError.length > 0 || AiUndo.latest !== null
+            visible: Ai.permissions.length > 0 || Ai.displayError.length > 0 || AiUndo.latest !== null
 
             Repeater {
                 model: Ai.permissions.slice(0, 1)
@@ -280,11 +280,11 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                visible: Ai.lastError.length > 0
+                visible: Ai.displayError.length > 0
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.m3colors.m3error
-                text: Ai.lastError
+                text: Ai.displayError
             }
         }
 

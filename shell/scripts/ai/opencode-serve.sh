@@ -17,6 +17,15 @@ serverPid=""
 # ============================
 # Helpers
 # ============================
+die() {
+    printf 'OpenCode server: %s\n' "$1" >&2
+    exit 1
+}
+
+checkOpencodeInstalled() {
+    command -v opencode >/dev/null || die "the opencode program is not installed or not on PATH. Install OpenCode, then restart the shell."
+}
+
 linkPlugin() {
     local pluginsDir="$1" pluginSource="$2" pluginLink="$3"
     mkdir -p "$pluginsDir" && ln -sfn "$pluginSource" "$pluginLink"
@@ -94,16 +103,23 @@ watchShell() {
 main() {
     local pluginsDir="$1" pluginSource="$2" pluginLink="$3" workDir="$4" port="$5"
     local pidFile
-    : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
+    [[ -n "${XDG_RUNTIME_DIR:-}" ]] || die "XDG_RUNTIME_DIR is not set. Start the shell from your login session, then restart it."
     pidFile=$(pidFileFor "$XDG_RUNTIME_DIR" "$QS_SHELL_PID")
-    linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink"
-    linkConfig "$pluginsDir" "$pluginSource"
-    cd "$workDir" || exit 1
+    linkPlugin "$pluginsDir" "$pluginSource" "$pluginLink" || die "could not link the chat plugin into $pluginsDir. Check that this folder is writable, then restart the shell."
+    linkConfig "$pluginsDir" "$pluginSource" || die "could not link opencode.json next to $pluginsDir. Check that this folder is writable, then restart the shell."
+    cd "$workDir" || die "could not open the chat folder $workDir. Check that it exists and can be read, then restart the shell."
+    checkOpencodeInstalled
     trap 'stopServer; exit 0' TERM INT
     killStaleServer "$pidFile"
     startServer "$port"
-    writeServerPid "$pidFile"
+    writeServerPid "$pidFile" || {
+        stopServer
+        die "could not save the server pid to $pidFile. Check that $XDG_RUNTIME_DIR is writable, then restart the shell."
+    }
     watchShell
+    if shellIsRunning; then
+        die "opencode serve stopped on its own. The reason is printed above. Restart the shell to start it again."
+    fi
     stopServer
 }
 

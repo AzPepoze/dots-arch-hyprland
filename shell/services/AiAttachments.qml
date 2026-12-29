@@ -22,18 +22,20 @@ Singleton {
     readonly property string imagePrefix: "image:"
     readonly property string textPrefix: "text:"
     readonly property var attachedBlocks: /^(?:<attached source="[a-z]+">\n[\s\S]*?\n<\/attached>\n\n)+/
+    readonly property string errorPrefix: "error:"
+    readonly property string noClipboardTool: "no-wl-paste"
     readonly property string readScript: `
         umask 077
         flag=()
         [ "$1" = selection ] && flag=(--primary)
+        command -v wl-paste >/dev/null || { printf 'error:no-wl-paste'; exit 0; }
         if wl-paste "\${flag[@]}" --list-types 2>/dev/null | grep -qx image/png; then
             dir="$XDG_RUNTIME_DIR/quickshell-ai"
-            mkdir -p "$dir"
             file="$dir/attach-$(date +%s%N).png"
-            wl-paste "\${flag[@]}" --type image/png > "$file" && printf 'image:%s' "$file"
+            mkdir -p "$dir" && wl-paste "\${flag[@]}" --type image/png > "$file" && printf 'image:%s' "$file" || printf 'error:image-write'
         else
             printf 'text:'
-            wl-paste "\${flag[@]}" --no-newline 2>/dev/null | head -c "$2"
+            wl-paste "\${flag[@]}" --no-newline 2>/dev/null | head -c "$(( $2 + 1 ))"
         fi`
 
     // ============================
@@ -47,13 +49,13 @@ Singleton {
     property var items: []
     property string readingSource: ""
 
-    signal nothingToAttach()
+    signal noticeRequested(string text)
 
     // ============================
     // Attaching
     // ============================
     function attach(source) {
-        if (reader.running) return;
+        if (reader.running) return root.noticeRequested(Translation.tr("Still reading the clipboard, try again in a moment."));
         root.readingSource = source;
         reader.command = ["bash", "-c", root.readScript, "attach", source, String(root.maxTextLength)];
         reader.running = true;
@@ -69,9 +71,27 @@ Singleton {
             root.add({ source: source, kind: "image", text: "", path: output.slice(root.imagePrefix.length) });
             return;
         }
-        const text = output.slice(root.textPrefix.length);
-        if (text.trim().length === 0) return root.nothingToAttach();
-        root.add({ source: source, kind: "text", text: text, path: "" });
+        if (output.startsWith(root.errorPrefix)) return root.failAttach(output.slice(root.errorPrefix.length));
+        root.addText(source, output.slice(root.textPrefix.length));
+    }
+
+    function emptyText(source) {
+        if (source === root.sourceSelection) return Translation.tr("Nothing to attach: no text is selected.");
+        return Translation.tr("Nothing to attach: the clipboard is empty.");
+    }
+
+    function addText(source, raw) {
+        if (raw.trim().length === 0) return root.noticeRequested(root.emptyText(source));
+        if (raw.length > root.maxTextLength) root.noticeRequested(Translation.tr("The text was cut to the first %1 characters.").arg(root.maxTextLength));
+        root.add({ source: source, kind: "text", text: raw.slice(0, root.maxTextLength), path: "" });
+    }
+
+    function failAttach(code) {
+        if (code === root.noClipboardTool) return root.noticeRequested(Translation.tr("Cannot read the clipboard: wl-paste is not installed. Install wl-clipboard, then try again."));
+        const message = Translation.tr("Could not save the clipboard image. Check that the runtime folder is writable, then try again.");
+        const detail = readError.text.trim();
+        if (detail.length === 0) return root.noticeRequested(message);
+        root.noticeRequested(Translation.tr("%1 Detail: %2").arg(message).arg(detail));
     }
 
     function remove(index) {
@@ -81,10 +101,9 @@ Singleton {
     }
 
     // Hands over the pending attachments and clears the list.
-    function take() {
-        const taken = root.items;
-        root.items = [];
-        return taken;
+    function dropSent(sent) {
+        root.items = root.items.filter(item => !sent.includes(item));
+        root.discard(sent);
     }
 
     function discard(items) {
@@ -121,5 +140,6 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: root.readResult(this.text)
         }
+        stderr: StdioCollector { id: readError }
     }
 }

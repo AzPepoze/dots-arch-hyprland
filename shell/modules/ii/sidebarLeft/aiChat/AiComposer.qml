@@ -235,8 +235,15 @@ Rectangle {
 
     Connections {
         target: AiAttachments
-        function onNothingToAttach() {
-            root.showNotice(Translation.tr("Nothing to attach"));
+        function onNoticeRequested(text) {
+            root.showNotice(text);
+        }
+    }
+
+    Connections {
+        target: Ai
+        function onNoticeRequested(text) {
+            root.showNotice(text);
         }
     }
 
@@ -308,14 +315,19 @@ Rectangle {
 
     function sendMessage() {
         if (!root.hasContent()) return;
+        const text = root.currentText;
         root.aboutToSend();
-        Ai.sendUserMessage(root.currentText);
-        root.clearText();
+        Ai.sendUserMessage(text, () => root.clearSentText(text));
+    }
+
+    function clearSentText(sent) {
+        if (root.currentText === sent) root.clearText();
     }
 
     // Keeps the text when the server cannot take it yet.
     function sendWhenReady(send) {
         if (Ai.serverReady) return send();
+        if (Ai.serverError.length > 0) return root.showNotice(Ai.serverError);
         root.showNotice(Translation.tr("OpenCode is still starting, try again in a moment"));
     }
 
