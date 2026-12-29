@@ -22,11 +22,32 @@ Singleton {
     property var sources: []
     property bool sourcesLoaded: false
     property string sourcesError: ""
+    property string sourcesErrorKind: ""
+    property string sourcesWarning: ""
     property string eventsError: ""
+    property string eventsErrorKind: ""
+    property string eventsWarning: ""
     property string tasksError: ""
+    property string tasksErrorKind: ""
+    property string tasksWarning: ""
     property string writeError: ""
+    property string writeErrorKind: ""
+    property string writeWarning: ""
     property string syncError: ""
-    readonly property string error: root.writeError || root.sourcesError || root.tasksError || root.eventsError || root.syncError
+    property string syncErrorKind: ""
+    property string syncWarning: ""
+    readonly property var failures: [
+        { text: root.writeError, kind: root.writeErrorKind },
+        { text: root.sourcesError, kind: root.sourcesErrorKind },
+        { text: root.tasksError, kind: root.tasksErrorKind },
+        { text: root.eventsError, kind: root.eventsErrorKind },
+        { text: root.syncError, kind: root.syncErrorKind }
+    ]
+    readonly property var failure: root.firstFailure()
+    readonly property string error: root.failure.text
+    readonly property string errorKind: root.failure.kind
+    readonly property string warning: root.sourcesWarning || root.eventsWarning || root.tasksWarning || root.writeWarning || root.syncWarning
+    readonly property string problem: root.error || root.warning
     readonly property bool notConnected: root.sourcesError !== "" || (root.sourcesLoaded && root.sources.length === 0)
     readonly property bool loading: eventsProc.running || tasksProc.running || writeProc.running || sourcesProc.running
     readonly property bool syncing: syncProc.running
@@ -52,10 +73,14 @@ Singleton {
         proc.start(root.scriptCommand(args))
     }
 
+    function firstFailure() {
+        return root.failures.find(item => item.text !== "") || { text: "", kind: "" }
+    }
+
     function syncFailureText(data) {
         if (data.failed.length === 0) return ""
         const names = data.failed.map(item => item.name).join(", ")
-        return Translation.tr("Could not sync: %1").arg(names)
+        return Translation.tr("Could not sync: %1. Press Reload to try again.").arg(names)
     }
 
     // ============================
@@ -127,8 +152,10 @@ Singleton {
 
     CalendarScriptProcess {
         id: sourcesProc
-        onReplied: (data, errorText) => {
+        onReplied: (data, errorText, errorKind, warningText) => {
             root.sourcesError = errorText
+            root.sourcesErrorKind = errorKind
+            root.sourcesWarning = warningText
             if (errorText !== "") return
             root.sources = data
             root.sourcesLoaded = true
@@ -137,24 +164,30 @@ Singleton {
 
     CalendarScriptProcess {
         id: eventsProc
-        onReplied: (data, errorText) => {
+        onReplied: (data, errorText, errorKind, warningText) => {
             root.eventsError = errorText
+            root.eventsErrorKind = errorKind
+            root.eventsWarning = warningText
             if (errorText === "") root.events = data
         }
     }
 
     CalendarScriptProcess {
         id: tasksProc
-        onReplied: (data, errorText) => {
+        onReplied: (data, errorText, errorKind, warningText) => {
             root.tasksError = errorText
+            root.tasksErrorKind = errorKind
+            root.tasksWarning = warningText
             if (errorText === "") root.tasks = data
         }
     }
 
     CalendarScriptProcess {
         id: writeProc
-        onReplied: (data, errorText) => {
+        onReplied: (data, errorText, errorKind, warningText) => {
             root.writeError = errorText
+            root.writeErrorKind = errorKind
+            root.writeWarning = warningText
             root.failedWrite = errorText === "" ? null : root.writeArgs
             root.refresh()
         }
@@ -162,8 +195,15 @@ Singleton {
 
     CalendarScriptProcess {
         id: syncProc
-        onReplied: (data, errorText) => {
-            root.syncError = errorText !== "" ? errorText : root.syncFailureText(data)
+        onReplied: (data, errorText, errorKind, warningText) => {
+            root.syncWarning = warningText
+            if (errorText !== "") {
+                root.syncError = errorText
+                root.syncErrorKind = errorKind
+            } else {
+                root.syncError = root.syncFailureText(data)
+                root.syncErrorKind = "other"
+            }
             root.refresh()
         }
     }

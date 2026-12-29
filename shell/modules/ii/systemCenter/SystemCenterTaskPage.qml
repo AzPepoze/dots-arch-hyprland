@@ -13,6 +13,7 @@ Item {
     required property var tasks
     required property string emptyIcon
     required property string emptyText
+    property bool failed: false
     property int listBottomMargin: 0
     readonly property int rowPadding: 8
     readonly property string dueFormat: "d MMM"
@@ -90,7 +91,7 @@ Item {
     Item {
         anchors.fill: parent
         anchors.bottomMargin: root.listBottomMargin
-        visible: root.tasks.length === 0
+        visible: root.tasks.length === 0 && !root.failed
 
         ColumnLayout {
             anchors.centerIn: parent

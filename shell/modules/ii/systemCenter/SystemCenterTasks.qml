@@ -51,7 +51,7 @@ Item {
         }
 
         RowLayout {
-            visible: CalendarSync.error !== "" && !CalendarSync.notConnected
+            visible: CalendarSync.problem !== "" && !CalendarSync.notConnected
             Layout.fillWidth: true
             Layout.topMargin: 10
             spacing: 8
@@ -61,7 +61,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 color: Appearance.colors.colError
-                text: CalendarSync.error
+                text: CalendarSync.problem
             }
             DialogButton {
                 buttonText: Translation.tr("Retry")
@@ -115,12 +115,14 @@ Item {
             SystemCenterTaskPage {
                 listBottomMargin: root.listBottomMargin
                 tasks: root.openTasks
+                failed: CalendarSync.error !== ""
                 emptyIcon: "check_circle"
                 emptyText: Translation.tr("Nothing to do")
             }
             SystemCenterTaskPage {
                 listBottomMargin: root.listBottomMargin
                 tasks: root.doneTasks
+                failed: CalendarSync.error !== ""
                 emptyIcon: "checklist"
                 emptyText: Translation.tr("Nothing done yet")
             }

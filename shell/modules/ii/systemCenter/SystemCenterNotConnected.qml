@@ -32,6 +32,12 @@ StyledFlickable {
     // ============================
     // Helpers
     // ============================
+    function titleText() {
+        if (CalendarSync.errorKind === "missing_package") return Translation.tr("Calendar packages not installed")
+        if (CalendarSync.errorKind === "other") return Translation.tr("Calendar error")
+        return Translation.tr("Google account not connected")
+    }
+
     function errorReason() {
         if (CalendarSync.error !== "") return CalendarSync.error
         return Translation.tr("no Google account found in Online Accounts")
@@ -68,7 +74,17 @@ StyledFlickable {
             font.pixelSize: root.compact ? Appearance.font.pixelSize.normal : Appearance.font.pixelSize.large
             font.weight: Font.Bold
             color: Appearance.colors.colOnLayer1
-            text: root.compact ? Translation.tr("Google not connected") : Translation.tr("Google account not connected")
+            text: root.titleText()
+        }
+
+        StyledText {
+            visible: CalendarSync.error !== ""
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            font.pixelSize: Appearance.font.pixelSize.small
+            color: Appearance.colors.colError
+            text: CalendarSync.error
         }
 
         StyledText {

@@ -203,7 +203,7 @@ ColumnLayout {
         CalendarHeaderButton {
             forceCircle: true
             enabled: !CalendarSync.syncing
-            tooltipText: CalendarSync.syncError || Translation.tr("Reload")
+            tooltipText: CalendarSync.problem || Translation.tr("Reload")
             downAction: () => CalendarSync.sync()
             contentItem: MaterialSymbol {
                 id: reloadIcon

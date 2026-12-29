@@ -95,6 +95,7 @@ Singleton {
     }
 
     function todayEventLines() {
+        if (CalendarSync.eventsError !== "") return [`Calendar events could not be read: ${root.oneLine(CalendarSync.eventsError)}`]
         const today = Qt.formatDate(new Date(), "yyyy-MM-dd")
         const rows = CalendarSync.events
             .filter(event => root.isOnDay(event, today))
@@ -109,6 +110,7 @@ Singleton {
     }
 
     function openTaskLines() {
+        if (CalendarSync.tasksError !== "") return [`Google Tasks could not be read: ${root.oneLine(CalendarSync.tasksError)}`]
         const rows = CalendarSync.tasks
             .filter(task => !task.done)
             .slice(0, root.maxTasks)
