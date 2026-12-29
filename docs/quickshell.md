@@ -122,7 +122,7 @@ sudo pacman -Rs gnome-control-center
 - **How it works:** GNOME Online Accounts signs in, evolution-data-server syncs, and `shell/scripts/calendar/eds_calendar.py` reads and writes through it. `shell/services/CalendarSync.qml` re-reads the local copy every 5 minutes.
 - **Reload:** the reload button at the right of the Win+G calendar pulls from Google first, then re-reads. It spins while it syncs.
 - **Only Google sources are used.** Local calendars and task lists are skipped.
-- **Not connected:** with no Google source, or a failed source read, the calendar and the **Todo** tab show the steps to link a Google account, with **Open settings** and **Ask AI to help** buttons.
+- **Not connected or failing:** with no Google source, or when the sources cannot be read, the calendar and the **Todo** tab show a title (**Google account not connected**, **Calendar packages not installed** or **Calendar error**), the reason, the steps to link a Google account, and **Open settings** and **Ask AI to help** buttons. Errors reading events or tasks show in the **Todo** tab's error row and the reload tooltip.
 - **Hide a calendar:** turn it off in evolution-data-server (for example in GNOME Calendar or Evolution). The panel shows only calendars that are on.
 - **Command line** (also what the AI tools run):
 
@@ -147,7 +147,8 @@ The AI chat (left sidebar and the **AI** tab) can call tools, several in one rep
 The AI can add, change and delete events and tasks. Repeating events must be changed in Google Calendar.
 
 Stuck?
-- **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. Empty output means the account is not synced yet: redo step 3.
+- **No events or tasks:** run `python3 shell/scripts/calendar/eds_calendar.py sources`. `[]` means no Google account with Calendar or Tasks is on: redo steps 2 and 3.
+- **"evolution-data-server is not installed":** run `sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-control-center`, then sign in (step 1).
 - **"Running gnome-control-center is only supported under GNOME":** the command in step 1 was run without `XDG_CURRENT_DESKTOP=GNOME`.
 
 ## AI chat (OpenCode)
@@ -204,7 +205,7 @@ Chats:
 - **Stopped or failed replies** show the reason under the reply.
 - The current model is marked with a check. Opening the model list reloads it.
 - With no model: the list shows ``No models. Run `opencode auth login` in a terminal, then reopen.``
-- After start, the shell retries the model list every 2 s, up to 15 tries, until OpenCode returns models.
+- After start, the shell asks for the models every 2 s, up to 15 tries, until the current model is found.
 
 Stuck?
 - **Chat says "OpenCode server is not reachable" or "did not start":** run `opencode serve --help` in a terminal; check that `opencode` is on `PATH`.
@@ -272,7 +273,7 @@ qs -c shell ipc call aiPanel toggleFullscreen
 
 ### OpenCode shell tools plugin
 
-`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. The write tools (`calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. The update, delete and complete tools first read the current item, so the approval card shows its real title and time. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent repeats both `ask` rules and allows `read`, `glob`, `grep` and `external_directory` without asking. It denies skills, subagents, questions and image or video generation. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
+`shell/opencode/plugins/shell-tools.ts` is an OpenCode plugin that adds the calendar tools (`calendar_events`, `tasks_list`, `calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`) and the shell config tools (`get_shell_config`, `set_shell_config`). Calendar tools run `shell/scripts/calendar/eds_calendar.py`. Config tools run `qs ipc --pid $QS_SHELL_PID call shellConfig get|set` (or `qs -c shell ipc call shellConfig get|set` when `QS_SHELL_PID` is unset), served by `shell/services/ShellConfigIpc.qml`. An unknown key or a value of the wrong type is refused. A failed tool call returns the error text and what to do. The write tools (`calendar_add_event`, `calendar_update_event`, `calendar_delete_event`, `tasks_add`, `tasks_update`, `tasks_delete`, `tasks_complete`, `set_shell_config`) ask OpenCode's permission system before they run. The update, delete and complete tools first read the current item, so the approval card shows its real title and time. OpenCode runs a plugin tool with no prompt unless a permission rule matches it, so `shell/opencode/opencode.json` has an `ask` rule for each of them. The same file asks before OpenCode's built-in `shell` (commands) and `edit` (edit, write and patch) actions. The `assistant` agent repeats both `ask` rules and allows `read`, `glob`, `grep` and `external_directory` without asking. It denies skills, subagents, questions and image or video generation. A tool with `needsApproval: true` in the plugin must also have its rule in that file.
 
 The plugin and the config load only in the shell's working folder, `<working folder>/.opencode/`. The shell links both there on each server start. Normal OpenCode in any other folder loads neither, and no environment variable is needed.
 

@@ -144,7 +144,6 @@ async function currentTaskChange(args: ToolArgs): Promise<ToolArgs> {
   return current
 }
 
-// A script or shell-config reply of the form {"error": "..."} is a failure, whatever its exit code.
 function errorReply(text: string): string | undefined {
   try {
     const reply = parseJsonObject(text)
@@ -179,7 +178,6 @@ async function execProcess(file: string, args: string[]): Promise<ProcessOutput>
   return { stdout, warnings: output.stderr.trim() }
 }
 
-// Warnings follow the output on their own lines, so the output stays whole for the AI.
 function withWarnings(output: ProcessOutput): string {
   if (output.warnings === "") return output.stdout
   return `${output.stdout}\nWarnings:\n${output.warnings}`
@@ -197,7 +195,6 @@ async function runEdsCalendar(args: string[]): Promise<string> {
   return withWarnings(await execEdsCalendar(args))
 }
 
-// Reads the JSON reply alone, so warnings on stderr cannot break the parse.
 async function readEdsJson(args: string[]): Promise<Record<string, unknown>> {
   return parseJsonObject((await execEdsCalendar(args)).stdout)
 }

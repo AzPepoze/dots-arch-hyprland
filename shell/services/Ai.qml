@@ -710,6 +710,7 @@ Singleton {
     function renameSession(sessionId, title) {
         OpenCode.request("PATCH", `/api/session/${sessionId}`, { title: title }, (status, json) => {
             if (status !== 204 && status !== 200) return root.setError(Translation.tr("Could not rename the chat"), status, json);
+            root.lastError = "";
             root.refreshSessions();
             if (sessionId === root.currentSessionId) root.refreshCurrentSession();
         });
@@ -719,6 +720,7 @@ Singleton {
         OpenCode.request("DELETE", `/api/session/${sessionId}`, undefined, (status, json) => {
             if (status === 404) root.noticeRequested(Translation.tr("This chat was already deleted."));
             else if (status !== 204 && status !== 200) return root.setError(Translation.tr("Could not delete the chat"), status, json);
+            else root.lastError = "";
             if (sessionId === root.currentSessionId) root.clearSelection();
             root.refreshSessions();
         });
@@ -932,12 +934,12 @@ Singleton {
         onTriggered: root.refreshAll()
     }
 
-    // Retries the model list while OpenCode has not loaded any model yet.
+    // Retries until the current model is found: the default can be empty right after the server starts.
     Timer {
         id: modelRetryTimer
         interval: root.modelRetryInterval
         repeat: true
-        running: root.serverReady && root.models.length === 0 && root.modelRetryTries < root.modelRetryMaxTries
+        running: root.serverReady && root.currentModel === null && root.modelRetryTries < root.modelRetryMaxTries
         onTriggered: {
             root.modelRetryTries += 1;
             root.refreshModels();

@@ -283,6 +283,8 @@ def parse_changes(text, change_types):
             fail(f"unknown change: {key}")
         if not isinstance(value, change_types[key]):
             fail(f"wrong type for {key}")
+    if "summary" in changes and not changes["summary"].strip():
+        raise failure("Calendar: the new title is empty, so nothing was changed", "Give a title and try again")
     return changes
 
 

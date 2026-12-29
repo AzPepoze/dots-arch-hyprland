@@ -24,7 +24,6 @@ Scope {
         return root.errorReply(`Shell config: unknown key ${key}. Check the key name in ${Config.filePath}, then try again.`);
     }
 
-    // Returns the value in the type of the current setting, or undefined when the text does not fit that type.
     function parseValue(current, valueText) {
         if (typeof current === "string") {
             return valueText;

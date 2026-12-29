@@ -4,6 +4,7 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 
 /**
  * Shown in place of Google Calendar and Tasks when no Google account is linked or reading fails.
@@ -24,6 +25,7 @@ StyledFlickable {
     readonly property int stepSpacing: 6
     readonly property int columnSpacing: root.compact ? 7 : 14
     readonly property int buttonSpacing: 10
+    property string settingsError: ""
 
     contentWidth: width
     contentHeight: content.implicitHeight
@@ -36,6 +38,10 @@ StyledFlickable {
         if (CalendarSync.errorKind === "missing_package") return Translation.tr("Calendar packages not installed")
         if (CalendarSync.errorKind === "other") return Translation.tr("Calendar error")
         return Translation.tr("Google account not connected")
+    }
+
+    function settingsFailureText(detail) {
+        return Translation.tr("Could not open Online Accounts. Check that gnome-control-center is installed. (detail: %1)").arg(detail)
     }
 
     function errorReason() {
@@ -51,11 +57,25 @@ StyledFlickable {
     // Main logic
     // ============================
     function openSettings() {
-        Quickshell.execDetached(root.settingsCommand)
+        root.settingsError = ""
+        settingsProcess.running = true
     }
 
     function askAi() {
         Ai.openWithPrompt(root.askAiPrompt())
+    }
+
+    // sh reports a missing program as an exit code, which Process alone does not.
+    Process {
+        id: settingsProcess
+        command: ["sh", "-c", "exec \"$@\"", "sh", ...root.settingsCommand]
+        environment: ({ XDG_CURRENT_DESKTOP: "GNOME" })
+        stderr: StdioCollector {
+            id: settingsStderr
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0) root.settingsError = root.settingsFailureText(settingsStderr.text.trim() || `exit code ${exitCode}`)
+        }
     }
 
     // ============================
@@ -78,13 +98,13 @@ StyledFlickable {
         }
 
         StyledText {
-            visible: CalendarSync.error !== ""
+            visible: text !== ""
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colError
-            text: CalendarSync.error
+            text: [CalendarSync.error, root.settingsError].filter(line => line !== "").join("\n")
         }
 
         StyledText {
