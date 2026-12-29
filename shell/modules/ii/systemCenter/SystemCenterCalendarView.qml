@@ -23,6 +23,9 @@ ColumnLayout {
 
     spacing: root.headerSpacing
 
+    property bool fullscreen: false
+    signal fullscreenToggled()
+
     // ============================
     // State
     // ============================
@@ -220,6 +223,18 @@ ColumnLayout {
                     duration: 1100
                     onStopped: reloadIcon.rotation = 0
                 }
+            }
+        }
+        CalendarHeaderButton {
+            forceCircle: true
+            tooltipText: root.fullscreen ? Translation.tr("Exit full screen") : Translation.tr("Full screen")
+            downAction: () => root.fullscreenToggled()
+            contentItem: MaterialSymbol {
+                text: root.fullscreen ? "close_fullscreen" : "open_in_full"
+                iconSize: Appearance.font.pixelSize.larger
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                color: Appearance.colors.colOnLayer1
             }
         }
     }

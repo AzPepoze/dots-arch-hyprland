@@ -86,6 +86,7 @@ Super+G opens a full-screen panel over a slowly moving dark gradient. Press Supe
 | Right | Uptime, battery and Bluetooth device battery, PC-usage heatmap, tabs: **AI**, **Todo** (Google Tasks), **Timer**, **Stopwatch**, **Notes**, **Notifications** |
 
 - **Calendar:** **Month** shows each event as a colored bar across its days; click a day to list its events on the right. **Schedule** lists the next 60 days that have events. The color comes from the event name, so the same name keeps its color.
+- **Full screen calendar:** the arrows button in the calendar header shows only the calendar; press it again to go back. When the workspace key is Alt, Win+C opens the panel this way and closes it on a second press.
 - **Code:** `shell/modules/ii/systemCenter/`. Sizes, gradient and timing live in `SystemCenterConstants.qml`.
 - **PC-usage heatmap:** minutes per day are stored in `~/.local/state/quickshell/user/pc_usage.json`; the first run fills past days from `last`.
 

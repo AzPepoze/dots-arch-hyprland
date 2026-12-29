@@ -9,6 +9,9 @@ import QtQuick.Layouts
 ColumnLayout {
     id: root
 
+    property bool calendarFullscreen: false
+    signal calendarFullscreenToggled()
+
     readonly property var player: MprisController.activePlayer
     readonly property string artUrl: root.player?.trackArtUrl ?? ""
     readonly property real progress: root.player && root.player.length > 0 ? root.player.position / root.player.length : 0
@@ -45,6 +48,7 @@ ColumnLayout {
     // Clock
     // ============================
     ColumnLayout {
+        visible: !root.calendarFullscreen
         Layout.fillWidth: true
         Layout.topMargin: 4
         spacing: 4
@@ -79,6 +83,8 @@ ColumnLayout {
         SystemCenterCalendarView {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            fullscreen: root.calendarFullscreen
+            onFullscreenToggled: root.calendarFullscreenToggled()
         }
     }
 
@@ -87,6 +93,7 @@ ColumnLayout {
     // ============================
     SystemCenterCard {
         id: mediaCard
+        visible: !root.calendarFullscreen
         Layout.fillWidth: true
         padding: root.playerPadding
         topPadding: root.playerPadding

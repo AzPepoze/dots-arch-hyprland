@@ -14,6 +14,7 @@ PanelWindow {
 
     property bool open: false
     property bool reallyVisible: false
+    property bool calendarFullscreen: false
 
     readonly property SystemCenterConstants constants: SystemCenterConstants {}
 
@@ -29,6 +30,21 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell:systemCenter"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: reallyVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // Reset on open, not on close, so nothing jumps during the fade out.
+    function toggle() {
+        if (!root.open) root.calendarFullscreen = false;
+        root.open = !root.open;
+    }
+
+    function toggleCalendar() {
+        if (root.open && root.calendarFullscreen) {
+            root.open = false;
+            return;
+        }
+        root.calendarFullscreen = true;
+        root.open = true;
+    }
 
     onOpenChanged: {
         if (open) {
@@ -115,6 +131,7 @@ PanelWindow {
                 spacing: root.constants.columnGap
 
                 SystemCenterLeft {
+                    visible: !root.calendarFullscreen
                     Layout.preferredWidth: parent.width * root.constants.leftWidthFraction
                     Layout.maximumWidth: parent.width * root.constants.leftWidthFraction
                     Layout.fillHeight: true
@@ -122,11 +139,14 @@ PanelWindow {
                 }
 
                 SystemCenterMiddle {
+                    calendarFullscreen: root.calendarFullscreen
+                    onCalendarFullscreenToggled: root.calendarFullscreen = !root.calendarFullscreen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                 }
 
                 SystemCenterRight {
+                    visible: !root.calendarFullscreen
                     Layout.preferredWidth: parent.width * root.constants.rightWidthFraction
                     Layout.maximumWidth: parent.width * root.constants.rightWidthFraction
                     Layout.fillHeight: true
@@ -146,7 +166,11 @@ PanelWindow {
         target: "systemCenter"
 
         function toggle(): void {
-            root.open = !root.open;
+            root.toggle();
+        }
+
+        function toggleCalendar(): void {
+            root.toggleCalendar();
         }
     }
 
@@ -154,8 +178,13 @@ PanelWindow {
         name: "systemCenterToggle"
         description: "Toggles the system center on press"
 
-        onPressed: {
-            root.open = !root.open;
-        }
+        onPressed: root.toggle()
+    }
+
+    CompositorGlobalShortcut {
+        name: "systemCenterCalendarToggle"
+        description: "Toggles the full screen calendar on press"
+
+        onPressed: root.toggleCalendar()
     }
 }
