@@ -6,24 +6,38 @@ import hashlib
 import json
 import os
 import re
+import signal
 import sys
 import tempfile
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from pathlib import Path
 from typing import NamedTuple
-
-import gi
-
-gi.require_version("ECal", "2.0")
-gi.require_version("EDataServer", "1.2")
-gi.require_version("ICalGLib", "4.0")
-from gi.repository import ECal, EDataServer, GLib, ICalGLib  # noqa: E402
 
 # ============================
 # Config
 # ============================
+MISSING_PACKAGE_KIND = "missing_package"
+NO_ACCOUNT_KIND = "no_account"
+OTHER_KIND = "other"
+DOCS_PATH = Path(__file__).resolve().parents[3] / "docs" / "quickshell.md"
+SETUP_STEP = f'follow "Google Calendar and Google Tasks" in {DOCS_PATH}'
+CHECK_ONLINE_FIX = "Check the account is online in GNOME Online Accounts, then try again"
+REPAIR_JOURNAL_FIX = "Repair the file, or move it aside so a new journal is created"
+CHECK_JOURNAL_FIX = "Check the journal file and its folder are readable and writable, then try again"
+LIST_BEFORE_RETRY_FIX = "List the events or tasks before you retry"
+UNEXPECTED_WHAT = "Calendar: the Evolution calendar call failed"
+UNEXPECTED_FIX = "Run the command again. If it keeps failing, check the account is online in GNOME Online Accounts"
+REPEATING_REFUSAL = "Repeating events cannot be changed here. Use Google Calendar to change it."
+EXPECT_REFUSAL = "Calendar: the item changed since it was shown, so nothing was changed. Read it again and ask again."
+UNCONFIRMED = "Calendar: the change could not be confirmed, so it may have happened. List the events or tasks again before you retry."
+REFRESH_UNSUPPORTED = "Calendar: this Google source cannot be refreshed. Check the Google account in GNOME Online Accounts, then sync again."
+REFRESH_NOT_STARTED = "Calendar: the Google refresh did not start. Check the account is online in GNOME Online Accounts, then sync again."
+OFFLINE_ERROR = "Calendar: offline, the Google refresh was skipped. Connect to the internet, then sync again."
+VIEW_NOT_OPENED = "Calendar: cannot watch the source for the refresh. Sync again; if it keeps failing, check the account in GNOME Online Accounts."
+SYNC_TIMEOUT_ERROR = "Calendar: sync timed out. Check the account is online in GNOME Online Accounts, then sync again."
 CONNECT_TIMEOUT_SECONDS = 5
 SYNC_TIMEOUT_SECONDS = 20
 # guint32 -1: read the local copy at once, without waiting for a connection
@@ -39,25 +53,40 @@ JOURNAL_LOCK_SUFFIX = ".lock"
 REVISION_LENGTH = 16
 EVENT_KIND = "event"
 TASK_KIND = "task"
-DEFAULT_STATUS = {EVENT_KIND: ICalGLib.PropertyStatus.CONFIRMED, TASK_KIND: ICalGLib.PropertyStatus.NEEDSACTION}
 NOT_FOUND_DOMAIN = "e-cal-client-error-quark"
-CALENDAR_EXTENSION = EDataServer.SOURCE_EXTENSION_CALENDAR
-TASK_EXTENSION = EDataServer.SOURCE_EXTENSION_TASK_LIST
-GOOGLE_BACKENDS = {CALENDAR_EXTENSION: "caldav", TASK_EXTENSION: "gtasks"}
-SYNC_CLIENT_TYPES = [(CALENDAR_EXTENSION, ECal.ClientSourceType.EVENTS), (TASK_EXTENSION, ECal.ClientSourceType.TASKS)]
-REFRESH_UNSUPPORTED = "this source cannot refresh from Google"
-REFRESH_NOT_STARTED = "the Google refresh did not start"
-OFFLINE_ERROR = "offline, the Google refresh was skipped"
-VIEW_NOT_OPENED = "cannot watch the source for the refresh"
-SYNC_TIMEOUT_ERROR = "sync timed out"
-REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
-EXPECT_REFUSAL = "the item changed since it was shown, read it again and ask again"
-UNCONFIRMED = "the change could not be confirmed"
-UNDO_REFUSAL = "it was changed after the AI did, so it was not undone"
 EVENT_CHANGE_TYPES = {"summary": str, "start": str, "end": str}
 TASK_CHANGE_TYPES = {"summary": str, "due": str, "done": bool}
 TIME_FIELDS = ("start", "end", "due")
 DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+X_EVOLUTION_PREFIX = "X-EVOLUTION"
+
+
+def exit_missing_package(error):
+    message = (
+        "Calendar: evolution-data-server is not installed. "
+        "Run: sudo pacman -S --needed evolution-data-server gnome-online-accounts gnome-control-center. "
+        f"Then {SETUP_STEP} (detail: {error})"
+    )
+    print(json.dumps({"error": message, "kind": MISSING_PACKAGE_KIND}, ensure_ascii=False))
+    sys.exit(1)
+
+
+try:
+    import gi
+
+    gi.require_version("ECal", "2.0")
+    gi.require_version("EDataServer", "1.2")
+    gi.require_version("ICalGLib", "4.0")
+    from gi.repository import ECal, EDataServer, GLib, ICalGLib
+except (ImportError, ValueError) as error:
+    exit_missing_package(error)
+
+CALENDAR_EXTENSION = EDataServer.SOURCE_EXTENSION_CALENDAR
+TASK_EXTENSION = EDataServer.SOURCE_EXTENSION_TASK_LIST
+GOOGLE_BACKENDS = {CALENDAR_EXTENSION: "caldav", TASK_EXTENSION: "gtasks"}
+SOURCE_NOUNS = {CALENDAR_EXTENSION: "calendar", TASK_EXTENSION: "task list"}
+SYNC_CLIENT_TYPES = [(CALENDAR_EXTENSION, ECal.ClientSourceType.EVENTS), (TASK_EXTENSION, ECal.ClientSourceType.TASKS)]
+DEFAULT_STATUS = {EVENT_KIND: ICalGLib.PropertyStatus.CONFIRMED, TASK_KIND: ICalGLib.PropertyStatus.NEEDSACTION}
 RESTORED_PROPERTIES = [
     ICalGLib.PropertyKind.SUMMARY_PROPERTY,
     ICalGLib.PropertyKind.DTSTART_PROPERTY,
@@ -67,12 +96,21 @@ RESTORED_PROPERTIES = [
     ICalGLib.PropertyKind.COMPLETED_PROPERTY,
     ICalGLib.PropertyKind.PERCENTCOMPLETE_PROPERTY,
 ]
-X_EVOLUTION_PREFIX = "X-EVOLUTION"
 
 # ============================
 # Types
 # ============================
-class UsageError(Exception):
+class CalendarError(Exception):
+    def __init__(self, message, kind=OTHER_KIND):
+        super().__init__(message)
+        self.kind = kind
+
+
+class UsageError(CalendarError):
+    pass
+
+
+class JournalLockTimeout(Exception):
     pass
 
 
@@ -112,10 +150,10 @@ class SyncRun:
 
     def begin(self, on_done):
         if not self.client.check_refresh_supported():
-            raise RuntimeError(REFRESH_UNSUPPORTED)
+            raise CalendarError(REFRESH_UNSUPPORTED)
         ok, self.view = self.client.get_view_sync("#t", None)
         if not ok:
-            raise RuntimeError(VIEW_NOT_OPENED)
+            raise CalendarError(VIEW_NOT_OPENED)
         self.view.connect("complete", self.on_complete, on_done)
         self.view.connect("progress", self.on_progress, on_done)
         self.view.start()
@@ -125,12 +163,12 @@ class SyncRun:
 
     def start_refresh(self, error):
         if error is not None:
-            raise RuntimeError(str(error))
+            raise failure("Calendar: the Google refresh failed", CHECK_ONLINE_FIX, str(error))
         if self.refresh_started:
             return
         self.refresh_started = True
         if not self.client.refresh_sync(None):
-            raise RuntimeError(REFRESH_NOT_STARTED)
+            raise CalendarError(REFRESH_NOT_STARTED)
         self.check_online()
 
     # Views report refresh messages only after their initial load completed.
@@ -150,7 +188,7 @@ class SyncRun:
     # EDS skips the refresh silently when offline.
     def check_online(self):
         if not self.client.is_online():
-            raise RuntimeError(OFFLINE_ERROR)
+            raise CalendarError(OFFLINE_ERROR)
 
     def run_guarded(self, on_done, step):
         if self.finished:
@@ -158,7 +196,7 @@ class SyncRun:
         try:
             step()
         except Exception as error:
-            self.error = str(error)
+            self.error = error_message(error)
         on_done()
 
     def stop(self):
@@ -175,6 +213,33 @@ class SyncRun:
 # ============================
 def emit(payload):
     print(json.dumps(payload, ensure_ascii=False))
+
+
+def warn(message):
+    print(message, file=sys.stderr)
+
+
+def failure_text(what, fix, detail=None):
+    text = f"{what}. {fix}."
+    if detail is None:
+        return text
+    return f"{text} (detail: {detail})"
+
+
+def failure(what, fix, detail=None, kind=OTHER_KIND):
+    return CalendarError(failure_text(what, fix, detail), kind)
+
+
+def error_message(error):
+    if isinstance(error, CalendarError):
+        return str(error)
+    return failure_text(UNEXPECTED_WHAT, UNEXPECTED_FIX, str(error))
+
+
+def error_kind(error):
+    if isinstance(error, CalendarError):
+        return error.kind
+    return OTHER_KIND
 
 
 def fail(message):
@@ -219,6 +284,11 @@ def parse_changes(text, change_types):
         if not isinstance(value, change_types[key]):
             fail(f"wrong type for {key}")
     return changes
+
+
+def require_title(summary, noun):
+    if not summary.strip():
+        raise failure(f"Calendar: the {noun} title is empty, so nothing was added", f"Give the {noun} a title and try again")
 
 
 def day_epoch(day, end_of_day):
@@ -284,7 +354,7 @@ def find_component(client, uid):
 def read_component(client, uid, kind):
     comp = find_component(client, uid)
     if comp is None:
-        raise RuntimeError(f"no {kind} with uid {uid}")
+        raise failure(f"Calendar: no {kind} with uid {uid} was found in the Google source", f"List the {kind}s again and use a current uid from that list")
     return comp
 
 
@@ -299,7 +369,7 @@ def component_time_iso(client, comp_datetime):
     if tzid:
         ok, zone = client.get_timezone_sync(tzid, None)
         if not ok:
-            raise RuntimeError("cannot read time zone")
+            raise failure(f"Calendar: the time zone {tzid} of an item could not be read", CHECK_ONLINE_FIX)
     return epoch_to_iso(value.as_timet_with_zone(zone), False)
 
 
@@ -328,31 +398,48 @@ def google_sources(extension):
     ]
 
 
-def open_client(source, client_type):
-    client = ECal.Client.connect_sync(source, client_type, CONNECT_TIMEOUT_SECONDS, None)
+def no_account_error(extension):
+    what = f"Calendar: no enabled Google {SOURCE_NOUNS[extension]} is connected"
+    return failure(what, f"Connect a Google account in GNOME Settings > Online Accounts, then {SETUP_STEP}", kind=NO_ACCOUNT_KIND)
+
+
+def connect_failure(source, detail):
+    return failure(f"Calendar: could not connect to Google source {source.get_display_name()}", CHECK_ONLINE_FIX, detail)
+
+
+def connect_client(source, client_type, wait_seconds):
+    try:
+        client = ECal.Client.connect_sync(source, client_type, wait_seconds, None)
+    except GLib.Error as error:
+        raise connect_failure(source, error.message)
     if client is None:
-        raise RuntimeError(f"cannot connect to source {source.get_display_name()}")
+        raise connect_failure(source, None)
     return client
+
+
+def open_client(source, client_type):
+    return connect_client(source, client_type, CONNECT_TIMEOUT_SECONDS)
 
 
 def open_readable_client(source, client_type):
-    client = ECal.Client.connect_sync(source, client_type, NO_CONNECT_WAIT, None)
-    if client is None:
-        print(f"skipped source {source.get_display_name()}: connect failed", file=sys.stderr)
-    return client
+    try:
+        return connect_client(source, client_type, NO_CONNECT_WAIT)
+    except CalendarError as error:
+        warn(str(error))
+        return None
 
 
 def find_source_by_name(extension, name, client_type):
     for source in google_sources(extension):
         if source.get_display_name() == name:
             return source, open_client(source, client_type)
-    raise RuntimeError(f"no source named {name}")
+    raise failure(f"Calendar: no Google {SOURCE_NOUNS[extension]} named {name}", "Run sources to list the names, then use one of them or default")
 
 
 def google_source_by_uid(extension, source_uid):
     google_uids = {source.get_uid() for source in google_sources(extension)}
     if source_uid not in google_uids:
-        raise RuntimeError(f"no Google source with uid {source_uid}")
+        raise failure(f"Calendar: no Google source with uid {source_uid}", "Run sources to get a current source_uid, then try again")
     return registry().ref_source(source_uid)
 
 
@@ -365,7 +452,7 @@ def find_readable_source_by_uid(extension, source_uid, client_type):
     source = google_source_by_uid(extension, source_uid)
     client = open_readable_client(source, client_type)
     if client is None:
-        raise RuntimeError(f"cannot connect to source {source.get_display_name()}")
+        raise connect_failure(source, None)
     return source, client
 
 
@@ -374,7 +461,7 @@ def pick_writable_source(extension, client_type):
         client = open_client(source, client_type)
         if source.get_writable() and not client.is_readonly():
             return source, client
-    raise RuntimeError(f"no writable {GOOGLE_BACKENDS[extension]} source")
+    raise failure(f"Calendar: no writable Google {SOURCE_NOUNS[extension]} is available", "Check in GNOME Online Accounts that the Google account allows changes, then try again")
 
 
 def source_rows():
@@ -396,16 +483,21 @@ def source_rows():
 def read_components(client, sexp):
     ok, comps = client.get_object_list_as_comps_sync(sexp, None)
     if not ok:
-        raise RuntimeError("cannot list objects")
+        raise failure("Calendar: the items of a Google source could not be listed", CHECK_ONLINE_FIX)
     return comps
 
 
 # Each source takes over a second to open, so all are read at the same time.
 def read_all_sources(extension, read_source):
     sources = google_sources(extension)
-    with ThreadPoolExecutor(max_workers=max(1, len(sources))) as pool:
+    if not sources:
+        raise no_account_error(extension)
+    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
         rows_by_source = list(pool.map(read_source, sources))
-    return [row for rows in rows_by_source for row in rows]
+    readable = [rows for rows in rows_by_source if rows is not None]
+    if not readable:
+        raise failure(f"Calendar: no Google {SOURCE_NOUNS[extension]} could be read", CHECK_ONLINE_FIX)
+    return [row for rows in readable for row in rows]
 
 
 def repeats(comp):
@@ -414,7 +506,7 @@ def repeats(comp):
 
 def refuse_repeating(comp):
     if repeats(comp):
-        fail(REPEATING_REFUSAL)
+        raise CalendarError(REPEATING_REFUSAL)
 
 
 def is_all_day(comp):
@@ -457,7 +549,7 @@ def event_instance(source, comp, start, end):
 def read_source_events(source, start_day, end_day):
     client = open_readable_client(source, ECal.ClientSourceType.EVENTS)
     if client is None:
-        return []
+        return None
     return read_event_instances(client, source, start_day, end_day)
 
 
@@ -494,7 +586,7 @@ def task_row(source, client, comp):
 def read_source_tasks(source):
     client = open_readable_client(source, ECal.ClientSourceType.TASKS)
     if client is None:
-        return []
+        return None
     return [task_row(source, client, comp) for comp in read_components(client, "#t")]
 
 
@@ -527,7 +619,7 @@ def open_sync_run(target):
     try:
         run.client = open_client(source, client_type)
     except Exception as error:
-        run.error = str(error)
+        run.error = error_message(error)
     return run
 
 
@@ -543,7 +635,7 @@ def begin_runs(runs, on_done):
         try:
             run.begin(on_done)
         except Exception as error:
-            run.error = str(error)
+            run.error = error_message(error)
 
 
 def quit_when_all_finished(loop, runs):
@@ -654,11 +746,15 @@ def same_fields(expected, actual):
 # ============================
 # Journal
 # ============================
+def journal_failure(path, problem, fix, detail=None):
+    return failure(f"Calendar: the undo journal {path} {problem}", fix, detail)
+
+
 @contextmanager
 def journal_lock(path):
     lock_fd = open_journal_lock(path)
     try:
-        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        lock_journal(lock_fd, path)
         read_journal(path)
         yield
     finally:
@@ -669,10 +765,26 @@ def open_journal_lock(path):
     try:
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         if os.path.exists(path) and not os.access(path, os.W_OK):
-            fail("the undo journal is not writable")
+            raise journal_failure(path, "is not writable", "Make it writable for your user, or pass another journal path")
         return os.open(path + JOURNAL_LOCK_SUFFIX, os.O_RDWR | os.O_CREAT, 0o600)
     except OSError as error:
-        fail(f"the undo journal cannot be written: {error.strerror}")
+        raise journal_failure(path, "cannot be opened", CHECK_JOURNAL_FIX, error.strerror)
+
+
+def stop_waiting_for_lock(_signum, _frame):
+    raise JournalLockTimeout()
+
+
+# The alarm interrupts a blocked flock, so a lock held by another change cannot hang the command.
+def lock_journal(lock_fd, path):
+    signal.signal(signal.SIGALRM, stop_waiting_for_lock)
+    signal.alarm(SYNC_TIMEOUT_SECONDS)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+    except JournalLockTimeout:
+        raise journal_failure(path, f"is still locked by another change after {SYNC_TIMEOUT_SECONDS} seconds", "Wait a moment, then try again")
+    finally:
+        signal.alarm(0)
 
 
 def read_journal(path):
@@ -682,18 +794,26 @@ def read_journal(path):
     except FileNotFoundError:
         return []
     except ValueError:
-        fail("the undo journal is not valid JSON")
+        raise journal_failure(path, "is not valid JSON", REPAIR_JOURNAL_FIX)
+    except OSError as error:
+        raise journal_failure(path, "cannot be read", CHECK_JOURNAL_FIX, error.strerror)
     if not isinstance(records, list):
-        fail("the undo journal is not a list")
+        raise journal_failure(path, "is not a list", REPAIR_JOURNAL_FIX)
     return records
 
 
 def write_journal(path, records):
-    fd, temp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".ai-undo-")
+    try:
+        fd, temp_path = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".ai-undo-")
+    except OSError as error:
+        raise journal_failure(path, "cannot be written", CHECK_JOURNAL_FIX, error.strerror)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(records[-JOURNAL_LIMIT:], handle)
         os.replace(temp_path, path)
+    except OSError as error:
+        os.unlink(temp_path)
+        raise journal_failure(path, "cannot be written", CHECK_JOURNAL_FIX, error.strerror)
     except BaseException:
         os.unlink(temp_path)
         raise
@@ -706,6 +826,14 @@ def write_session(options):
         return
     with journal_lock(options.journal):
         yield
+
+
+@contextmanager
+def after_write(journal):
+    try:
+        yield
+    except CalendarError as error:
+        raise failure(f"Calendar: the change may have been made, but the undo journal {journal} could not be updated", LIST_BEFORE_RETRY_FIX, str(error))
 
 
 def record_revision(target, after):
@@ -728,16 +856,17 @@ def append_record(journal, action, target, summary, before, after):
         "before": before,
         "revision": record_revision(target, after),
     }
-    records = read_journal(journal)
-    records.append(record)
-    write_journal(journal, records)
+    with after_write(journal):
+        records = read_journal(journal)
+        records.append(record)
+        write_journal(journal, records)
 
 
 def find_record(records, record_id):
     for record in records:
         if record["id"] == record_id:
             return record
-    fail(f"no undo record with id {record_id}")
+    raise failure(f"Calendar: no undo record with id {record_id}", "The change was already undone, or the journal was cleared. Check the journal file and use a record id from it")
 
 
 # ============================
@@ -751,40 +880,47 @@ def read_after_write(client, uid):
     try:
         return find_component(client, uid)
     except GLib.Error:
-        fail(UNCONFIRMED)
+        raise CalendarError(UNCONFIRMED)
 
 
 def verify_item(kind, client, uid, expected):
     comp = read_after_write(client, uid)
     if comp is None or not same_fields(expected, item_fields(kind, comp, client)):
-        fail(UNCONFIRMED)
+        raise CalendarError(UNCONFIRMED)
     return comp
 
 
 def verify_removed(client, uid):
     if read_after_write(client, uid) is not None:
-        fail(UNCONFIRMED)
+        raise CalendarError(UNCONFIRMED)
 
 
 def check_expected(target, expect):
     if expect is None:
         return
     if item_revision(target.kind, target.comp, target.client) != expect:
-        fail(EXPECT_REFUSAL)
+        raise CalendarError(EXPECT_REFUSAL)
+
+
+def ensure_writable(client):
+    if client.is_readonly():
+        raise failure("Calendar: the Google source is read-only, so nothing was changed", "Change the item in Google Calendar or Google Tasks, or use a writable source")
 
 
 def write_modify(target):
+    ensure_writable(target.client)
     target.client.modify_object_sync(target.comp.get_icalcomponent(), ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
 
 
 def remove_from_calendar(target):
+    ensure_writable(target.client)
     target.client.remove_object_sync(target.uid, None, ECal.ObjModType.THIS, ECal.OperationFlags.NONE, None)
 
 
 def create_component(client, icomp):
     ok, uid = client.create_object_sync(icomp, ECal.OperationFlags.NONE, None)
     if not ok:
-        raise RuntimeError("cannot create object")
+        raise failure("Calendar: the item could not be created in the Google source, so nothing was added", CHECK_ONLINE_FIX)
     return uid
 
 
@@ -872,6 +1008,7 @@ def event_target(source_uid, uid):
 
 def add_event(source_name, summary, start_text, end_text, options):
     start, end = parse_span(start_text, end_text)
+    require_title(summary, "event")
     ical_text = event_ics(str(uuid.uuid4()), summary, start, end)
     with write_session(options):
         if source_name == "default":
@@ -964,6 +1101,7 @@ def task_target(source_uid, uid):
 
 def add_task(summary, due_text, options):
     due = parse_day(due_text) if due_text else None
+    require_title(summary, "task")
     ical_text = task_ics(str(uuid.uuid4()), summary, due)
     with write_session(options):
         source, client = pick_writable_source(TASK_EXTENSION, ECal.ClientSourceType.TASKS)
@@ -1004,7 +1142,7 @@ def target_for(kind, source_uid, uid):
 
 def check_revision(target, record):
     if item_revision(target.kind, target.comp, target.client) != record["revision"]:
-        fail(UNDO_REFUSAL)
+        raise failure("Calendar: the item was changed after the AI did, so the undo was refused", "Change it back by hand in Google Calendar or Google Tasks")
 
 
 def undo_add(record):
@@ -1076,7 +1214,8 @@ def undo(journal, record_id):
         records = read_journal(journal)
         record = find_record(records, record_id)
         result = UNDO_ACTIONS[record["action"]](record)
-        write_journal(journal, [item for item in records if item["id"] != record_id])
+        with after_write(journal):
+            write_journal(journal, [item for item in records if item["id"] != record_id])
     return result
 
 
@@ -1189,7 +1328,7 @@ def main(argv):
         emit(run_command(argv))
         return 0
     except Exception as error:
-        emit({"error": str(error)})
+        emit({"error": error_message(error), "kind": error_kind(error)})
         return 1
 
 

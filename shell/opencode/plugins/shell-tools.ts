@@ -19,8 +19,9 @@ const QS = "qs"
 const QS_SHELL_PID_VARIABLE = "QS_SHELL_PID"
 const QS_NAMED_SHELL_ARGS = ["-c", "shell", "ipc", "call", "shellConfig"]
 const NO_ARGUMENTS = { type: "object", properties: {} }
+const PROCESS_TIMEOUT_MS = 60 * 1000
 // Same text as REPEATING_REFUSAL in scripts/calendar/eds_calendar.py.
-const REPEATING_REFUSAL = "repeating events cannot be changed here, use Google Calendar"
+const REPEATING_REFUSAL = "Repeating events cannot be changed here. Use Google Calendar to change it."
 const DRY_RUN_FLAG = "--dry-run"
 const JOURNAL_FLAG = "--journal"
 const EXPECT_FLAG = "--expect"
@@ -32,6 +33,8 @@ const UNDO_JOURNAL = join(process.env.XDG_STATE_HOME || join(homedir(), ".local"
 // ============================
 
 type ToolArgs = Record<string, unknown>
+
+type ProcessOutput = { stdout: string; warnings: string }
 
 type ToolSpec = {
   name: string
@@ -60,13 +63,19 @@ function parseJsonObject(text: string): Record<string, unknown> {
 }
 
 async function currentEvent(args: ToolArgs): Promise<Record<string, unknown>> {
-  const event = parseJsonObject(await runEdsCalendar(["get-event", argText(args.source_uid), argText(args.uid)]))
+  const event = await readEdsJson(["get-event", argText(args.source_uid), argText(args.uid)])
   if (event.repeats === true) throw new Error(REPEATING_REFUSAL)
   return event
 }
 
 async function currentTask(args: ToolArgs): Promise<Record<string, unknown>> {
-  return parseJsonObject(await runEdsCalendar(["get-task", argText(args.source_uid), argText(args.uid)]))
+  return readEdsJson(["get-task", argText(args.source_uid), argText(args.uid)])
+}
+
+function requireArgs(spec: ToolSpec, args: ToolArgs): void {
+  const required = (spec.input.required as string[] | undefined) ?? []
+  const missing = required.find((name) => args[name] === undefined || args[name] === "")
+  if (missing !== undefined) throw new Error(`Missing argument: ${missing}. Give a value for ${missing} and try again.`)
 }
 
 async function currentItem(spec: ToolSpec, args: ToolArgs): Promise<ToolArgs | undefined> {
@@ -102,7 +111,7 @@ function journalArgs(): string[] {
 
 // The revision of the item as it was read before the approval; the script refuses if it changed since.
 function expectArgs(current: ToolArgs | undefined): string[] {
-  if (current === undefined) throw new Error("The item was not read before the change.")
+  if (current === undefined) throw new Error("The item was not read before the change. Read it again, then try again.")
   return [EXPECT_FLAG, argText(current.revision)]
 }
 
@@ -135,18 +144,62 @@ async function currentTaskChange(args: ToolArgs): Promise<ToolArgs> {
   return current
 }
 
-async function runProcess(file: string, args: string[]): Promise<string> {
+// A script or shell-config reply of the form {"error": "..."} is a failure, whatever its exit code.
+function errorReply(text: string): string | undefined {
   try {
-    const { stdout } = await execFileAsync(file, args, { encoding: "utf8" })
-    return stdout.trim()
-  } catch (error) {
-    const failed = error as { stdout?: string; code?: number | string }
-    throw new Error(`${(failed.stdout ?? "").trim()}\n[exit code ${failed.code}]`)
+    const reply = parseJsonObject(text)
+    return typeof reply.error === "string" ? reply.error : undefined
+  } catch {
+    return undefined
   }
 }
 
-function runEdsCalendar(args: string[]): Promise<string> {
-  return runProcess(PYTHON, [...PYTHON_FLAGS, EDS_SCRIPT, ...args])
+function failedProcess(file: string, error: unknown): Error {
+  const failed = error as { stdout?: string; stderr?: string; code?: number | string; signal?: string | null; killed?: boolean }
+  const stdout = (failed.stdout ?? "").trim()
+  const reply = errorReply(stdout)
+  if (reply !== undefined) return new Error(reply)
+  if (failed.code === "ENOENT") return new Error(`${file} was not found on PATH. Install it or fix PATH, then try again.`)
+  if (failed.killed) return new Error(`${file} did not finish within ${PROCESS_TIMEOUT_MS / 1000} seconds and was stopped. Try again.`)
+  if (failed.signal) return new Error(`${file} was stopped by signal ${failed.signal}. Try again.`)
+  const detail = (failed.stderr ?? "").trim() || stdout || "no output"
+  return new Error(`${file} exited with code ${failed.code}. Check the detail, fix it, then try again. (detail: ${detail})`)
+}
+
+async function execProcess(file: string, args: string[]): Promise<ProcessOutput> {
+  let output: { stdout: string; stderr: string }
+  try {
+    output = await execFileAsync(file, args, { encoding: "utf8", timeout: PROCESS_TIMEOUT_MS })
+  } catch (error) {
+    throw failedProcess(file, error)
+  }
+  const stdout = output.stdout.trim()
+  const reply = errorReply(stdout)
+  if (reply !== undefined) throw new Error(reply)
+  return { stdout, warnings: output.stderr.trim() }
+}
+
+// Warnings follow the output on their own lines, so the output stays whole for the AI.
+function withWarnings(output: ProcessOutput): string {
+  if (output.warnings === "") return output.stdout
+  return `${output.stdout}\nWarnings:\n${output.warnings}`
+}
+
+async function runProcess(file: string, args: string[]): Promise<string> {
+  return withWarnings(await execProcess(file, args))
+}
+
+function execEdsCalendar(args: string[]): Promise<ProcessOutput> {
+  return execProcess(PYTHON, [...PYTHON_FLAGS, EDS_SCRIPT, ...args])
+}
+
+async function runEdsCalendar(args: string[]): Promise<string> {
+  return withWarnings(await execEdsCalendar(args))
+}
+
+// Reads the JSON reply alone, so warnings on stderr cannot break the parse.
+async function readEdsJson(args: string[]): Promise<Record<string, unknown>> {
+  return parseJsonObject((await execEdsCalendar(args)).stdout)
 }
 
 // The shell that started this server passes its pid; without it, fall back to the shell named `shell`.
@@ -160,8 +213,7 @@ function runShellConfig(args: string[]): Promise<string> {
   return runProcess(QS, [...shellConfigArgs(), ...args])
 }
 
-async function setShellConfig(key: string, value: string): Promise<string> {
-  if (!key || !value) throw new Error("Invalid arguments. Must provide `key` and `value`.")
+function setShellConfig(key: string, value: string): Promise<string> {
   return runShellConfig(["set", key, value])
 }
 
@@ -357,6 +409,7 @@ export default Plugin.define({
           input: spec.input,
           execute: async (input, context) => {
             const args = input as ToolArgs
+            requireArgs(spec, args)
             spec.check?.(args)
             const current = await currentItem(spec, args)
             if (spec.needsApproval) {

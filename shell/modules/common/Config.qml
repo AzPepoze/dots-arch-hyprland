@@ -13,20 +13,25 @@ Singleton {
     property int readWriteDelay: 50 // milliseconds
     property bool blockWrites: false
 
-    function setNestedValue(nestedKey, value) {
+    function findNestedValue(nestedKey) {
+        return nestedKey.split(".").reduce((obj, key) => obj?.[key], root.options);
+    }
+
+    function assignNestedValue(nestedKey, value) {
         let keys = nestedKey.split(".");
         let obj = root.options;
-        let parents = [obj];
 
-        // Traverse and collect parent objects
         for (let i = 0; i < keys.length - 1; ++i) {
             if (!obj[keys[i]] || typeof obj[keys[i]] !== "object") {
                 obj[keys[i]] = {};
             }
             obj = obj[keys[i]];
-            parents.push(obj);
         }
 
+        obj[keys[keys.length - 1]] = value;
+    }
+
+    function setNestedValue(nestedKey, value) {
         // Convert value to correct type using JSON.parse when safe
         let convertedValue = value;
         if (typeof value === "string") {
@@ -40,7 +45,7 @@ Singleton {
             }
         }
 
-        obj[keys[keys.length - 1]] = convertedValue;
+        root.assignNestedValue(nestedKey, convertedValue);
     }
 
     Timer {
