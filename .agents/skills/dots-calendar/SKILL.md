@@ -61,6 +61,6 @@ python3 -I shell/scripts/calendar/eds_calendar.py undo <journal file> <record id
 
 ## Gotchas
 
-- **Empty `sources`:** the Google account is not synced. Fix: `systemctl --user restart evolution-source-registry`. If still empty, the user must sign in (see `docs/quickshell.md`, "Google Calendar and Google Tasks").
+- **Empty `sources`:** the Google account is not synced. Fix: `systemctl --user restart evolution-source-registry`. A running shell does this restart by itself after a sign-in, and retries after a package install, so only run it when the shell is not running. If still empty, the user must sign in (see `docs/quickshell.md`, "Google Calendar and Google Tasks").
 - **Long events:** some events span weeks (registration or payment periods). They are real, not a parsing bug.
 - **A hidden calendar** is one turned off in evolution-data-server; the script skips it on purpose.
