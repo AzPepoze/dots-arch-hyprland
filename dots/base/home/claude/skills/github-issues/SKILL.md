@@ -34,6 +34,9 @@ description: Rules for creating, updating, splitting and reading GitHub issues w
 - Tool: `~/.claude/skills/github-issues/censor_image.py`.
 
 1. Open the image and look for private things: names, emails, home paths, account IDs, tokens, IPs, private chats or docs, faces, other windows.
+   - Real data an app shows counts as private too, even with no person in it: record names, addresses, dates, stock, item codes, table rows.
+   - So does the picture inside a video or photo on the page.
+   - Keep visible: labels, buttons, error text, player controls and my drawn marks.
 2. `censor_image.py scan <input>` lists the text it can read as `X,Y,W,H`, a `PRIVATE` mark and the word.
    - It misses text and marks harmless words: my own look decides.
 3. `censor_image.py cover <input> <output.png> --box X,Y,W,H` (repeat `--box`), output in the scratchpad.
