@@ -13,7 +13,7 @@ description: How to brief agents, run them in parallel, and check finished work.
 | `implement` | Builds one spec |
 | `verify` | Checks a risky change once |
 
-Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Agents run on `haiku`, unless I name a model or the `planning` skill asks for its reviewer.
+Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Every agent runs on `haiku`, unless I name a model.
 
 ## A spec has
 

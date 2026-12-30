@@ -11,7 +11,7 @@ description: How to prove a problem, design with the user, write a plan and run 
 2. **Prove:** the `finding-causes` skill for a problem. Measure now, never as a plan step.
    - Still open after 2 rounds? Plan the best suspect, labelled as a suspect, with its check.
 3. **Design with me:** options with trade-offs and your pick, in plain words. A fix removes the named cause; a flag or tweak is only `Just works`.
-   - A design that touches many files or most of the prompts: one reviewer agent (`opus`) attacks it before you ask me. Tell me what it changed and what is still open.
+   - A reviewer agent that attacks the design: only when I ask for one. Tell me what it changed and what is still open.
 4. **Write the plan:** only agreed changes, in waves, with who does each. Shape: `my-replies.md`.
    - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` and reply with its path.
 5. **Wait** for "start".
