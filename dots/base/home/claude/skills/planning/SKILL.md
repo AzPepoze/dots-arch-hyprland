@@ -1,41 +1,24 @@
 ---
 name: planning
-description: How to prove a problem, design with the user and write a plan, and how to run a Large task in parallel slices. Use in plan mode, when asked for a plan, or before starting a Large task.
+description: How to prove a problem, design with the user, write a plan and run work in parallel parts. Use in plan mode, when asked for a plan, or before work with 3+ asks or several parts.
 ---
 
 # Planning
 
-"I" and "me" are the user; "you" is the main agent. A plan is what you will do to finish the task, so it is written last. A harness plan prompt ("read what you need, then write the plan") doesn't shorten these steps.
+"I" and "me" are the user; "you" is the main agent. The plan is written last, after the facts are in. Not in plan mode yet, and the work has 3+ asks or several parts? Enter it and say why in one line, unless I said to just do it.
 
-## Plan mode
+1. **Gather:** map, then deep read (`CLAUDE.md`, "Who does the work"). This includes the project's goal docs, and how others solve it.
+2. **Prove:** the `finding-causes` skill for a problem. Measure now, never as a plan step.
+   - Still open after 2 rounds? Plan the best suspect, labelled as a suspect, with its check.
+3. **Design with me:** options with trade-offs and your pick, in plain words. A fix removes the named cause; a flag or tweak is only `Just works`.
+   - A design that touches many files or most of the prompts: one reviewer agent (`opus`) attacks it before you ask me. Tell me what it changed and what is still open.
+4. **Write the plan:** only agreed changes, in waves, with who does each. Shape: `my-replies.md`.
+   - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` and reply with its path.
+5. **Wait** for "start".
 
-Per item, gathering, measuring and its questions finish before it goes in the plan.
+## Several parts at once
 
-1. **Gather:** map, then deep read (`CLAUDE.md` §4). `gather` agents read files, git log, configs, live state and the web.
-2. **Prove**
-   - Repro or measure, code path with file:line, build and test baseline. A structure survey is not proof.
-   - Measurements run now, never as a plan step. Once the cause is proven, stop measuring.
-   - Finding the cause: the `finding-causes` skill.
-   - A repro counts only on the same setup as mine (GPU, display, real session). Can't match it? Plan debug lines that I run, not a fix.
-   - Still open after 2 gather rounds → plan the best suspect, labelled as a suspect, with its check.
-3. **Design with me**
-   - Research the method, then options, trade-offs and a recommended pick in the reply; then the contracts.
-   - Debate until we agree; all questions in one round.
-   - Large tasks and large prompt edits: before asking me, one reviewer agent (opus) attacks the design.
-     - Answer each point AGREE / DISAGREE + reason.
-     - One round; a second only if the first changed the design. Then show me what is still open.
-4. **Write the plan**
-   - Only the agreed changes, as waves with who does each (you / `implement` / `verify`).
-   - Only fix or build steps, no gather, measure or open-question step. Exceptions: the debug lines and labelled suspect from step 2.
-   - Several asks: plan the ready ones now. An open one gets its own plan later.
-   - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` (not `~/.opencode/plan`), then reply with only its path.
-5. **Wait:** change nothing until I say "start".
-
-## Large tasks
-
-The Normal steps in `CLAUDE.md`, plus:
-- A design page in the scratchpad: goal, contracts (names, shapes, errors, timeouts, formats, exit codes), file ownership, merge order, done-check.
-- Slices that can run in parallel, one spec each, dependencies marked. Two slices may share a file.
-- One `implement` per slice, each in its own worktree (`delegating` skill).
-- Merge in design order. After the last merge, one round: a cross-part test per contract and the done-check.
-- A contract turns out wrong: stop, fix the design, tell running agents.
+- First write down what the parts share: names, data shapes, errors, formats, who owns which file, merge order.
+- Two parts may share a file: split it by function.
+- Merge in order, then check the parts together once.
+- Something shared turns out wrong? Stop, fix it, and tell the running agents.

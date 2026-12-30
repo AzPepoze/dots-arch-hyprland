@@ -1,6 +1,6 @@
 ---
 name: miniaudio
-description: Facts about the miniaudio C audio library (ma_device, ma_engine, PulseAudio/PipeWire backend). Use when opening, closing or switching audio devices with miniaudio, or when closing a device hangs or sound stops after an output disappears.
+description: Facts about the miniaudio C library. Use when opening, closing or switching audio devices with it, or when one hangs or goes silent.
 ---
 
 # miniaudio

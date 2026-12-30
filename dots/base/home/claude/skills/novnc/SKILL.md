@@ -1,6 +1,6 @@
 ---
 name: novnc
-description: Facts about noVNC (@novnc/novnc) in a bundled web app, and relaying VNC over the ws Node library. Use when adding a VNC screen to a web page, or when a WebSocket relay hangs on close.
+description: Facts about noVNC in a bundled web app and relaying VNC over ws. Use when adding a VNC screen, or when a relay hangs.
 ---
 
 # noVNC

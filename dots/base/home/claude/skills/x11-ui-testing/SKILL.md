@@ -1,6 +1,6 @@
 ---
 name: x11-ui-testing
-description: Facts about driving and checking desktop apps on X11 or Xvfb with xdotool, xprop and screenshots. Use when writing a UI test harness or when a click, close or icon check gives a wrong result.
+description: Facts about driving desktop apps on X11 or Xvfb. Use when writing a UI test harness, or when a click, close or icon check is wrong.
 ---
 
 # x11-ui-testing

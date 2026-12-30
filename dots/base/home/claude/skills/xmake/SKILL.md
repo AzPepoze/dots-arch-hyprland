@@ -1,6 +1,6 @@
 ---
 name: xmake
-description: Facts and tricks for the xmake build tool (C/C++ builds, xmake.lua). Use when building, rebuilding, profiling build times, or debugging builds with xmake.
+description: Facts about the xmake build tool. Use when building, profiling or debugging builds with it.
 ---
 
 # xmake

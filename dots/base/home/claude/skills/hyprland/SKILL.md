@@ -1,6 +1,6 @@
 ---
 name: hyprland
-description: Facts about Hyprland layer rules and blur. Use when writing layer rules, or when a layer-shell panel flashes, or its blur snaps on or off while it fades.
+description: Facts about Hyprland layer rules and blur. Use when writing layer rules, or when a panel or its blur flashes or snaps.
 ---
 
 # Hyprland

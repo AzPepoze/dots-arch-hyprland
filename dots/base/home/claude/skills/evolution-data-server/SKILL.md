@@ -1,6 +1,6 @@
 ---
 name: evolution-data-server
-description: Facts about Evolution Data Server (EDS, libecal, ECal/EDataServer through Python GObject introspection). Use when reading, syncing or refreshing calendars and tasks through EDS, or when a refresh seems to do nothing.
+description: Facts about Evolution Data Server (EDS, libecal). Use when reading, syncing or refreshing calendars and tasks through it.
 ---
 
 # Evolution Data Server

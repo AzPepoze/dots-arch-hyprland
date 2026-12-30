@@ -1,6 +1,6 @@
 ---
 name: quickshell
-description: Facts and fixes for QuickShell and Qt Quick QML (lists, text, layouts, singletons, hot reload). Use when writing, debugging or profiling QML, or when a QuickShell shell freezes, stalls or fails to reload.
+description: Facts about QuickShell and Qt Quick QML. Use when writing, debugging or profiling QML, or when a shell freezes, stalls or fails to reload.
 ---
 
 # quickshell

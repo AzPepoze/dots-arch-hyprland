@@ -1,6 +1,6 @@
 ---
 name: uv
-description: Facts about the uv Python tool (uv_build backend, project rename, virtualenvs). Use when renaming a uv project, or when a uv environment fails to import or run after the project folder moved.
+description: Facts about the uv Python tool. Use when renaming or moving a uv project, or when its environment breaks.
 ---
 
 # uv

@@ -1,6 +1,6 @@
 ---
 name: github-actions
-description: Facts about GitHub Actions CI and release workflows (skipping needless runs, path filters, concurrency, caching, tags, re-runs, checkout, artifacts, logs, runners) and the gh commands around them. Use when writing, fixing or testing a workflow, when tagging a release, when a CI job fails, or when CI runs too often or too long.
+description: Facts about GitHub Actions workflows and releases, and their gh commands. Use when writing, fixing or testing a workflow, tagging a release, or when CI fails or runs too often or too long.
 ---
 
 # github-actions

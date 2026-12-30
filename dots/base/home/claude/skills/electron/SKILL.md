@@ -1,6 +1,6 @@
 ---
 name: electron
-description: Facts and fixes for Electron installs and tooling (binary download/extraction, electron-vite). Use when Electron fails to install, reports "Electron uninstall" or a missing path.txt, electron-vite won't start, or when working with safeStorage data.
+description: Facts about Electron installs and tooling. Use when Electron fails to install or start, or when working with electron-vite or safeStorage.
 ---
 
 # electron

@@ -1,6 +1,6 @@
 ---
 name: linux-packaging
-description: Facts about building and testing Linux packages (AUR PKGBUILDs, portable tarballs and AppImages with bundled Qt, deb/rpm, GitHub Actions release tests). Use when writing or testing a PKGBUILD, an AppImage or tarball build, or a CI job that installs a package.
+description: Facts about building and testing Linux packages (PKGBUILD, AppImage, tarball, deb, rpm). Use when writing or testing one, locally or in CI.
 ---
 
 # linux-packaging

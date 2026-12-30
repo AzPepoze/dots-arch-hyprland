@@ -1,6 +1,6 @@
 ---
 name: scalar
-description: Facts about the Scalar API reference viewer (@scalar/api-reference). Use when building or changing an OpenAPI docs page with Scalar - badges, sidebar, header rows, filtering.
+description: Facts about the Scalar API reference viewer. Use when building or changing an OpenAPI docs page with it.
 ---
 
 # Scalar API reference

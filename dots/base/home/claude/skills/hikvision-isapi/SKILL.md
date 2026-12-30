@@ -1,6 +1,6 @@
 ---
 name: hikvision-isapi
-description: Facts about Hikvision ISAPI behaviour on real devices. Use when calling ISAPI endpoints or judging their answers on a Hikvision camera or NVR.
+description: Facts about Hikvision ISAPI on real devices. Use when calling it or judging its answers.
 ---
 
 # Hikvision ISAPI

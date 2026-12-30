@@ -1,6 +1,6 @@
 ---
 name: cpp
-description: Rules for C++ enums, constants and where they live, and layout rules for classes, their .cpp files (section order, member order, matching function order) and test files. Use when writing, reviewing or speccing C++ code, when adding a constant or a fixed set of values, or when adding, naming or moving a C++ test.
+description: Rules for C++ constants, enums, class and file layout, and test files. Use when writing, reviewing or speccing C++.
 ---
 
 # C++

@@ -1,6 +1,6 @@
 ---
 name: slang
-description: Facts about the Slang shader compiler (slangc, libslang) compiling GLSL to SPIR-V. Use when a GLSL shader compiled with Slang draws something different from what its source says.
+description: Facts about the Slang shader compiler. Use when a GLSL shader compiled with Slang draws something its source does not say.
 ---
 
 # Slang

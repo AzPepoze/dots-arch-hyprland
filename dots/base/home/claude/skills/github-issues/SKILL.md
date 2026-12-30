@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: Rules for creating, updating, splitting and reading GitHub issues with gh, and for censoring and attaching images. Use before creating, editing or commenting on an issue, or acting on one, including when the user says "create issue" or "make an issue about" something.
+description: Rules for GitHub issues with gh, and for censoring and attaching images. Use before creating, editing, commenting on or acting on an issue.
 ---
 
 # GitHub issues
@@ -24,17 +24,15 @@ description: Rules for creating, updating, splitting and reading GitHub issues w
 - Body: only what I said, reworded to be clear, plus facts from the code. No template padding.
 - Log decisions.
 - **Vague ask → still create the issue**, in my words. I may want to think about it later.
-  - Don't ask me to settle the details, before or after, and don't list them under Needs you. This beats "Unclear? Ask" in `CLAUDE.md`.
-  - Ask only when you can't tell what the issue is about or which repo it belongs to.
-  - The details get decided when I ask to start work on the issue.
+  - This is the one exception to "Understand first" in `CLAUDE.md`. Ask only when you can't tell what it is about or which repo it belongs to.
+  - The open details wait until I start work on the issue. Don't list them under Needs you.
 
 ## Images
 
 - I sent an image for the issue → attach it, without asking, once it is censored.
 - Tool: `~/.claude/skills/github-issues/censor_image.py`.
 
-1. Open the image and look for private things: names, emails, home paths, account IDs, tokens, IPs, private chats or docs, faces, other windows.
-   - All real content counts as private, text or picture, even when it names no person.
+1. Open the image and look for private things. All real content counts, text or picture, even when it names no person.
    - Keep visible: the interface itself and my drawn marks.
 2. `censor_image.py scan <input>` lists the text it can read as `X,Y,W,H`, a `PRIVATE` mark and the word.
    - It misses text and marks harmless words: my own look decides.

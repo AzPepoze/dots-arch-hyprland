@@ -1,6 +1,6 @@
 ---
 name: go
-description: Layout rules for Go test files and the packages they sit in. Use when adding, naming or moving a Go test, or when a Go package folder gets crowded.
+description: Layout rules for Go tests and packages. Use when adding, naming or moving a Go test, or when a package folder gets crowded.
 ---
 
 # Go

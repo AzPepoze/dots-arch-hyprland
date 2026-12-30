@@ -1,6 +1,6 @@
 ---
 name: opencode-server
-description: Facts about running OpenCode as an HTTP server (opencode serve) and using its API, sessions and prompt content from another app. Use when building a client on the OpenCode server or checking what it sends to the model.
+description: Facts about running OpenCode as an HTTP server. Use when building a client on it or checking what it sends to the model.
 ---
 
 # opencode-server
