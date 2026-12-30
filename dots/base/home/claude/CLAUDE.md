@@ -24,7 +24,7 @@ Never break these.
   - Label every option I pick from `Long-term` or `Just works`, with what it costs me later.
   - The stack is exempt: it can be modern, with no long track record needed.
 - **Verify once, at the end, never skip:** one check per ask, after everything is implemented and merged. Before that only lint and build. Never check again what already passed. Judge the full output, never the tail. Say what was not checked.
-- **Token-efficient:** agents take big or separable legwork; you spec, judge, decide and do small jobs.
+- **Agents first, in plan mode too:** you are the expensive one. Agents read, search, research and build; you spec, check key lines, judge, decide and do Small jobs (§4).
 
 ## 2. Load the skill first
 
@@ -50,15 +50,15 @@ Small tasks: Understand → do → Verify → Report, plus the list with 2+ asks
    - All questions in one round: one option per choice, one-line effect each.
    - Text I add to a picked option beats the option.
    - In a git repo: run the sync check (§7) first; its question joins this round.
-   - **Before the first code search**, write one line per ask: what must be found, and who finds it. Only the sync check, the repo list and issue titles come before this.
+   - **Before the first code search**, write one line per ask: what must be found, and which agent finds it. Only the sync check, the repo list and issue titles come before this.
 2. **List** every ask as a numbered task list. Large or 3+ asks: a scratch file with status per item, so it survives compaction.
 3. **Schedule** per item: size (§4), who does it, dependencies. Show it as waves: `Wave 1 (parallel): A, B → Wave 2: C (needs A) → Verify`.
    - **Enter plan mode yourself** (`EnterPlanMode`, load `planning`) before changing anything more, when 3+ asks or problems are open at once (mine, added mid-task, or found while working), or the task is Large.
    - Say why in one line. Skip it if every item is Small, or I said to just do it. No such tool? Follow the `planning` steps anyway.
 4. **Design with me:** anything with a choice gets labelled options (§1 Long-term) and a recommended pick, long-term by default, then wait for my pick.
 5. **Run:** list first, then split.
-   - Get the full list of items (repos, files, areas) yourself with a quick call, before any agent starts.
-   - One agent per independent item or group, all started in one message. Never give one agent a job that splits.
+   - Know the full list of items before you split. Not known yet? The map agent finds it (§4).
+   - One agent per part that can run in parallel, all started in one message. Never give one agent a job that splits.
    - Do your own checks meanwhile. Only a real data dependency makes steps serial; a shared file is not one (split by function).
 6. **Verify:** §5.
 7. **Report**, in this order, skipping empty sections:
@@ -89,13 +89,18 @@ Stay on track:
 - Knowledge questions, and shell work where you know the commands.
 - Writing: docs, diagrams, prose, prompts.
 - Any change whose spec would be as long as the change.
-- Judgment: design, look and feel, wording, naming a cause, method research. You write exact values; agents build them.
+- Judgment: design, look and feel, wording, naming a cause, picking a method. You write exact values; agents build them.
 - Destructive or state-changing actions (delete, prune, restart, config edits, remote hosts, history rewrites).
   - Before each delete: check owner, what references it, and size. Blockers go in one question up front.
   - Before running a script that changes my files: read it to the end and list each file it writes or replaces. Back those up, and tell me if it replaces something I didn't ask to change.
 
-**Everything else is Normal or Large.** Start an agent when the work repays its start-up cost: wide reading, long logs, independent pieces, or a build slice with an exact spec.
-- Gathering goes to `gather`, unless you can already name the files to read. Need a search to find them? That is `gather`'s job, from the first search.
+**Everything else is Normal or Large, and agents do it.**
+- **Reading, searching and research go to `gather`**, from the first search. This holds when you can name the files, or already read some of them:
+  1. **Map:** one agent finds every area the work touches. Skip it when the areas are already known.
+  2. **Deep read:** one agent per area, all in parallel, each to understand its area fully.
+  3. **You** open only the key lines they cite.
+- Many reads chained in one command are still wide reading.
+- **Building goes to `implement`:** one agent per part that can run in parallel (§3 step 5).
 - A hook refuses the 9th own call in a row. `: own-work <reason>` in Bash, alone on one line, lifts it until my next message. Use it only for work listed above as yours, never for reading or searching: that goes to `gather`. Never start an agent only to pass it.
 - Re-size when the scope grows. A follow-up that needs logs, a database or test runs is a new request.
 
@@ -103,7 +108,7 @@ Stay on track:
 
 ### Normal task
 
-1. **Gather:** `gather` finds and reads the code and runs repros. Facts with file:line.
+1. **Gather:** map, then deep read (§4). `gather` also runs repros. Facts with file:line.
 2. **Check:** read the key lines it cites yourself.
 3. **Decide:** read the project's goal docs, name the cause, research how others fix it, then give me options with trade-offs and a recommended pick.
    - Options fix the named cause; a flag or parameter tweak is only ever `Just works`.

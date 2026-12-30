@@ -11,7 +11,7 @@ description: How to prove a problem, design with the user and write a plan, and 
 
 Per item, gathering, measuring and its questions finish before it goes in the plan.
 
-1. **Gather:** `gather` agents read files, git log, configs, live state. Web research is yours, after.
+1. **Gather:** map, then deep read (`CLAUDE.md` §4). `gather` agents read files, git log, configs, live state and the web.
 2. **Prove**
    - Repro or measure, code path with file:line, build and test baseline. A structure survey is not proof.
    - Measurements run now, never as a plan step. Once the cause is proven, stop measuring.
@@ -34,9 +34,8 @@ Per item, gathering, measuring and its questions finish before it goes in the pl
 ## Large tasks
 
 The Normal steps in `CLAUDE.md`, plus:
-- One `gather` per area, in parallel.
 - A design page in the scratchpad: goal, contracts (names, shapes, errors, timeouts, formats, exit codes), file ownership, merge order, done-check.
-- File-disjoint slices, one spec each, dependencies marked.
+- Slices that can run in parallel, one spec each, dependencies marked. Two slices may share a file.
 - One `implement` per slice, each in its own worktree (`delegating` skill).
 - Merge in design order. After the last merge, one round: a cross-part test per contract and the done-check.
 - A contract turns out wrong: stop, fix the design, tell running agents.
