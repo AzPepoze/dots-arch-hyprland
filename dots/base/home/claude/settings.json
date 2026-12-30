@@ -2,7 +2,7 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "sonnet",
   "skillOverrides": {
     "scrutinize": "off",
     "anthropic-skills:android-widget-builder": "user-invocable-only",
@@ -32,6 +32,9 @@
         ]
       }
     ]
+  },
+  "worktree": {
+    "baseRef": "fresh"
   },
   "statusLine": {
     "type": "command",
@@ -74,11 +77,12 @@
     }
   },
   "tui": "fullscreen",
+  "prefersReducedMotion": false,
   "skipWorkflowUsageWarning": true,
   "theme": "dark-daltonized",
   "editorMode": "normal",
   "autoCompactEnabled": true,
-  "precomputeCompactionEnabled": true,
+  "precomputeCompactionEnabled": false,
   "idleCompaction": true,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
