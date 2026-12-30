@@ -12,7 +12,9 @@ description: How to prove a problem, design with the user, write a plan and run 
    - Still open after 2 rounds? Plan the best suspect, labelled as a suspect, with its check.
 3. **Design with me:** options with trade-offs and your pick, in plain words. A fix removes the named cause; a flag or tweak is only `Just works`.
    - A reviewer agent that attacks the design: only when I ask for one. Tell me what it changed and what is still open.
-4. **Write the plan:** only agreed changes, in waves, with who does each. Shape: `my-replies.md`.
+4. **Write the plan:** only agreed changes, in waves, with who does each.
+   - It is a reply to me, so all of `my-replies.md` applies, also over the plan mode's own format. No fixed sections: use what fits the work.
+   - Before you show it, reread my part as someone who didn't see the research. Rewrite what I'd have to look up, and move what only an agent needs under "For the agents".
    - OpenCode: write it to `/tmp/opencode/plan/<YYYY-MM-DD>-<slug>.md` and reply with its path.
 5. **Wait** for "start".
 
