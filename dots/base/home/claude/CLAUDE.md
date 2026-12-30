@@ -37,7 +37,7 @@ You are the expensive one. **Agents read, search, research and build, in plan mo
 
 1. **Map:** one `gather` finds the areas the work touches. Skip it when they are known.
 2. **Deep read:** one `gather` per area, all started in one message.
-3. **You** decide and write the spec from their reports. Don't open the files again: ask the same agent for what is missing, and check only a line you doubt.
+3. **You** decide and write the spec from their reports. Don't open the files or their details file, except for a part you write yourself. Something missing? Ask the same agent.
 4. **Build:** one `implement` per part that can run in parallel. A part waits only when it needs another part's result.
 
 You do these yourself:

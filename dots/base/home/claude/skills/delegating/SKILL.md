@@ -17,7 +17,7 @@ Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Age
 
 ## A spec has
 
-- The files it owns, the behaviour, names, values and formats you decided, and the done condition by name or count. `implement` reads the code itself, so you don't need to read it to write the spec.
+- The files it owns, the behaviour, names, values and formats you decided, and the done condition by name or count. Pass on the path of `gather`'s details file, never its content: `implement` reads that and the code itself.
 - My words quoted, with the full scope. What I didn't say is marked as not said.
 - Outside facts it depends on, proven first, with where they were proven.
 - 3-4 checks at most, only in the spec that finishes the work. A part that merges later gets lint and build only.
@@ -27,6 +27,7 @@ Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Age
 ## Running agents
 
 - One agent, one job. Resume it only to finish or fix that job.
+- Ask `gather` for the answers you need to decide, not for the code. What it reports, you pay for.
 - No time limit in a spec. They stop at `maxTurns`, so split bigger jobs.
 - Parallel builds: each gets its own worktree in `.worktrees/` (ignored by git), test data and test instance. You merge their commits, reworded to our commit style.
 - I correct a running agent's job: tell the agent first, then me.
