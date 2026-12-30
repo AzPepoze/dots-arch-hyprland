@@ -20,7 +20,9 @@ description: Where a rule or fact belongs and how to edit instruction files, ski
 - Read the whole file first. Fit the rule where it belongs, never just append.
 - **Replace before you add:** a new rule merges with or replaces an old one where it can. `CLAUDE.md` aims for about 200 lines.
 - One home per rule; elsewhere only a pointer. A hard rule in §1 may repeat its key clause.
-- A rule from one incident is written as the general rule, or not at all.
+- **Always generic:** a rule from one incident is written as the general rule, or not at all. This covers new text and text you edit.
+  - Name the kind of thing, never a list of the cases that came up. An example stays only when the rule is unclear without it.
+  - Before you commit, reread each added line: it must still make sense for another project and another case.
 - One rule per bullet; split long lines. Hard rules stay short.
 - No stop gate lives only in a skill: a skill can fail to load.
 - Wire the rule into the steps that use it; keep the style.
