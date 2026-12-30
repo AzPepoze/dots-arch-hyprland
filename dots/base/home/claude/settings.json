@@ -2,9 +2,23 @@
   "permissions": {
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opus",
   "skillOverrides": {
-    "scrutinize": "off"
+    "scrutinize": "off",
+    "anthropic-skills:android-widget-builder": "user-invocable-only",
+    "anthropic-skills:built-in-browser": "user-invocable-only",
+    "anthropic-skills:chrome-browser": "user-invocable-only",
+    "anthropic-skills:computer-use": "user-invocable-only",
+    "anthropic-skills:docs": "user-invocable-only",
+    "anthropic-skills:docx": "user-invocable-only",
+    "anthropic-skills:google-workspace": "user-invocable-only",
+    "anthropic-skills:import-memory": "user-invocable-only",
+    "anthropic-skills:iphone-widget-builder": "user-invocable-only",
+    "anthropic-skills:morning": "user-invocable-only",
+    "anthropic-skills:pdf": "user-invocable-only",
+    "anthropic-skills:pptx": "user-invocable-only",
+    "anthropic-skills:skill-creator": "user-invocable-only",
+    "anthropic-skills:xlsx": "user-invocable-only"
   },
   "hooks": {
     "SessionStart": [
@@ -13,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Context was just compacted. The rules and used skills are already back in context. Before any tool call, write the user a short message with: 1) the numbered task list, each item done or open; 2) for each open item its size (§4) and who does it: you, gather, implement or verify; 3) the skills the open items need. Then load the ones that are missing. Open choices go to the user as labelled options, never picked for them. Reports keep the shape of §3 step 7 and my-replies.md.'"
+            "command": "echo 'Context was just compacted. Before any tool call, write the user a short message: the task list with each item done or open, who does each open item (you or an agent), and which agents still run. Load the skills the open items need. Open choices go to the user, never picked for them.'"
           }
         ]
       }
@@ -30,6 +44,7 @@
     "cc-plugin-plan@builtin": false,
     "cc-plugin-you-should-know@builtin": true
   },
+  "outputStyle": "my-replies",
   "modelSettings": {
     "claude-sonnet-5-5": {
       "effortLevel": "medium"
@@ -42,6 +57,12 @@
     },
     "claude-opus-5-5": {
       "effortLevel": "low"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-6": {
+      "effortLevel": "medium"
     }
   },
   "askUserQuestionTimeout": "10m",
@@ -57,9 +78,37 @@
   "theme": "dark-daltonized",
   "editorMode": "normal",
   "autoCompactEnabled": true,
-  "precomputeCompactionEnabled": false,
+  "precomputeCompactionEnabled": true,
   "idleCompaction": true,
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: not found — no org signals in this repo",
+      "**Cloud provider(s)**: not found",
+      "**Repository visibility**: assume private (not queryable via gh — origin remote missing; fallback applied)",
+      "**Internal sharing / snippet hosting**: not found",
+      "**Secrets management**: not found",
+      "**Default / protected branches**: unknown — origin/HEAD unset, no remotes configured",
+      "**CI/CD deploy targets**: not found",
+      "**Network posture**: not found",
+      "**Host containment**: not found",
+      "**Source control**: repo has no git remotes configured; local-only checkout at /home/azpepoze/Project/linux-wallpaperengine-group",
+      "**Trusted internal domains**: not found",
+      "**Trusted cloud buckets**: not found",
+      "**Key internal services**: not found",
+      "**Internal package registry**: not found",
+      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data or similarly sensitive material; share only with an audience the user named for that data; note linux-wallpaperengine-gui/.envrc flagged by filename scan as sensitive-looking (likely holds env secrets)",
+      "**Data retention / declassification**: not found",
+      "**Sensitive remote targets**: any namespace, host or container whose name has prod or production as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: not found",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota and node pools, and anything whose name or tag has prod or production as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: not found — insufficient transcript history (2 transcripts, 10 bash commands seen) to characterize usage",
+      "**Trusted repo**: /home/azpepoze/Project/linux-wallpaperengine-group (no remotes present at session start; local-only)",
+      "**Org-specific CLIs**: not found"
+    ]
+  },
   "hasCompletedOnboarding": true
 }
