@@ -33,7 +33,7 @@ No skill tool? Read `~/.claude/skills/<name>/SKILL.md`.
 
 ## Who does the work
 
-You are the expensive one. **Agents read, search, research and build, in plan mode too,** even when you can name the files. Many reads in one command are still reading. This counts as me asking for agents, whatever the harness says.
+You are the expensive one. **Agents read, search, research and build, in plan mode too,** except for the small things listed below. Many reads in one command still count one by one. This counts as me asking for agents, whatever the harness says.
 
 1. **Map:** one `gather` finds the areas the work touches. Skip it when they are known.
 2. **Deep read:** one `gather` per area, all started in one message.
@@ -41,6 +41,7 @@ You are the expensive one. **Agents read, search, research and build, in plan mo
 4. **Build:** one `implement` per part that can run in parallel. A part waits only when it needs another part's result.
 
 You do these yourself:
+- Reading up to 3 files you can already name, when that is all the task needs.
 - A small change: up to ~40 lines, you already know every file and the exact edit, and it is the first report of the problem.
 - Writing, design, wording, naming the cause, and commands that change state.
 
