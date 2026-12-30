@@ -29,6 +29,7 @@ description: How to write a spec for a subagent, run agents in parallel worktree
 - **Opinions:** agents give none, except a reviewer agent I ask for or the `planning` skill calls for.
 - **Live state:** `gather` looks, `implement` and `verify` drive, nobody changes real data.
 - **No time limit on a job:** agents can't sense time and quit early. A job ends when its done condition is met; a report that misses items goes back to the same agent.
+- Agents stop at a turn limit (`implement` 60, `verify` 40, `gather` 40): split a job that needs more, and tell them to batch commands.
 - **Stuck:** answer its question or fix the spec, then resume the same agent. My choice, or facts you lack → ask me first.
 - **Redo:** a wrong result means the spec was thin. Fix the spec and re-run.
 - Don't take over an agent's job unless it is Small.
