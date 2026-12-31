@@ -30,3 +30,8 @@ hl.layer_rule({ match = { namespace = "quickshell:aiFullscreen" }, blur = false 
 
 -- REAPER plays the PC keyboard only while its piano window is open: keep it open on a hidden workspace
 hl.window_rule({match = {title = "^(Virtual MIDI Keyboard)$"}, workspace = "special:piano silent", no_initial_focus = true})
+
+-- Float + center the screenshot editor
+hl.window_rule({match = {class = "^(swappy)$"}, float = true})
+hl.window_rule({match = {class = "^(swappy)$"}, size = {"(monitor_w*0.60)", "(monitor_h*0.70)"}})
+hl.window_rule({match = {class = "^(swappy)$"}, center = true})
