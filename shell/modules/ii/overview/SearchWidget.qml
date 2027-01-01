@@ -197,7 +197,7 @@ Item { // Wrapper
             topMargin: Appearance.sizes.elevationMargin
         }
         clip: true
-        property real openProgress: GlobalStates.overviewOpen ? 1 : 0
+        property real openProgress: (GlobalStates.overviewOpen || (root.parent?.opacity ?? 0) > 0) ? 1 : 0
 
         Behavior on openProgress {
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)

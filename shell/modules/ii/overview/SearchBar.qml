@@ -88,8 +88,9 @@ RowLayout {
         Connections {
             target: root
             function onSearchingTextChanged() {
-                if (root.searchingText != "" && root.animateWidth) {
+                if (root.animateWidth) {
                     searchWidthAnim.from = searchInput.implicitWidth;
+                    searchWidthAnim.to = root.searchingText == "" ? Appearance.sizes.searchWidthCollapsed : Appearance.sizes.searchWidth;
                     searchWidthAnim.start();
                 } else {
                     searchWidthAnim.stop();
