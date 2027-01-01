@@ -16,14 +16,15 @@ BodyRectangle {
 
     // State
     property bool collapsed
+    property real expandProgress: collapsed ? 0 : 1
 
     // Locale
     property var locale: Qt.locale(Config.options.calendar.locale)
 
-    implicitHeight: collapsed ? 0 : contentColumn.implicitHeight
+    implicitHeight: expandProgress * contentColumn.implicitHeight
     implicitWidth: contentColumn.implicitWidth
 
-    Behavior on implicitHeight {
+    Behavior on expandProgress {
         animation: Looks.transition.enter.createObject(this)
     }
 
