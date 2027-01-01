@@ -197,10 +197,30 @@ Item { // Wrapper
             topMargin: Appearance.sizes.elevationMargin
         }
         clip: true
-        property real openProgress: (GlobalStates.overviewOpen || (root.parent?.opacity ?? 0) > 0) ? 1 : 0
+        property real openProgress: 0
 
-        Behavior on openProgress {
-            animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+        NumberAnimation {
+            id: openAnim
+            target: searchWidgetContent
+            property: "openProgress"
+            duration: Appearance.animation.elementMove.duration
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+
+        Connections {
+            target: GlobalStates
+            function onOverviewOpenChanged() {
+                openAnim.from = searchWidgetContent.openProgress;
+                if (GlobalStates.overviewOpen) {
+                    openAnim.duration = Appearance.animation.elementMove.duration;
+                    openAnim.to = 1;
+                } else {
+                    openAnim.duration = 250;
+                    openAnim.to = 0;
+                }
+                openAnim.start();
+            }
         }
 
         implicitWidth: Math.max(searchBar.implicitHeight + searchBar.verticalPadding * 2, columnLayout.implicitWidth * openProgress)
