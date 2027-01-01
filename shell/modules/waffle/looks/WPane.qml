@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import qs
 import qs.services
@@ -46,15 +45,7 @@ Item {
         color: Looks.colors.bgPanelFooterBackground
         implicitWidth: contentItem.implicitWidth
         implicitHeight: contentItem.implicitHeight
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                id: contentAreaMask
-                width: contentRect.width
-                height: contentRect.height
-                radius: root.radius - borderRect.border.width
-            }
-        }
+        clip: true
         children: [root.contentItem]
     }
 }
