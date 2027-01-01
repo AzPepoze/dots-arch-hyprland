@@ -77,7 +77,7 @@ Scope {
     }
 
     IpcHandler {
-        target: "search"
+        target: "taskView"
 
         function toggle() {
             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
@@ -90,12 +90,6 @@ Scope {
         }
         function open() {
             GlobalStates.overviewOpen = true;
-        }
-        function toggleReleaseInterrupt() {
-            GlobalStates.superReleaseMightTrigger = false;
-        }
-        function clipboardToggle() {
-            overviewScope.toggleClipboard();
         }
     }
 
