@@ -110,6 +110,13 @@ Scope {
                     : 0
             }
             spacing: -8
+            clip: true
+            property real hideProgress: GlobalStates.overviewOpen ? 1 : 0
+            height: implicitHeight * hideProgress
+
+            Behavior on hideProgress {
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
 
             Behavior on opacity {
                 NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
