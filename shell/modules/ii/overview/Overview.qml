@@ -57,10 +57,18 @@ Scope {
             target: GlobalStates
             function onOverviewOpenChanged() {
                 if (!GlobalStates.overviewOpen) {
+                    if (GlobalStates.overviewCloseBySelection) {
+                        hideAnim.from = columnLayout.hideProgress;
+                        hideAnim.start();
+                    }
+                    GlobalStates.overviewCloseBySelection = false;
                     searchWidget.disableExpandAnimation();
                     overviewScope.dontAutoCancelSearch = false;
                     GlobalFocusGrab.dismiss();
                 } else {
+                    hideAnim.stop();
+                    columnLayout.hideProgress = 1;
+                    GlobalStates.overviewCloseBySelection = false;
                     if (!overviewScope.dontAutoCancelSearch) {
                         searchWidget.cancelSearch();
                     }
@@ -111,11 +119,17 @@ Scope {
             }
             spacing: -8
             clip: true
-            property real hideProgress: GlobalStates.overviewOpen ? 1 : 0
+            property real hideProgress: 1
             height: implicitHeight * hideProgress
 
-            Behavior on hideProgress {
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                id: hideAnim
+                target: columnLayout
+                property: "hideProgress"
+                from: 1
+                to: 0
+                duration: 250
+                easing.type: Easing.OutCubic
             }
 
             Behavior on opacity {

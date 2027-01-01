@@ -106,6 +106,7 @@ RippleButton {
     }
 
     onClicked: {
+        GlobalStates.overviewCloseBySelection = true
         GlobalStates.overviewOpen = false
         root.itemExecute()
     }

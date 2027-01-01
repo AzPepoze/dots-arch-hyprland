@@ -360,6 +360,7 @@ Item {
                             anchors.fill: parent
                             enabled: !root.isDragging && rowItem.wsWindows.length === 0
                             onClicked: {
+                                GlobalStates.overviewCloseBySelection = true
                                 GlobalStates.overviewOpen = false
                                 Hyprland.dispatch(`hl.dsp.focus({ workspace = ${rowItem.wsId} })`)
                             }
@@ -513,6 +514,7 @@ Item {
                                     if (dragStarted) return
                                     if (!winContainer.win) return
                                     if (event.button === Qt.LeftButton) {
+                                        GlobalStates.overviewCloseBySelection = true
                                         GlobalStates.overviewOpen = false
                                         Hyprland.dispatch(`hl.dsp.focus({ window = "address:${winContainer.win.address}" })`)
                                         event.accepted = true
