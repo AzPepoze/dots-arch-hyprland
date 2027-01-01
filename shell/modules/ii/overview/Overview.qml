@@ -14,6 +14,7 @@ import Quickshell.Hyprland
 Scope {
     id: overviewScope
     property bool dontAutoCancelSearch: false
+    property bool inputOnly: false
 
     PanelWindow {
         id: panelWindow
@@ -104,14 +105,21 @@ Scope {
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 top: parent.top
-                topMargin: panelWindow.barOverlapActive
-                    ? Appearance.sizes.barHeight - Config.options.bar.frameThickness
-                    : 0
+                topMargin: overviewScope.inputOnly
+                    ? Math.max(0, (parent.height - columnLayout.height) / 2)
+                    : panelWindow.barOverlapActive
+                        ? Appearance.sizes.barHeight - Config.options.bar.frameThickness
+                        : 0
             }
             spacing: -8
 
             Behavior on opacity {
-                NumberAnimation { duration: GlobalStates.overviewOpen ? 150 : 100; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+
+            onVisibleChanged: {
+                if (!visible)
+                    overviewScope.inputOnly = false;
             }
 
             Keys.onPressed: event => {
@@ -136,7 +144,7 @@ Scope {
 
             Loader {
                 id: overviewLoader
-                active: columnLayout.visible && (Config?.options.overview.enable ?? true)
+                active: columnLayout.visible && (Config?.options.overview.enable ?? true) && !overviewScope.inputOnly
                 sourceComponent: (Config?.options.overview.style ?? "default") === "niri" ? niriComponent : defaultComponent
 
                 Component {
@@ -159,14 +167,43 @@ Scope {
         }
     }
 
+    function openOverview(searchOnly) {
+        if (!GlobalStates.overviewOpen && !overviewScope.dontAutoCancelSearch)
+            searchWidget.cancelSearch();
+        overviewScope.inputOnly = searchOnly;
+        GlobalStates.overviewOpen = true;
+    }
+
+    function toggleOverview(searchOnly) {
+        if (!GlobalStates.overviewOpen) {
+            overviewScope.openOverview(searchOnly);
+        } else if (overviewScope.inputOnly !== searchOnly) {
+            overviewScope.inputOnly = searchOnly;
+        } else {
+            GlobalStates.overviewOpen = false;
+        }
+    }
+
+    function toggleSearch() {
+        overviewScope.toggleOverview(true);
+    }
+
+    function toggleWorkspaces() {
+        overviewScope.toggleOverview(false);
+    }
+
+    function openSearchWithText(text) {
+        overviewScope.dontAutoCancelSearch = true;
+        panelWindow.setSearchingText(text);
+        overviewScope.openOverview(true);
+    }
+
     function toggleClipboard() {
         if (GlobalStates.overviewOpen && overviewScope.dontAutoCancelSearch) {
             GlobalStates.overviewOpen = false;
             return;
         }
-        overviewScope.dontAutoCancelSearch = true;
-        panelWindow.setSearchingText(Config.options.search.prefix.clipboard);
-        GlobalStates.overviewOpen = true;
+        overviewScope.openSearchWithText(Config.options.search.prefix.clipboard);
     }
 
     function toggleEmojis() {
@@ -174,9 +211,7 @@ Scope {
             GlobalStates.overviewOpen = false;
             return;
         }
-        overviewScope.dontAutoCancelSearch = true;
-        panelWindow.setSearchingText(Config.options.search.prefix.emojis);
-        GlobalStates.overviewOpen = true;
+        overviewScope.openSearchWithText(Config.options.search.prefix.emojis);
     }
 
     function toggleSymbols() {
@@ -184,25 +219,23 @@ Scope {
             GlobalStates.overviewOpen = false;
             return;
         }
-        overviewScope.dontAutoCancelSearch = true;
-        panelWindow.setSearchingText(Config.options.search.prefix.symbols);
-        GlobalStates.overviewOpen = true;
+        overviewScope.openSearchWithText(Config.options.search.prefix.symbols);
     }
 
     IpcHandler {
         target: "search"
 
         function toggle() {
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            overviewScope.toggleSearch();
         }
         function workspacesToggle() {
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            overviewScope.toggleWorkspaces();
         }
         function close() {
             GlobalStates.overviewOpen = false;
         }
         function open() {
-            GlobalStates.overviewOpen = true;
+            overviewScope.openOverview(true);
         }
         function toggleReleaseInterrupt() {
             GlobalStates.superReleaseMightTrigger = false;
@@ -217,7 +250,7 @@ Scope {
         description: "Toggles search on press"
 
         onPressed: {
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            overviewScope.toggleSearch();
         }
     }
     CompositorGlobalShortcut {
@@ -234,7 +267,7 @@ Scope {
 
         onPressed: {
             GlobalStates.superReleaseMightTrigger = false;
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            overviewScope.toggleWorkspaces();
         }
     }
     CompositorGlobalShortcut {
@@ -250,7 +283,7 @@ Scope {
                 GlobalStates.superReleaseMightTrigger = true;
                 return;
             }
-            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
+            overviewScope.toggleSearch();
         }
     }
     CompositorGlobalShortcut {

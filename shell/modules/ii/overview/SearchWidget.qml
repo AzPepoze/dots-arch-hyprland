@@ -197,22 +197,28 @@ Item { // Wrapper
             topMargin: Appearance.sizes.elevationMargin
         }
         clip: true
-        implicitWidth: columnLayout.implicitWidth
+        property real openProgress: GlobalStates.overviewOpen ? 1 : 0
+
+        Behavior on openProgress {
+            animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+        }
+
+        implicitWidth: Math.max(searchBar.implicitHeight + searchBar.verticalPadding * 2, columnLayout.implicitWidth * openProgress)
         implicitHeight: columnLayout.implicitHeight
         radius: searchBar.height / 2 + searchBar.verticalPadding
         color: Appearance.colors.colUiSurfaceContainer
 
         Behavior on implicitHeight {
             id: searchHeightBehavior
-            enabled: GlobalStates.overviewOpen && root.showResults
-            animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+            enabled: GlobalStates.overviewOpen
+            animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
         }
 
         ColumnLayout {
             id: columnLayout
             anchors {
                 top: parent.top
-                horizontalCenter: parent.horizontalCenter
+                left: parent.left
             }
             spacing: 0
 
@@ -251,6 +257,7 @@ Item { // Wrapper
                 id: appResults
                 visible: root.showResults
                 Layout.fillWidth: true
+                Layout.preferredWidth: searchBar.implicitWidth
                 implicitHeight: Math.min(600, appResults.contentHeight + topMargin + bottomMargin)
                 clip: true
                 topMargin: 10
