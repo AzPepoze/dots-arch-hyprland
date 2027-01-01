@@ -211,7 +211,7 @@ Item { // Wrapper
         Behavior on implicitHeight {
             id: searchHeightBehavior
             enabled: GlobalStates.overviewOpen
-            animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
+            NumberAnimation { duration: root.searchingText == "" ? 0 : 200; easing.type: Easing.OutCubic }
         }
 
         ColumnLayout {

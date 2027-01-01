@@ -74,12 +74,28 @@ RowLayout {
         focus: GlobalStates.overviewOpen
         font.pixelSize: Appearance.font.pixelSize.small
         placeholderText: Translation.tr("Search, calculate or run")
-        implicitWidth: root.searchingText == "" ? Appearance.sizes.searchWidthCollapsed : Appearance.sizes.searchWidth
+        implicitWidth: Appearance.sizes.searchWidthCollapsed
 
-        Behavior on implicitWidth {
-            id: searchWidthBehavior
-            enabled: root.animateWidth
-            animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
+        NumberAnimation {
+            id: searchWidthAnim
+            target: searchInput
+            property: "implicitWidth"
+            to: Appearance.sizes.searchWidth
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
+
+        Connections {
+            target: root
+            function onSearchingTextChanged() {
+                if (root.searchingText != "" && root.animateWidth) {
+                    searchWidthAnim.from = searchInput.implicitWidth;
+                    searchWidthAnim.start();
+                } else {
+                    searchWidthAnim.stop();
+                    searchInput.implicitWidth = root.searchingText == "" ? Appearance.sizes.searchWidthCollapsed : Appearance.sizes.searchWidth;
+                }
+            }
         }
 
         onTextChanged: LauncherSearch.query = text
