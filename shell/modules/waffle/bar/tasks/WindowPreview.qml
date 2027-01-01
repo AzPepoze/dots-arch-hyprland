@@ -5,6 +5,7 @@ import Qt5Compat.GraphicalEffects
 import qs.services
 import qs.modules.common
 import qs.modules.common.functions
+import qs.modules.common.widgets
 import qs.modules.waffle.looks
 import qs.modules.waffle.bar
 import Quickshell
@@ -25,7 +26,7 @@ Button {
 
     background: Rectangle {
         id: background
-        radius: Looks.radius.medium
+        radius: Looks.radius.large
         color: root.down ? Looks.colors.bg2Active : (root.hovered ? Looks.colors.bg2Hover : ColorUtils.transparentize(Looks.colors.bg2))
         Behavior on color {
             animation: Looks.transition.color.createObject(this)
@@ -80,7 +81,7 @@ Button {
             implicitWidth: Math.max(screencopyView.implicitWidth, 80)
             implicitHeight: screencopyView.implicitHeight
 
-            ScreencopyView {
+            SmoothScreencopyView {
                 id: screencopyView
                 anchors.centerIn: parent
                 captureSource: root.toplevel
