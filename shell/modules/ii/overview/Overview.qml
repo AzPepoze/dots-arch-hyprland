@@ -105,11 +105,9 @@ Scope {
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 top: parent.top
-                topMargin: overviewScope.inputOnly
-                    ? Math.max(0, (parent.height - columnLayout.height) / 2)
-                    : panelWindow.barOverlapActive
-                        ? Appearance.sizes.barHeight - Config.options.bar.frameThickness
-                        : 0
+                topMargin: panelWindow.barOverlapActive
+                    ? Appearance.sizes.barHeight - Config.options.bar.frameThickness
+                    : 0
             }
             spacing: -8
 
@@ -145,6 +143,7 @@ Scope {
             Loader {
                 id: overviewLoader
                 active: columnLayout.visible && (Config?.options.overview.enable ?? true) && !overviewScope.inputOnly
+                visible: active
                 sourceComponent: (Config?.options.overview.style ?? "default") === "niri" ? niriComponent : defaultComponent
 
                 Component {
