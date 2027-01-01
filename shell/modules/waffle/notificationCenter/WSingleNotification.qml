@@ -22,6 +22,11 @@ MouseArea {
 
     signal groupExpandToggle
     hoverEnabled: true
+    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+    onClicked: mouse => {
+        if (mouse.button === Qt.MiddleButton)
+            root.dismiss();
+    }
 
     function dismiss() {
         Qt.callLater(() => {
