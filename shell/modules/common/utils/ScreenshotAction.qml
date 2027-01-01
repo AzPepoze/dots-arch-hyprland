@@ -20,7 +20,8 @@ Singleton {
         CharRecognition,
         QrCode,
         Record,
-        RecordWithSound
+        RecordWithSound,
+        Notify
     }
 
     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
@@ -60,6 +61,10 @@ Singleton {
                     ${cleanup}`
                 ]
 
+                break;
+            case ScreenshotAction.Action.Notify:
+                const savePart = saveDir === "" ? "" : `mkdir -p '${StringUtils.shellSingleQuoteEscape(saveDir)}' && cp '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' "${saveDir}/screenshot-$(date '+%Y-%m-%d_%H.%M.%S').png" && `
+                return ["bash", "-c", `${cropInPlace} && ${savePart}action=$(notify-send -a 'Screen Snip' -t 30000 -A 'draw=Draw' -A 'copy=Copy' 'Screenshot captured' 'Choose what to do with the capture') && { if [ "$action" = "draw" ]; then cat '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' | ${annotationCommand}; elif [ "$action" = "copy" ]; then cat '${StringUtils.shellSingleQuoteEscape(screenshotPath)}' | wl-copy --type image/png && notify-send -a 'Screen Snip' 'Screenshot copied' 'Copied to clipboard'; fi; }; ${cleanup}`]
                 break;
             case ScreenshotAction.Action.Edit:
                 return ["bash", "-c", `${cropToStdout} | ${annotationCommand} && ${cleanup}`]

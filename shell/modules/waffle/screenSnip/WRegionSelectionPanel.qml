@@ -91,7 +91,7 @@ PanelWindow {
         case WRegionSelectionPanel.MediaType.Image:
             switch (root.imageAction) {
             case WRegionSelectionPanel.ImageAction.Copy:
-                return ScreenshotAction.Action.Copy;
+                return ScreenshotAction.Action.Notify;
             case WRegionSelectionPanel.ImageAction.Menu:
                 return ScreenshotAction.Action.Edit;
             case WRegionSelectionPanel.ImageAction.CharRecognition:
@@ -99,7 +99,7 @@ PanelWindow {
             case WRegionSelectionPanel.ImageAction.Search:
                 return ScreenshotAction.Action.Search;
             default:
-                return ScreenshotAction.Action.Copy;
+                return ScreenshotAction.Action.Notify;
             }
             break;
         case WRegionSelectionPanel.MediaType.Video:

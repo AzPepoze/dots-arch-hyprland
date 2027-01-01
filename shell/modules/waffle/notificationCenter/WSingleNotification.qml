@@ -178,6 +178,9 @@ MouseArea {
                 Layout.fillHeight: true
                 required property var modelData
                 Layout.fillWidth: true
+                onClicked: {
+                    Notifications.attemptInvokeAction(root.notification.notificationId, modelData.identifier);
+                }
                 verticalPadding: 16
                 horizontalPadding: 12
                 text: modelData.text
