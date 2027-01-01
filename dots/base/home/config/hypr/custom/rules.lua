@@ -27,6 +27,8 @@ hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:systemCenter" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:appGrid" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:aiFullscreen" }, blur = false })
+-- Fullscreen AI stacks above the system center dashboard (both Overlay)
+hl.layer_rule({ match = { namespace = "quickshell:aiFullscreen" }, order = 1 })
 
 -- Session menu: fade in/out, solid with no blur (upstream sets no_anim)
 hl.layer_rule({ match = { namespace = "quickshell:session" }, animation = "fade", no_anim = false, blur = false })
