@@ -43,4 +43,12 @@ hl.config({
     }
 })
 
+-- Fade layers in at a visible speed (upstream fadeLayersIn is 0.5, near-instant)
+hl.animation({
+    leaf = "fadeLayersIn",
+    enabled = true,
+    speed = 4,
+    bezier = "menu_decel"
+})
+
 require("monitors")
