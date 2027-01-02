@@ -24,6 +24,7 @@
 | `data/pkgbuilds/` | Package build files, such as `microtex`. |
 | `dots/base/` | Dotfiles that every machine gets. `dots/base/home/` holds all dotfiles, including end-4's non-shell configs. Each top folder maps to `~/.<name>/`: `config/` to `~/.config/`, `claude/` to `~/.claude/`. |
 | `dots/base/home/local/bin/git-look` | One-call git state (fetch, branch, changed files, skipped files, diff). Linked to `~/.local/bin/`. Run `git-look -h`. |
+| `dots/base/home/local/bin/claude-usage` | Shows what used Claude Code tokens from local logs: cost, who, top chats, fill estimate and limits hit. Run `claude-usage -h`. |
 | `dots/base/home/config/REAPER/` | REAPER menu colors and the theme script. Run `python3 ~/.config/REAPER/Scripts/fl-catppuccin/build_theme.py` (needs `python-numpy` and `python-pillow`) to build the `FL_Catppuccin` theme from the stock one. |
 | `dots/<model>/` | Dotfiles for one machine type, such as `pc`. |
 | `tui/` | Go source for the menu app. `tui/cmd/dots` is the entry point. |

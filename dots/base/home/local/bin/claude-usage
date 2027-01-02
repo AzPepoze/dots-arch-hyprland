@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+import time
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+# Prices in USD per million tokens: input, 5m write, 1h write, cache read, output, long-context multiplier.
+# https://platform.claude.com/docs/en/about-claude/pricing (checked 2027-01-02)
+PRICES = {
+    "claude-opus-5-6": (4, 5, 8, 0.20, 20, 1),
+    "claude-opus-5-5": (4, 5, 8, 0.20, 20, 1),
+    "claude-sonnet-5-6": (2, 2.50, 4, 0.10, 10, 1),
+    "claude-sonnet-5-5": (2, 2.50, 4, 0.10, 10, 1),
+    "claude-fable-5-2": (8, 10, 16, 0.20, 40, 1),
+    "claude-haiku-5-5": (0.10, 0.125, 0.20, 0.01, 0.50, 5),
+}
+LONG_CONTEXT_TOKENS = 100_000
+CACHE_REBUILD_WRITES = 60_000
+CACHE_REBUILD_READS = 60_000
+IMAGE_CHARS = 6_000
+DEFAULT_DAYS = 7
+DEFAULT_TOP = 10
+DATE_FORMATS = ("%Y-%m-%d %H:%M", "%Y-%m-%d")
+PRICE_PATTERNS = [
+    (re.compile(rf"^{re.escape(name)}(?:-\d{{4}}-\d{{2}}-\d{{2}}|-\d{{8}})?(?:\[1m\])?$"), row)
+    for name, row in PRICES.items()
+]
+
+@dataclass
+class Call:
+    key: tuple
+    time: datetime
+    model: str
+    family: str
+    project: str
+    session: str
+    is_agent: bool
+    input: int = 0
+    write5: int = 0
+    write1: int = 0
+    read: int = 0
+    output: int = 0
+
+    @property
+    def writes(self):
+        return self.write5 + self.write1
+
+    @property
+    def size(self):
+        return self.input + self.writes + self.read
+
+def parse_date(value):
+    for fmt in DATE_FORMATS:
+        try:
+            return datetime.strptime(value, fmt).astimezone()
+        except ValueError:
+            pass
+    raise argparse.ArgumentTypeError(f"bad date: {value!r}")
+
+def parse_timestamp(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+def price_for(model):
+    for pattern, row in PRICE_PATTERNS:
+        if pattern.match(model):
+            return row
+    return None
+
+def call_costs(call):
+    row = price_for(call.model)
+    if row is None:
+        return None
+    multiplier = row[5] if call.size > LONG_CONTEXT_TOKENS else 1
+    scale = multiplier / 1_000_000
+    re_read = call.read * row[3] * scale
+    write = (call.write5 * row[1] + call.write1 * row[2]) * scale
+    new_text = write + call.input * row[0] * scale
+    written = call.output * row[4] * scale
+    return re_read, new_text, written, re_read + new_text + written, write
+
+def read_usage(message):
+    usage = message.get("usage") or {}
+    creation = usage.get("cache_creation") or {}
+    write_total = usage.get("cache_creation_input_tokens") or 0
+    write1 = creation.get("ephemeral_1h_input_tokens") or 0
+    return (usage.get("input_tokens") or 0, max(write_total - write1, 0), write1,
+            usage.get("cache_read_input_tokens") or 0, usage.get("output_tokens") or 0)
+
+def message_text(content):
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    return "\n".join(b.get("text") or "" for b in content
+                     if isinstance(b, dict) and b.get("type") == "text")
+
+def add_chars(pending, category, count):
+    if count > 0:
+        pending[category] += count
+
+def collect_user_content(obj, pending, tool_names):
+    message = obj.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        add_chars(pending, "messages and skills", len(content))
+    elif isinstance(content, list):
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "text":
+                add_chars(pending, "messages and skills", len(block.get("text") or ""))
+            elif block.get("type") == "tool_result":
+                tool = tool_names.get(block.get("tool_use_id"), "unknown tool")
+                inner = block.get("content")
+                if isinstance(inner, str):
+                    add_chars(pending, tool, len(inner))
+                elif isinstance(inner, list):
+                    for item in inner:
+                        if isinstance(item, dict) and item.get("type") == "text":
+                            add_chars(pending, tool, len(item.get("text") or ""))
+                        elif isinstance(item, dict) and item.get("type") == "image":
+                            add_chars(pending, f"images via {tool}", IMAGE_CHARS)
+
+def collect_tool_names(obj, tool_names):
+    message = obj.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, list):
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id"):
+                tool_names[block["id"]] = block.get("name") or "unknown tool"
+
+def distribute(pending, cost, categories):
+    total = sum(pending.values())
+    if total <= 0:
+        categories["own output and reminders"] += cost
+        return
+    for category, chars in pending.items():
+        categories[category] += cost * chars / total
+
+def project_session(path, projects_root):
+    rel = os.path.relpath(path, projects_root).split(os.sep)
+    if "subagents" in rel:
+        return rel[0], rel[-3], True
+    return rel[0], os.path.splitext(rel[-1])[0], False
+
+def find_files(projects_root, start):
+    paths = glob.glob(os.path.join(projects_root, "**", "*.jsonl"), recursive=True)
+    return sorted(path for path in paths if os.path.getmtime(path) >= start.timestamp())
+
+def parse_call(obj, path, projects_root):
+    message = obj.get("message")
+    if not isinstance(message, dict):
+        return None
+    model = message.get("model")
+    if not model or model == "<synthetic>":
+        return None
+    timestamp = parse_timestamp(obj.get("timestamp"))
+    if timestamp is None:
+        return None
+    project, session, is_agent = project_session(path, projects_root)
+    key = (message.get("id"), obj.get("requestId"))
+    family = model.split("-")[1] if "-" in model else model
+    return Call(key, timestamp, model, family, project, session, is_agent, *read_usage(message))
+
+def scan_file(path, projects_root, start, until, global_seen, calls, invalid_counter,
+              category_chars, limit_entries):
+    _, _, is_agent = project_session(path, projects_root)
+    local_calls, first_snapshots, tool_names = {}, {}, {}
+    pending = defaultdict(int)
+    local_invalid = 0
+    with open(path, errors="replace") as handle:
+        for line in handle:
+            try:
+                obj = json.loads(line)
+            except (ValueError, TypeError):
+                obj = None
+            if not isinstance(obj, dict):
+                local_invalid += 1
+                continue
+            if obj.get("type") == "assistant":
+                collect_tool_names(obj, tool_names)
+                if (obj.get("message") or {}).get("usage"):
+                    call = parse_call(obj, path, projects_root)
+                    if call is not None:
+                        if not is_agent and call.key not in global_seen and call.key not in local_calls:
+                            first_snapshots[call.key] = dict(pending)
+                            pending.clear()
+                        local_calls[call.key] = call
+            if obj.get("isApiErrorMessage"):
+                text = message_text((obj.get("message") or {}).get("content"))
+                stamp = parse_timestamp(obj.get("timestamp"))
+                if "hit your" in text and stamp is not None and start <= stamp < until:
+                    local = stamp.astimezone()
+                    limit_entries.setdefault((local.strftime("%Y-%m-%d %H:%M"), text), local)
+            if not is_agent and obj.get("type") == "user":
+                collect_user_content(obj, pending, tool_names)
+    if local_invalid:
+        invalid_counter[0] += local_invalid
+    for key, call in local_calls.items():
+        if key in global_seen:
+            continue
+        global_seen.add(key)
+        if not (start <= call.time < until):
+            continue
+        calls.append(call)
+        if not call.is_agent:
+            costs = call_costs(call)
+            cost = costs[4] if costs else 0.0
+            if call.writes > CACHE_REBUILD_WRITES and call.read < CACHE_REBUILD_READS:
+                category_chars["cache rebuild"] += cost
+            elif cost:
+                local_categories = defaultdict(float)
+                distribute(first_snapshots.get(key, {}), cost, local_categories)
+                for category, amount in local_categories.items():
+                    category_chars[category] += amount
+
+def format_usd(value):
+    return f"${value:.2f}"
+
+def aggregate_who(calls):
+    rows = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    for call in calls:
+        costs = call_costs(call)
+        if costs:
+            row = rows[("agents" if call.is_agent else "main", call.family)]
+            for index in range(4):
+                row[index] += costs[index]
+    return sorted(((w, f, v) for (w, f), v in rows.items()),
+                  key=lambda item: item[2][3], reverse=True)
+
+def aggregate_chats(calls):
+    rows = defaultdict(lambda: [0, 0, 0.0])
+    for call in calls:
+        costs = call_costs(call)
+        if costs:
+            label = f"{call.family} agents" if call.is_agent else call.family
+            row = rows[(call.project, call.session, label)]
+            row[0] += 1
+            row[1] += call.size
+            row[2] += costs[3]
+    result = [(p, s, l, n, total_size / n, money)
+              for (p, s, l), (n, total_size, money) in rows.items()]
+    result.sort(key=lambda item: item[5], reverse=True)
+    return result
+
+def build_report(args, start, until, files_count, invalid_count, calls,
+                 category_chars, limit_entries, elapsed):
+    costs = [c for c in (call_costs(call) for call in calls) if c]
+    content = sorted(category_chars.items(), key=lambda item: item[1], reverse=True)[:8]
+    no_price = Counter(call.model for call in calls if price_for(call.model) is None)
+    return {
+        "since": start.astimezone().isoformat(timespec="minutes"),
+        "until": until.astimezone().isoformat(timespec="minutes"),
+        "total_usd": sum(c[3] for c in costs),
+        "invalid_json_lines": invalid_count,
+        "no_price": [{"model": m, "calls": n} for m, n in sorted(no_price.items())],
+        "who": [{"who": w, "family": f, "re_read": v[0], "new_text": v[1],
+                 "written": v[2], "total": v[3]} for w, f, v in aggregate_who(calls)],
+        "top_chats": [{"project": p, "session": s[:8], "family": l, "steps": n,
+                       "avg_size": f"{round(avg / 1000)}k", "total": money}
+                      for p, s, l, n, avg, money in aggregate_chats(calls)[:args.top]],
+        "main_content": [{"category": c, "usd": a} for c, a in content],
+        "limits_hit": [{"time": stamp.strftime("%Y-%m-%d %H:%M"), "text": text}
+                       for (_, text), stamp in sorted(limit_entries.items(), key=lambda i: i[1])],
+        "wall_seconds": elapsed,
+        "files_read": files_count,
+    }
+
+def print_report(report):
+    print(f"Total {format_usd(report['total_usd'])} at list price (not your bill)")
+    print(f"Range: {report['since'].replace('T', ' ')} to "
+          f"{report['until'].replace('T', ' ')} (local time)")
+    if report["invalid_json_lines"]:
+        print(f"Invalid JSON lines skipped: {report['invalid_json_lines']}")
+    for item in report["no_price"]:
+        print(f"No price for: {item['model']} ({item['calls']} calls)")
+    print("\nWHO")
+    print(f"{'who':<12} {'family':<10} {'re-read':>10} {'new text':>10} {'written':>10} {'total':>10}")
+    for r in report["who"]:
+        print(f"{r['who']:<12} {r['family']:<10} {format_usd(r['re_read']):>10} "
+              f"{format_usd(r['new_text']):>10} {format_usd(r['written']):>10} "
+              f"{format_usd(r['total']):>10}")
+    print("\nTOP CHATS")
+    project_width = max((len(r["project"]) for r in report["top_chats"]), default=0)
+    print(f"{'project':<{project_width}} {'session':<8} {'who':<18} {'steps':>6} {'avg':>6} {'total':>10}")
+    for r in report["top_chats"]:
+        print(f"{r['project']:<{project_width}} {r['session']:<8} {r['family']:<18} "
+              f"{r['steps']:>6} {r['avg_size']:>6} {format_usd(r['total']):>10}")
+    print("\nWHAT FILLED THE MAIN CHATS (estimate)")
+    for r in report["main_content"]:
+        print(f"{r['category']:<32} {format_usd(r['usd']):>10}")
+    if report["limits_hit"]:
+        print("\nLIMITS HIT")
+        for r in report["limits_hit"]:
+            print(f"{r['time']} {r['text']}")
+    print(f"\nWall time: {report['wall_seconds']:.2f}s")
+    print(f"Files read: {report['files_read']}")
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Show what used Claude Code tokens.")
+    parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help="days back from until (default 7)")
+    parser.add_argument("--since", type=parse_date, help="start local time: YYYY-MM-DD[ HH:MM]")
+    parser.add_argument("--until", type=parse_date, help="end local time, exclusive (default now)")
+    parser.add_argument("--top", type=int, default=DEFAULT_TOP, help="number of chats to show")
+    parser.add_argument("--json", action="store_true", help="print one JSON object")
+    return parser
+
+def main():
+    started = time.monotonic()
+    args = build_parser().parse_args()
+    until = args.until or datetime.now().astimezone()
+    since = args.since or (until - timedelta(days=args.days))
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    projects_root = os.path.join(config_dir, "projects")
+    if not os.path.isdir(projects_root):
+        print(f"claude-usage: no projects folder: {projects_root}", file=sys.stderr)
+        return 1
+    files = find_files(projects_root, since)
+    global_seen, calls, invalid_counter = set(), [], [0]
+    limit_entries, category_chars = {}, defaultdict(float)
+    for path in files:
+        scan_file(path, projects_root, since, until, global_seen, calls, invalid_counter,
+                  category_chars, limit_entries)
+    if not calls:
+        print(f"claude-usage: no API calls in range {since.isoformat(timespec='minutes')} "
+              f"to {until.isoformat(timespec='minutes')}", file=sys.stderr)
+        return 1
+    report = build_report(args, since, until, len(files), invalid_counter[0], calls,
+                          category_chars, limit_entries, time.monotonic() - started)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print_report(report)
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
