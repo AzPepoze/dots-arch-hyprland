@@ -58,7 +58,7 @@ The spec has no check (a slice, checked after the merge)? Lint, build, report. O
 
 - Checked once and it passed? Report. No extra runs.
 - Never change real data while driving.
-- Before reporting, delete your scratch files, except what you prepared for the caller to check.
+- Put scratch files in your own new `mktemp -d` folder. Before reporting, delete only that folder, by its full path, never a shared folder or a wildcard. Keep what the caller must check.
 
 ## Report
 
