@@ -16,7 +16,6 @@ const FIELD_SEP = '\u001f'
 const ANSI = /\u001b\[[0-9;]*m/g
 const FOOTER_KEY = '__today__'
 const PROBE_FAILED_TEXT = 'Could not run opencode-workers.'
-const KEEP_FINISHED_SECONDS = 600
 const STUCK_WARN_S = 60
 const STUCK_STOP_S = 300
 const BAR_WIDTH = 20
@@ -106,10 +105,7 @@ while IFS= read -r repo; do
   for start in "$root"/*.start; do
     [ -f "$start" ] || continue
     name=$(basename "$start" .start)
-    if [ -f "$root/$name.done" ]; then
-      age=$(( $(date +%s) - $(stat -c %Y "$root/$name.done") ))
-      [ "$age" -gt ${KEEP_FINISHED_SECONDS} ] && continue
-    fi
+    [ -f "$root/$name.done" ] && continue
     stats=$(opencode-workers stats-json "$name" 2>/dev/null) || continue
     tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
     printf '%s\\t%s\\t%s\\n' "$repo" "$stats" "$tail"
@@ -195,16 +191,11 @@ function parse(text: string): Worker[] {
     .filter(line => line.trim() !== '' && !line.startsWith(FOOTER_KEY))
     .map(parseLine)
     .filter(w => w.name !== '')
-    .sort(byRunningFirst)
 }
 
 function todayRuns(text: string): number {
   const row = text.split('\n').find(line => line.startsWith(`${FOOTER_KEY}\t`))
   return row ? Number(row.split('\t')[1]) || 0 : 0
-}
-
-function byRunningFirst(a: Worker, b: Worker): number {
-  return Number(b.state === 'running') - Number(a.state === 'running')
 }
 
 function formatTokens(raw: string): string {
@@ -377,6 +368,7 @@ export const register: Register = on => {
         if (id === '') return
         const worker = list.find(w => w.id === id)
         if (!worker) {
+          await update($, selected, () => '')
           await update($, log, () => [])
           return
         }
@@ -485,12 +477,11 @@ export const register: Register = on => {
     }
 
     const renderConfirm = (target: string) => {
-      if (target === '') return null
       const worker = list.find(w => w.id === target)
-      const label = worker ? worker.name : target
+      if (!worker) return null
       return (
         <Box>
-          <Text color={STUCK_COLOR}>⚠ stop {label}? </Text>
+          <Text color={STUCK_COLOR}>⚠ stop {worker.name}? </Text>
           <Button onPress={confirmStop} hotkey="y">[y] yes</Button>
           <Button onPress={cancelStop} hotkey="n">[n] no</Button>
         </Box>
@@ -529,14 +520,13 @@ export const register: Register = on => {
 
     if (failed !== '') return <Text dimColor>{failed}</Text>
 
-    const running = list.filter(w => w.state === 'running').length
     const firstStuck = list.find(w => healthOf(w) === 'stuck')?.id ?? ''
 
     return (
       <Box flexDirection="column" width="100%">
         <Text bold>{TITLE}</Text>
         {renderConfirm(stopping)}
-        {list.length === 0 && <Text dimColor>No workers here. Start one with opencode-workers run.</Text>}
+        {list.length === 0 && <Text dimColor>No workers running. Start one with opencode-workers run.</Text>}
         {list.map(w => (
           <Box key={w.id} flexDirection="column" width="100%">
             <Button plain onPress={open(w.id)} label={`${w.name} ${statusOf(w.state).label}`}>
@@ -554,8 +544,7 @@ export const register: Register = on => {
         ))}
         <Text dimColor>
           {joinParts([
-            `${list.length} ${plural(list.length, 'worker', 'workers')}`,
-            `${running} running`,
+            `${list.length} running`,
             `today ${todayCount} ${plural(todayCount, 'run', 'runs')}`,
           ], ' · ')}
         </Text>
