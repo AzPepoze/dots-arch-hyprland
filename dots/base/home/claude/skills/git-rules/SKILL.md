@@ -29,6 +29,10 @@ Only when I say so in this task. Two exceptions:
 
 Fetch and check the status again right before a push. Never sync on your own.
 
+**CI and deploys:** one `gather` per run watches it to the end, never you. Start it right after the push or merge, and do other work meanwhile.
+- Its spec: the repo, the commit or PR, and what to report: the result of each job, and for a failed one the error lines and the run link.
+- It only watches. Merging, re-running and fixing stay with you.
+
 ## Branches and PRs
 
 - No new branch unless I ask. Worktree branches merge back and are deleted.
