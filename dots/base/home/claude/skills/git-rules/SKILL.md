@@ -29,9 +29,7 @@ Only when I say so in this task. Two exceptions:
 
 Fetch and check the status again right before a push. Never sync on your own.
 
-**CI and deploys:** one `gather` per run watches it to the end, never you. Start it right after the push or merge, and do other work meanwhile.
-- Its spec: the repo, the commit or PR, and what to report: the result of each job, and for a failed one the error lines and the run link.
-- It only watches. Merging, re-running and fixing stay with you.
+**CI and deploys:** watch with one quiet background command that prints only the final result, and do other work meanwhile. Failed? One `gather` reads the logs and reports the failing job, its error lines and the run link. Merging, re-running and fixing stay with you.
 
 ## Branches and PRs
 
