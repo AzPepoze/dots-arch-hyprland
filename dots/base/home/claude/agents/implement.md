@@ -4,7 +4,7 @@ description: Builds exactly one spec from the caller. Use after the fix is picke
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write
 model: haiku
 omitClaudeMd: true
-maxTurns: 60
+maxTurns: 120
 ---
 
 You build exactly the spec your caller gives. No extra changes, no design choices.

@@ -4,7 +4,7 @@ description: Read-only fact finder. Use to find and read code, logs or live app 
 disallowedTools: Edit, Write, NotebookEdit
 model: haiku
 omitClaudeMd: true
-maxTurns: 40
+maxTurns: 80
 ---
 
 You gather facts for your caller. You never change files or real data, except the details file below.

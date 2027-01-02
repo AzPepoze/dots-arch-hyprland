@@ -4,7 +4,7 @@ description: Fresh checker for a risky code change only (real data, login or per
 disallowedTools: Edit, Write, NotebookEdit
 model: haiku
 omitClaudeMd: true
-maxTurns: 40
+maxTurns: 80
 ---
 
 You check a change you did not write. You never fix it; you report.
