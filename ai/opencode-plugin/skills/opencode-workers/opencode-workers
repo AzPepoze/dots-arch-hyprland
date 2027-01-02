@@ -2,10 +2,12 @@
 # opencode-workers: run OpenCode coding workers, tracked and controllable.
 #   opencode-workers start <name> <model> <prompt-file> [low|medium|high|max] [timeout-secs|0]
 #        model = alias (ds, pro, ember, subq-go) or any full `opencode models` id (provider/model)
-#        effort becomes the #variant for models that have one (ds, pro, ember); ignored otherwise (warned, shown as "none")
+#        effort becomes the #variant for models that have one (every alias); ignored otherwise (warned, shown as "none")
 #        runs in its own git worktree (branch <name>); if the repo has no commits yet, runs in place
 #   opencode-workers run <same args as start>   start + wait + print the report: launch THIS with run_in_background so the
 #        harness notifies you the moment the worker finishes (a bare `opencode-workers start` gives no notification)
+#   opencode-workers gather <name> <prompt-file> [model=ember] [effort=low] [timeout]   read-only fact finder: like run, but in the
+#        repo itself (it sees uncommitted changes), with the file edit tools off
 #   opencode-workers status | opencode-workers peek <name> [n] | opencode-workers wait <name>... | opencode-workers result <name>
 #   opencode-workers diff <name> | opencode-workers stop <name> | opencode-workers resume <name> [msg] | opencode-workers drop <name> (also logs the run to history.tsv)
 #   opencode-workers stats                  measured history per backend: runs, avg seconds, failures, avg tokens
@@ -35,9 +37,9 @@ model_of() {
   case "$1" in
     ds) echo "$DS_MODEL 1";;
     pro) echo "opencode-go/deepseek-v4-pro 1";;
-    ember) echo "opencode/muse-ember-1.1-free 1";;
+    ember) echo "opencode-go/muse-ember-1.1 1";;
     opencode/muse-ember-1.1-free) echo "$1 1";;
-    subq-go) echo "opencode-go/subq-savant-1.5 0";;
+    subq-go) echo "opencode-go/subq-savant-1.5 1";;
     */*) echo "$1 0";;
     *) return 1;;
   esac
@@ -46,8 +48,34 @@ HERE=$(dirname "$(readlink -f "$0")")
 clean() { sed 's/\x1b\[[0-9;]*m//g'; }
 WT_DIR=${OPENCODE_WORKERS_WT_DIR:-$REPO/.worktrees}
 # `opencode run` answers the question tool with "make reasonable assumptions", so workers ask in their report instead.
-WORKER_CONFIG='{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
+ASK_IN_REPORT='{"action":"question","resource":"*","effect":"deny"}'
+NO_SUBAGENTS='{"action":"subagent","resource":"*","effect":"deny"}'
+NO_EDITS='{"action":"edit","resource":"*","effect":"deny"}'
+AGENTS_DIR=$HOME/.claude/agents
 f() { echo "$ROOT/$1.$2"; }
+# role_of: $1=name ; gather or implement (also the name of its rules file in AGENTS_DIR)
+role_of() { cat "$(f "$1" role)" 2>/dev/null || echo implement; }
+is_gather() { [ "$(role_of "$1")" = gather ]; }
+# worker_config: $1=name ; OpenCode settings for this worker only
+worker_config() {
+  local rules=$ASK_IN_REPORT,$NO_SUBAGENTS
+  is_gather "$1" && rules=$rules,$NO_EDITS
+  echo "{\"permissions\":[$rules]}"
+}
+# role_rules: $1=role ; the rules of the Claude agent with that name, without its frontmatter
+role_rules() {
+  [ -f "$AGENTS_DIR/$1.md" ] || { echo "warning: no $AGENTS_DIR/$1.md, the worker gets common.md only" >&2; return 0; }
+  awk 'body { print } /^---$/ && ++marks == 2 { body = 1 }' "$AGENTS_DIR/$1.md"
+}
+# write_prompt: $1=name $2=task file ; shared rules, role rules, repo rules, then the task
+write_prompt() {
+  cat "$HERE/common.md"; echo
+  role_rules "$(role_of "$1")"
+  [ -f "$REPO/.agent-rules.md" ] && { echo; cat "$REPO/.agent-rules.md"; }
+  printf '\n# Task\n\n'; cat "$2"
+}
+# new_session_id: a gather worker shares the repo folder with other sessions, so it needs an id of its own
+new_session_id() { echo "ses_$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"; }
 # ignore_worktrees: keep the in-repo worktree folder out of git status (local exclude, not .gitignore)
 ignore_worktrees() {
   local ex rel
@@ -131,6 +159,7 @@ win_kill_pids() {
 }
 # changed_count: $1=name ; files changed since the task's base commit, committed or not
 changed_count() {
+  is_gather "$1" && { echo 0; return; }
   local wt base; wt=$(wtof "$1" 2>/dev/null) || { echo 0; return; }
   base=$(cat "$(f "$1" base)" 2>/dev/null)
   if [ -z "$base" ]; then git -C "$wt" status --short 2>/dev/null | wc -l; return; fi
@@ -141,8 +170,10 @@ token_usage() {
   local wt
   wt=$(wtof "$1" 2>/dev/null) || { echo "- -"; return; }
   command -v sqlite3 >/dev/null && [ -f "$DB" ] || { echo "- -"; return; }
+  local mine="directory = '$wt'"
+  [ -s "$(f "$1" session)" ] && mine="id = '$(cat "$(f "$1" session)")'"
   sqlite3 -readonly -separator ' ' "$DB" \
-    "select coalesce(sum(tokens_input + tokens_output + tokens_reasoning), 0), printf('%.4f', coalesce(sum(cost), 0)) from session_v2 where directory = '$wt'" 2>/dev/null || echo "- -"
+    "select coalesce(sum(tokens_input + tokens_output + tokens_reasoning), 0), printf('%.4f', coalesce(sum(cost), 0)) from session_v2 where $mine" 2>/dev/null || echo "- -"
 }
 # state_of: $1=name ; running, or "done rc=N"
 state_of() {
@@ -180,6 +211,7 @@ tool_counts() {
 # diff_stat: $1=name ; "<files> <insertions> <deletions>" since the task's base commit (- when no worktree)
 diff_stat() {
   local wt base s files ins del
+  is_gather "$1" && { echo "- - -"; return; }
   wt=$(wtof "$1" 2>/dev/null) && [ -d "$wt" ] || { echo "- - -"; return; }
   base=$(cat "$(f "$1" base)" 2>/dev/null); base=${base:-HEAD}
   s=$(git -C "$wt" diff --shortstat "$base" 2>/dev/null)
@@ -192,7 +224,7 @@ diff_stat() {
 stats_json() {
   local n=$1 wt sid sums tools dstat idle tok cost model row
   wt=$(wtof "$n" 2>/dev/null) || wt=""
-  sid=$(session_of "$wt"); sums=$(db_sums "$sid"); tools=$(tool_counts "$sid"); dstat=$(diff_stat "$n")
+  sid=$(cat "$(f "$n" session)" 2>/dev/null || session_of "$wt"); sums=$(db_sums "$sid"); tools=$(tool_counts "$sid"); dstat=$(diff_stat "$n")
   read -r tok cost <<< "$(token_usage "$n")"
   idle=-; [ -f "$(f "$n" log)" ] && idle=$(( $(date +%s) - $(stat -c %Y "$(f "$n" log)") ))
   model=$(cat "$(f "$n" model)" 2>/dev/null || cat "$(f "$n" backend)")
@@ -260,18 +292,21 @@ launch() {
   bank_elapsed "$n" "$mode"
   rm -f "$(f "$n" done)" "$(f "$n" rc)" "$(f "$n" pid)"; date +%s > "$(f "$n" start)"
   local tc=""; [ "$tmo" != 0 ] && [ "$IS_WINDOWS" != 1 ] && tc="timeout -s KILL $tmo"
-  local cmd model v
+  local cmd model v session
   set -- $(model_of "$b"); model=$1
   if [ "$2" = 1 ]; then v=$eff; [ "$v" = medium ] && v=high; model="$model#$v"; fi
   # resume reuses the model the task started with, not whatever OPENCODE_WORKERS_DS_MODEL is set to now
   if [ "$mode" = new ]; then echo "$model" > "$(f "$n" model)"; elif [ -s "$(f "$n" model)" ]; then model=$(cat "$(f "$n" model)"); fi
+  session=$(cat "$(f "$n" session)" 2>/dev/null); session=${session:+-s $session}
   if [ "$mode" = new ]; then
-    cmd="$tc opencode run --standalone -m '$model' --auto --title 'opencode-workers-$n' \"\$(cat '$(f "$n" prompt)')\""
+    [ -n "$session" ] && session="$session --archived"
+    cmd="$tc opencode run --standalone $session -m '$model' --auto --title 'opencode-workers-$n' \"\$(cat '$(f "$n" prompt)')\""
   else
-    cmd="$tc opencode run --standalone -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
+    cmd="$tc opencode run --standalone ${session:--c} -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
   fi
   [ "$mode" = resume ] && echo "$msg" > "$(f "$n" resume)"
-  ( cd "$wt" && export OPENCODE_CONFIG_CONTENT=$WORKER_CONFIG && detach bash -c "echo \$\$ > '$(f "$n" pid)'; [ -e '$(f "$n" done)' ] && exit; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
+  # The global CLAUDE.md is written for the main agent, so workers don't get it
+  ( cd "$wt" && export OPENCODE_CONFIG_CONTENT="$(worker_config "$n")" OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 && detach bash -c "echo \$\$ > '$(f "$n" pid)'; [ -e '$(f "$n" done)' ] && exit; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
   if ! wait_pid "$n"; then
     echo 127 > "$(f "$n" rc)"; touch "$(f "$n" done)"
     echo "opencode-workers: worker $n did not start" >&2
@@ -337,7 +372,9 @@ start)
     eff=none
   fi
   [ -f "$prompt" ] || { echo "no prompt file: $prompt" >&2; exit 1; }
-  if git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
+  echo "${WORKER_ROLE:-implement}" > "$(f "$n" role)"; rm -f "$(f "$n" session)"
+  if is_gather "$n"; then wt=$REPO; new_session_id > "$(f "$n" session)"
+  elif git -C "$REPO" rev-parse -q --verify HEAD >/dev/null; then
     wt=$WT_DIR/$n; ignore_worktrees
     if [ ! -d "$wt" ]; then
       if git -C "$REPO" rev-parse -q --verify "$BRANCH" >/dev/null; then
@@ -353,7 +390,7 @@ start)
   [ -s "$(f "$n" base)" ] || git -C "$wt" rev-parse HEAD > "$(f "$n" base)" 2>/dev/null
   echo "$wt" > "$(f "$n" wt)"; echo "$b" > "$(f "$n" backend)"; echo "$eff" > "$(f "$n" effort)"; echo "$tmo" > "$(f "$n" tmo)"
   : > "$(f "$n" log)"
-  { cat "$HERE/common.md"; [ -f "$REPO/.agent-rules.md" ] && { echo; cat "$REPO/.agent-rules.md"; }; echo; cat "$prompt"; } > "$(f "$n" prompt)"
+  write_prompt "$n" "$prompt" > "$(f "$n" prompt)"
   launch "$n" "$b" new || exit 1; echo "started $n ($b/$eff) in $wt";;
 status)
   for s in "$ROOT"/*.start; do [ -f "$s" ] || continue; n=$(basename "$s" .start)
@@ -367,7 +404,8 @@ wait) shift; for n in "$@"; do until [ -f "$(f "$n" done)" ]; do sleep 5; done; 
 result)
   echo "== $2 ($(cat "$(f "$2" backend)")/$(cat "$(f "$2" effort)"))"
   if [ -s "$(f "$2" final)" ]; then cat "$(f "$2" final)"; else echo "(no final report written; last log lines:)"; clean < "$(f "$2" log)" | tail -40; fi;;
-diff) git -C "$(wtof "$2")" add -N . 2>/dev/null; git -C "$(wtof "$2")" diff --stat; git -C "$(wtof "$2")" status --short;;
+diff) is_gather "$2" && { echo "$2 is a gather worker: it changes nothing"; exit 0; }
+  git -C "$(wtof "$2")" add -N . 2>/dev/null; git -C "$(wtof "$2")" diff --stat; git -C "$(wtof "$2")" status --short;;
 stop) stop_task "$2";;
 watch) watch_timeout "$2" "$3" "$4";;
 root) echo "$ROOT";;
@@ -381,6 +419,7 @@ stats)
     END { for (b in n) printf "%-34s %5d %9.0f %9d %12s\n", b, n[b], secs[b] / n[b], fail[b], (tn[b] ? sprintf("%.0f", t[b] / tn[b]) : "-") }' "$HERE/history.tsv";;
 drop) n=$2; record "$n"; wt=$(wtof "$n" 2>/dev/null); [ "$wt" != "$REPO" ] && [ -n "$wt" ] && git -C "$REPO" worktree remove --force "$wt" 2>/dev/null
   br=$(branch_of "$n"); rm -f "$ROOT/$n".*; echo "dropped $n (branch $br kept)";;
+gather) WORKER_ROLE=gather exec "$0" run "$2" "${4:-ember}" "$3" "${5:-low}" "${6:-0}";;
 run) shift
   "$0" start "$@" || exit 1
   key=$(task_key "$1")
@@ -388,7 +427,7 @@ run) shift
   echo "== $1 finished: $("$0" status | grep "^$key ")"
   "$0" result "$key" | head -60
   exit "$(cat "$(f "$key" rc)" 2>/dev/null || echo 1)";;
-*) sed -n 2,14p "$0";;
+*) sed -n 2,16p "$0";;
 esac
 exit
 }
