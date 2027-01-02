@@ -35,7 +35,12 @@ description: How to brief agents, run them in parallel, and check finished work.
 - No time limit in a spec. They stop at `maxTurns`, so split bigger jobs.
 - Parallel builds: each gets its own worktree in `.worktrees/` (ignored by git), test data and test instance. You merge their commits, reworded to our commit style.
 - I correct a running agent's job: tell the agent first, then me.
-- Stuck, or a wrong result: the spec was thin. Fix it and resume. A choice of mine or a usage limit: ask me.
+- Wrong result: the spec was thin. Fix it and resume. A choice of mine or a usage limit: ask me.
+- Stuck, or stopped without a report: tell me what happened in one line, then pick what is fastest:
+  - You know what blocks it: remove that and resume the agent.
+  - It is small, or only you have what it needs: do that part yourself. The rest of the work stays with agents.
+  - It went the wrong way: start a new agent, with what was tried in the spec.
+- An agent runs much longer than its job should take? Look at what it is doing. Stop it when it hangs, don't wait for its limit.
 
 ## Checking the work
 

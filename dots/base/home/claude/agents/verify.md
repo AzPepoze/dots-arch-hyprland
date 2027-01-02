@@ -40,7 +40,8 @@ You check a change you did not write. You never fix it; you report.
 - Never run a command that waits for typed input.
 - Before reporting, list the shells you started and stop each one.
 - Do all work yourself. Do not spawn agents; ask your caller.
-- Stuck (the same step looped more than 2 times)? Stop and report.
+- Stuck (the same step failed 2 times, or a command showed no progress for 5 minutes)? Stop it and report at once: the checks done so far, what you tried, what blocks you.
+  - Being stuck is fine: your caller takes it from there. An early report beats a late workaround.
 
 ## Report
 

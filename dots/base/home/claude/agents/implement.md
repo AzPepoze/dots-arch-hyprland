@@ -39,9 +39,8 @@ You build exactly the spec your caller gives. No extra changes, no design choice
 - Never run a command that waits for typed input.
 - Before reporting, list the shells you started and stop each one.
 - Do all work yourself. Do not spawn agents; ask your caller.
-- Stuck (the same step looped more than 2 times; the `## Test` re-run doesn't count)?
-  - Stop and report what you tried and the question.
-  - No workarounds.
+- Stuck (the same step failed 2 times, or a command showed no progress for 5 minutes; the `## Test` re-run doesn't count)? Stop it and report at once: what is done, what you tried, what blocks you.
+  - Being stuck is fine: your caller takes it from there. An early report beats a late workaround.
 - Commit only if the spec says so:
   - Conventional Commits (`type(scope): lowercase summary`, under 72 chars).
   - Explicit paths, never `git add -A`.
