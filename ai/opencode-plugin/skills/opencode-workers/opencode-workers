@@ -27,6 +27,7 @@ SELF=$(readlink -f "$0")
 HERE=$(dirname "$(readlink -f "$0")")
 PID_WAIT_SECS=5
 PID_POLL_SECS=0.1
+DONE_POLL_SECS=0.2
 WATCH_POLL_SECS=2
 STATE_DIR=${OPENCODE_WORKERS_STATE_DIR:-/tmp/opencode-workers}
 # repos: repos with workers in the current git repo or below the current folder
@@ -446,7 +447,7 @@ status)
     printf '%-16s %-22s %-12s %3dm%02ds  %s changed  %s cmds  %s tok  $%s\n' "$n" "$(cat "$(f "$n" backend)")/$(cat "$(f "$n" effort)")" "$st" $((el/60)) $((el%60)) "$(changed_count "$n")" "$(cmd_count "$n")" "$tok" "$cost";
   done;;
 peek) n=${3:-25}; clean < "$(f "$2" log)" | grep -vE '^\s*$' | tail -n "$n" | cut -c1-200; echo "--- $(git -C "$(wtof "$2")" status --short | wc -l) changed files";;
-wait) shift; for n in "$@"; do until [ -f "$(f "$n" done)" ]; do sleep 5; done; echo "$n done rc=$(cat "$(f "$n" rc)")"; done;;
+wait) shift; for n in "$@"; do done_file=$(f "$n" done); until [ -f "$done_file" ]; do sleep "$DONE_POLL_SECS"; done; echo "$n done rc=$(cat "$(f "$n" rc)")"; done;;
 result)
   echo "== $2 ($(cat "$(f "$2" backend)")/$(cat "$(f "$2" effort)"))"
   final_report "$2";;
