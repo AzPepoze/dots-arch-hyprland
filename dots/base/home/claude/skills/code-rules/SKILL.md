@@ -8,6 +8,8 @@ description: Rules for code design, readability, comments, logging, timing, temp
 ## Design
 
 - **Reuse first:** one shared helper, never a second copy.
+- **Fix the cause where it lives:** the change goes in the function or file that already owns that job, or in a new, well-named function. Never an extra `if` for the one reported case, and never the same fix scattered over several callers.
+  - A growing if/else chain becomes a table, a map or separate functions.
 - **Dynamic by default:** behaviour from config, data and parameters.
   - No magic numbers or copy-paste branches.
 - **Built for the second case:** data and code for the first program, customer or device get a shape that the next one can use without a copy.
