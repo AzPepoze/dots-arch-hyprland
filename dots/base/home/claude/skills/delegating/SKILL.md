@@ -9,13 +9,13 @@ description: How to brief agents, run them in parallel, and check finished work.
 
 | Agent | Job | Runs on |
 |---|---|---|
-| `gather` | Finds facts, runs repros | Ember `low`: `opencode-workers gather` |
-| `implement` | Builds one spec | DeepSeek `low`: `opencode-workers run ... ds` |
+| `gather` | Finds facts, runs repros | The Claude agent (Haiku) |
+| `implement` | Builds one spec | The Claude agent (Haiku) |
 | `verify` | Checks a risky change once | The Claude agent (Haiku) |
 
 - A model I name wins. In OpenCode itself, use its own agents.
-- Use the Claude agent of the same name (Haiku) for a tricky or still unclear job, a job that failed twice, and when OpenCode has a limit or outage.
-- Load the `opencode:opencode-workers` skill before the first worker.
+- OpenCode (`opencode-workers`) only for a job where a mistake costs little and is easy to see, such as listing files or wording. Never for code, data or facts that a product relies on. It failed once? Use the Claude agent.
+- Load the `opencode:opencode-workers` skill before the first OpenCode worker.
 - A worker that replies `QUESTION:` has changed nothing yet. Answer it; a choice of mine goes to me first.
 - Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules.
 
