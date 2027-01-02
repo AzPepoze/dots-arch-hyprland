@@ -12,10 +12,11 @@
 #   opencode-workers diff <name> | opencode-workers stop <name> | opencode-workers resume <name> [msg] | opencode-workers drop <name> (also logs the run to history.tsv)
 #   opencode-workers stats                  measured history per backend: runs, avg seconds, failures, avg tokens
 #   opencode-workers root                   the state dir for this repo (the panel reads it)
+#   opencode-workers repos                  the repos with workers in the current folder or below it (the panel reads it)
 #   opencode-workers stats-json <name>      one tab line of measured fields per worker (the panel reads it)
 #   opencode-workers today                  count of history.tsv runs logged today
 # Works in any git repo: state is kept per repo under /tmp/opencode-workers/<repo>-<hash>.
-# Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
+# Env: OPENCODE_WORKERS_REPO (default: git toplevel of cwd), OPENCODE_WORKERS_STATE_DIR (default: /tmp/opencode-workers), OPENCODE_WORKERS_ROOT (override state dir), OPENCODE_WORKERS_DS_MODEL.
 # Optional per-repo rules: $OPENCODE_WORKERS_REPO/.agent-rules.md (appended to generic rules).
 # Read whole before running, so editing this file cannot break a running command.
 {
@@ -23,13 +24,37 @@ set -u
 IS_WINDOWS=0
 case "$(uname -s)" in MINGW*|MSYS*) IS_WINDOWS=1;; esac
 SELF=$(readlink -f "$0")
+HERE=$(dirname "$(readlink -f "$0")")
 PID_WAIT_SECS=5
 PID_POLL_SECS=0.1
 WATCH_POLL_SECS=2
+STATE_DIR=${OPENCODE_WORKERS_STATE_DIR:-/tmp/opencode-workers}
+# repos: repos with workers in the current git repo or below the current folder
+repos() {
+  local cur gitrepo f r
+  cur=$(pwd -P)
+  [ "$IS_WINDOWS" = 1 ] && cur=$(cygpath -m "$cur")
+  gitrepo=$(git rev-parse --show-toplevel 2>/dev/null) || gitrepo=""
+  [ "$IS_WINDOWS" = 1 ] && [ -n "$gitrepo" ] && gitrepo=$(cygpath -m "$gitrepo")
+  for f in "$STATE_DIR"/*/repo; do
+    [ -f "$f" ] || continue
+    r=$(cat "$f")
+    [ -n "$r" ] || continue
+    case "$r" in
+      "$gitrepo"|"$cur"/*) echo "$r";;
+    esac
+  done
+}
+# today_count: count of history.tsv runs logged today
+today_count() { awk -F'\t' -v d="$(LC_ALL=C date +%F)" '$1 == d { n++ } END { print n + 0 }' "$HERE/history.tsv" 2>/dev/null || echo 0; }
+case "${1:-}" in
+  repos) repos; exit;;
+  today) today_count; exit;;
+esac
 REPO=${OPENCODE_WORKERS_REPO:-$(git rev-parse --show-toplevel 2>/dev/null)}
 [ -n "$REPO" ] || { echo "opencode-workers: run inside a git repo (or set OPENCODE_WORKERS_REPO)" >&2; exit 1; }
 [ "$IS_WINDOWS" = 1 ] && REPO=$(cygpath -m "$REPO")
-ROOT=${OPENCODE_WORKERS_ROOT:-/tmp/opencode-workers/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
+ROOT=${OPENCODE_WORKERS_ROOT:-$STATE_DIR/$(basename "$REPO")-$(echo "$REPO" | cksum | cut -d' ' -f1)}; mkdir -p "$ROOT"
 DB=${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db
 DS_MODEL=${OPENCODE_WORKERS_DS_MODEL:-opencode-go/deepseek-v4.1-flash}
 # alias -> "model-id variant-flag" (variant-flag 1 = accepts #low..#max)
@@ -44,7 +69,6 @@ model_of() {
     *) return 1;;
   esac
 }
-HERE=$(dirname "$(readlink -f "$0")")
 clean() { sed 's/\x1b\[[0-9;]*m//g'; }
 WT_DIR=${OPENCODE_WORKERS_WT_DIR:-$REPO/.worktrees}
 # `opencode run` answers the question tool with "make reasonable assumptions", so workers ask in their report instead.
@@ -185,6 +209,8 @@ session_of() {
   command -v sqlite3 >/dev/null && [ -f "$DB" ] || return 0
   sqlite3 -readonly "$DB" "select id from session_v2 where directory = '$wt' order by time_created desc limit 1" 2>/dev/null
 }
+# session_id: $1=name ; the worker's own session, or the newest one in its worktree
+session_id() { cat "$(f "$1" session)" 2>/dev/null || session_of "$(wtof "$1" 2>/dev/null)"; }
 # db_sums: $1=session id ; "<output tokens> <think ms> <wait ms> <timed turns> <tool ms>" (- when unknown)
 db_sums() {
   local s=$1 out
@@ -222,9 +248,8 @@ diff_stat() {
 }
 # stats_json: $1=name ; one tab line: name backend model state elapsed_s idle_s effort tools files ins del tokens cost out think_ms wait_ms turns tool_ms
 stats_json() {
-  local n=$1 wt sid sums tools dstat idle tok cost model row
-  wt=$(wtof "$n" 2>/dev/null) || wt=""
-  sid=$(cat "$(f "$n" session)" 2>/dev/null || session_of "$wt"); sums=$(db_sums "$sid"); tools=$(tool_counts "$sid"); dstat=$(diff_stat "$n")
+  local n=$1 sid sums tools dstat idle tok cost model row
+  sid=$(session_id "$n"); sums=$(db_sums "$sid"); tools=$(tool_counts "$sid"); dstat=$(diff_stat "$n")
   read -r tok cost <<< "$(token_usage "$n")"
   idle=-; [ -f "$(f "$n" log)" ] && idle=$(( $(date +%s) - $(stat -c %Y "$(f "$n" log)") ))
   model=$(cat "$(f "$n" model)" 2>/dev/null || cat "$(f "$n" backend)")
@@ -285,10 +310,31 @@ start_watchdog() {
     detach bash "$SELF" watch "$n" "$tmo" "$(cat "$(f "$n" pid)")" >/dev/null 2>&1 &
   )
 }
+# last_message: $1=session id ; text of the message that ended the session's newest run (empty when it did not end normally)
+last_message() {
+  local s=$1
+  [ -n "$s" ] && command -v sqlite3 >/dev/null && [ -f "$DB" ] || return 0
+  sqlite3 -readonly "$DB" "
+    with last as (
+      select id, data from session_message where session_id = '$s' and type = 'assistant' order by seq desc limit 1)
+    select json_extract(p.data,'\$.text')
+      from last join session_part p on p.message_id = last.id
+     where p.type = 'text' and json_extract(last.data,'\$.finish') = 'stop'
+     order by p.ordinal" 2>/dev/null
+}
+# final_report: $1=name ; the last message of a worker that finished with rc 0, else the end of its log
+final_report() {
+  local n=$1 report=""
+  [ "$(state_of "$n")" = "done rc=0" ] && report=$(last_message "$(session_id "$n")")
+  if [ -n "$report" ]; then echo "$report"; return; fi
+  echo "(no final report found; last log lines:)"
+  clean < "$(f "$n" log)" | tail -40
+}
 # launch: $1=name $2=model alias $3=mode(new|resume) $4=message(for resume) ; run in worktree, detached, tracked
 launch() {
   local n=$1 b=$2 mode=$3 msg=${4:-} wt eff tmo
   wt=$(wtof "$n"); eff=$(cat "$(f "$n" effort)"); tmo=$(cat "$(f "$n" tmo)")
+  echo "$REPO" > "$ROOT/repo"
   bank_elapsed "$n" "$mode"
   rm -f "$(f "$n" done)" "$(f "$n" rc)" "$(f "$n" pid)"; date +%s > "$(f "$n" start)"
   local tc=""; [ "$tmo" != 0 ] && [ "$IS_WINDOWS" != 1 ] && tc="timeout -s KILL $tmo"
@@ -403,14 +449,13 @@ peek) n=${3:-25}; clean < "$(f "$2" log)" | grep -vE '^\s*$' | tail -n "$n" | cu
 wait) shift; for n in "$@"; do until [ -f "$(f "$n" done)" ]; do sleep 5; done; echo "$n done rc=$(cat "$(f "$n" rc)")"; done;;
 result)
   echo "== $2 ($(cat "$(f "$2" backend)")/$(cat "$(f "$2" effort)"))"
-  if [ -s "$(f "$2" final)" ]; then cat "$(f "$2" final)"; else echo "(no final report written; last log lines:)"; clean < "$(f "$2" log)" | tail -40; fi;;
+  final_report "$2";;
 diff) is_gather "$2" && { echo "$2 is a gather worker: it changes nothing"; exit 0; }
   git -C "$(wtof "$2")" add -N . 2>/dev/null; git -C "$(wtof "$2")" diff --stat; git -C "$(wtof "$2")" status --short;;
 stop) stop_task "$2";;
 watch) watch_timeout "$2" "$3" "$4";;
 root) echo "$ROOT";;
 stats-json) stats_json "$2";;
-today) awk -F'\t' -v d="$(LC_ALL=C date +%F)" '$1 == d { n++ } END { print n + 0 }' "$HERE/history.tsv" 2>/dev/null || echo 0;;
 resume) n=$2; launch "$n" "$(cat "$(f "$n" backend)")" resume "${3:-Continue where you stopped, finish the task, then give the full final report (files changed, commands run with results, what you could not verify).}" || exit 1; echo "resumed $n";;
 stats)
   [ -s "$HERE/history.tsv" ] || { echo "no history yet (finished tasks are logged when you run: opencode-workers drop <name>)"; exit 0; }
@@ -427,7 +472,7 @@ run) shift
   echo "== $1 finished: $("$0" status | grep "^$key ")"
   "$0" result "$key" | head -60
   exit "$(cat "$(f "$key" rc)" 2>/dev/null || echo 1)";;
-*) sed -n 2,19p "$0";;
+*) sed -n 2,20p "$0";;
 esac
 exit
 }

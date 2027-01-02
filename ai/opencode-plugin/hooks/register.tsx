@@ -15,7 +15,7 @@ const LINE_WIDTH = 160
 const FIELD_SEP = '\u001f'
 const ANSI = /\u001b\[[0-9;]*m/g
 const FOOTER_KEY = '__today__'
-const NOT_REPO_TEXT = 'Not in a git repo, no workers here.'
+const PROBE_FAILED_TEXT = 'Could not run opencode-workers.'
 const KEEP_FINISHED_SECONDS = 600
 const STUCK_WARN_S = 60
 const STUCK_STOP_S = 300
@@ -98,18 +98,23 @@ type Health = 'ok' | 'warn' | 'stuck'
 const HEALTH_COLOR: Record<Exclude<Health, 'ok'>, string> = { warn: WARN_COLOR, stuck: STUCK_COLOR }
 
 const STATUS_PROBE = `
-root=$(opencode-workers root 2>/dev/null) || exit 1
-for start in "$root"/*.start; do
-  [ -f "$start" ] || continue
-  name=$(basename "$start" .start)
-  if [ -f "$root/$name.done" ]; then
-    age=$(( $(date +%s) - $(stat -c %Y "$root/$name.done") ))
-    [ "$age" -gt ${KEEP_FINISHED_SECONDS} ] && continue
-  fi
-  stats=$(opencode-workers stats-json "$name" 2>/dev/null) || continue
-  tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
-  printf '%s\\t%s\\n' "$stats" "$tail"
-done
+repos=$(opencode-workers repos 2>/dev/null) || exit 1
+while IFS= read -r repo; do
+  [ -n "$repo" ] || continue
+  export OPENCODE_WORKERS_REPO="$repo"
+  root=$(opencode-workers root 2>/dev/null) || continue
+  for start in "$root"/*.start; do
+    [ -f "$start" ] || continue
+    name=$(basename "$start" .start)
+    if [ -f "$root/$name.done" ]; then
+      age=$(( $(date +%s) - $(stat -c %Y "$root/$name.done") ))
+      [ "$age" -gt ${KEEP_FINISHED_SECONDS} ] && continue
+    fi
+    stats=$(opencode-workers stats-json "$name" 2>/dev/null) || continue
+    tail=$(tail -n ${CARD_TAIL_LINES} "$root/$name.log" 2>/dev/null | cut -c1-${LINE_WIDTH} | tr '\\n' '${FIELD_SEP}')
+    printf '%s\\t%s\\t%s\\n' "$repo" "$stats" "$tail"
+  done
+done <<< "$repos"
 printf '${FOOTER_KEY}\\t%s\\n' "$(opencode-workers today 2>/dev/null)"
 `
 
@@ -123,7 +128,7 @@ const STOP_COMMAND = 'opencode-workers stop "$1"'
 // State
 // ============================
 
-const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-4' })
+const workers = atom({ plugin: 'opencode', key: 'workers' } as const, [], { shape: 'workers-5' })
 const error = atom({ plugin: 'opencode', key: 'error' } as const, '')
 const selected = atom({ plugin: 'opencode', key: 'selected' } as const, '')
 const log = atom({ plugin: 'opencode', key: 'log' } as const, [])
@@ -157,11 +162,13 @@ function parseTools(raw: string): Tools {
 
 function parseLine(line: string): Worker {
   const [
-    name = '', backend = '', model = '', state = '', elapsed = '', idle = '', effort = '', tools = '',
+    repo = '', name = '', backend = '', model = '', state = '', elapsed = '', idle = '', effort = '', tools = '',
     files = '', added = '', removed = '', tokens = '', cost = '', out = '', think = '', wait = '', turns = '', toolMs = '',
     tail = '',
   ] = line.split('\t')
   return {
+    repo,
+    id: `${repo}:${name}`,
     name,
     backend,
     model,
@@ -236,8 +243,12 @@ function shortModel(model: string): string {
   return id.split('#')[0]
 }
 
+function repoName(repo: string): string {
+  return repo.split(/[\\/]/).filter(Boolean).pop() ?? repo
+}
+
 function metaText(w: Worker): string {
-  return joinParts([w.backend, shortModel(w.model), known(w.effort) && `effort ${w.effort}`], ' · ')
+  return joinParts([repoName(w.repo), w.backend, shortModel(w.model), known(w.effort) && `effort ${w.effort}`], ' · ')
 }
 
 function costText(cost: string): string | null {
@@ -357,13 +368,19 @@ export const register: Register = on => {
       polling = true
       try {
         const ran = await $.process.run(['bash', '-c', STATUS_PROBE], { cwd })
-        const inRepo = ran.exitCode === 0
-        await update($, workers, () => (inRepo ? parse(ran.stdout) : []))
-        await update($, today, () => (inRepo ? todayRuns(ran.stdout) : 0))
-        await update($, error, () => (inRepo ? '' : NOT_REPO_TEXT))
-        const name = await read($, selected)
-        if (name === '') return
-        const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', name], { cwd })
+        const ok = ran.exitCode === 0
+        const list = ok ? parse(ran.stdout) : []
+        await update($, workers, () => list)
+        await update($, today, () => (ok ? todayRuns(ran.stdout) : 0))
+        await update($, error, () => (ok ? '' : PROBE_FAILED_TEXT))
+        const id = await read($, selected)
+        if (id === '') return
+        const worker = list.find(w => w.id === id)
+        if (!worker) {
+          await update($, log, () => [])
+          return
+        }
+        const tailed = await $.process.run(['bash', '-c', LOG_PROBE, 'log', worker.name], { cwd: worker.repo })
         await update($, log, () => clean(tailed.stdout).split('\n').filter(line => line !== ''))
       } finally {
         polling = false
@@ -384,7 +401,7 @@ export const register: Register = on => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const list = await read($, workers)
     const failed = await read($, error)
-    const name = await read($, selected)
+    const selectedId = await read($, selected)
     const stopping = await read($, stopTarget)
     const filterNow = await read($, logFilter)
     const todayCount = await read($, today)
@@ -398,8 +415,10 @@ export const register: Register = on => {
     const askStop = (worker: string) => async () => update($, stopTarget, () => worker)
     const cancelStop = async () => update($, stopTarget, () => '')
     const confirmStop = async () => {
-      const cwd = await $.session.cwd()
-      await $.process.run(['bash', '-c', STOP_COMMAND, 'stop', stopping], { cwd })
+      const target = list.find(w => w.id === stopping)
+      if (target) {
+        await $.process.run(['bash', '-c', STOP_COMMAND, 'stop', target.name], { cwd: target.repo })
+      }
       await update($, stopTarget, () => '')
     }
     const cycleFilter = async () => update($, logFilter, () => nextFilter(filterNow))
@@ -467,9 +486,11 @@ export const register: Register = on => {
 
     const renderConfirm = (target: string) => {
       if (target === '') return null
+      const worker = list.find(w => w.id === target)
+      const label = worker ? worker.name : target
       return (
         <Box>
-          <Text color={STUCK_COLOR}>⚠ stop {target}? </Text>
+          <Text color={STUCK_COLOR}>⚠ stop {label}? </Text>
           <Button onPress={confirmStop} hotkey="y">[y] yes</Button>
           <Button onPress={cancelStop} hotkey="n">[n] no</Button>
         </Box>
@@ -485,8 +506,8 @@ export const register: Register = on => {
       )
     }
 
-    if (name !== '') {
-      const worker = list.find(w => w.name === name)
+    if (selectedId !== '') {
+      const worker = list.find(w => w.id === selectedId)
       const lines = await read($, log)
       const visible = filterLines(lines, filterNow)
       return (
@@ -497,7 +518,7 @@ export const register: Register = on => {
           <Box borderStyle="round" borderColor={worker ? borderOf(worker) : STATUS_FAILED.color} paddingX={1} flexDirection="column" width="100%">
             {worker ? renderBody(worker) : <Text dimColor>Worker not found.</Text>}
           </Box>
-          {worker?.state === 'running' && <Button onPress={askStop(name)} hotkey="s">stop</Button>}
+          {worker?.state === 'running' && <Button onPress={askStop(selectedId)} hotkey="s">stop</Button>}
           <Button onPress={cycleFilter} hotkey="f">{`[f] filter: ${filterNow}`}</Button>
           {lines.length === 0 && <Text dimColor>Waiting for the log…</Text>}
           {lines.length > 0 && visible.length === 0 && <Text dimColor>No lines match this filter.</Text>}
@@ -509,16 +530,16 @@ export const register: Register = on => {
     if (failed !== '') return <Text dimColor>{failed}</Text>
 
     const running = list.filter(w => w.state === 'running').length
-    const firstStuck = list.find(w => healthOf(w) === 'stuck')?.name ?? ''
+    const firstStuck = list.find(w => healthOf(w) === 'stuck')?.id ?? ''
 
     return (
       <Box flexDirection="column" width="100%">
         <Text bold>{TITLE}</Text>
         {renderConfirm(stopping)}
-        {list.length === 0 && <Text dimColor>No workers in this repo. Start one with opencode-workers run.</Text>}
+        {list.length === 0 && <Text dimColor>No workers here. Start one with opencode-workers run.</Text>}
         {list.map(w => (
-          <Box key={w.name} flexDirection="column" width="100%">
-            <Button plain onPress={open(w.name)} label={`${w.name} ${statusOf(w.state).label}`}>
+          <Box key={w.id} flexDirection="column" width="100%">
+            <Button plain onPress={open(w.id)} label={`${w.name} ${statusOf(w.state).label}`}>
               <Box borderStyle="round" borderColor={borderOf(w)} paddingX={1} flexDirection="column" width="100%">
                 {renderBody(w)}
                 {w.state === 'running' && w.tail.map((line, index) => (
@@ -527,7 +548,7 @@ export const register: Register = on => {
               </Box>
             </Button>
             {healthOf(w) === 'stuck' && (
-              <Button onPress={askStop(w.name)} hotkey={w.name === firstStuck ? 's' : undefined}>stop</Button>
+              <Button onPress={askStop(w.id)} hotkey={w.id === firstStuck ? 's' : undefined}>stop</Button>
             )}
           </Box>
         ))}

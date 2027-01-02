@@ -7,6 +7,8 @@ export type Diff = {
 }
 
 export type Worker = {
+  repo: string
+  id: string
   name: string
   backend: string
   model: string
