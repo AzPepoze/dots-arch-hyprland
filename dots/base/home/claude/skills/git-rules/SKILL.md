@@ -12,6 +12,7 @@ description: Rules for commits, hooks, pushes, branches and pull requests. Use b
 - Commit each finished logical change without asking. Still trying things on the same file? Wait for my OK, or commit a safe point before a risky step.
 - `type(scope): lowercase summary`, no period, under 72 characters, `!` for breaking.
 - Stage explicit paths, never `git add -A`. Scan the diff for personal data.
+- Look with one `git-look`, not separate status, log and diff calls. Don't read a diff again that hasn't changed.
 - Fixes a GitHub issue: end with `Fixes #N`, one per line. Check that it exists and is open.
 
 ## Hooks

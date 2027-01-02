@@ -35,6 +35,8 @@ Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Eve
 
 ## Checking the work
 
+- Agents started together are checked together, when the last one is done. Until then, only act on one that is stuck or asks; for the others, one line to me is enough.
+
 1. Read the diff and open the lines the agent cites. A bare "verified" counts for nothing. Remove comments that break `code-rules`.
    - Before you say "all" or "every", have the whole code searched for what is missing.
 2. Run one check per ask, on the merged code. The last `implement` runs it.

@@ -40,6 +40,8 @@ You are the expensive one. **Agents read, search, research and build, in plan mo
 3. **You** decide and write the spec from their reports. Don't open the files or their details file, except for a part you write yourself. Something missing? Ask the same agent.
 4. **Build:** one `implement` per part that can run in parallel. A part waits only when it needs another part's result.
 
+Before gathering, write down the questions the work needs answered, and search only for those. Still open after 2 rounds: ask me, or decide and say what is missing.
+
 You do these yourself:
 - Reading up to 3 files you can already name, when that is all the task needs.
 - A small change: up to ~40 lines, you already know every file and the exact edit, and it is the first report of the problem.
@@ -49,7 +51,7 @@ Tell me what each agent does when it starts, and what still runs when one finish
 
 ## How a task runs
 
-1. In a git repo, at the start and before a commit or push: `git fetch`, then `git status -sb`. Behind, ahead, diverged, or changes you didn't make? Ask first.
+1. In a git repo, at the start and before a commit or push: run `git-look` (fetch, status and diff in one call; not installed: `git fetch`, then `git status -sb`). Behind, ahead, diverged, or changes you didn't make? Ask first.
 2. More than one ask: keep a numbered task list, add what I ask on the way, and answer every item.
 3. More than one good way? Give me options with your pick, and wait.
 4. In plan mode, change nothing until I say "start". I said to just do it? Skip the plan and the options.
