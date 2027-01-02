@@ -45,6 +45,8 @@ model_of() {
 HERE=$(dirname "$(readlink -f "$0")")
 clean() { sed 's/\x1b\[[0-9;]*m//g'; }
 WT_DIR=${OPENCODE_WORKERS_WT_DIR:-$REPO/.worktrees}
+# `opencode run` answers the question tool with "make reasonable assumptions", so workers ask in their report instead.
+WORKER_CONFIG='{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
 f() { echo "$ROOT/$1.$2"; }
 # ignore_worktrees: keep the in-repo worktree folder out of git status (local exclude, not .gitignore)
 ignore_worktrees() {
@@ -269,7 +271,7 @@ launch() {
     cmd="$tc opencode run --standalone -c -m '$model' --auto \"\$(cat '$(f "$n" resume)')\""
   fi
   [ "$mode" = resume ] && echo "$msg" > "$(f "$n" resume)"
-  ( cd "$wt" && detach bash -c "echo \$\$ > '$(f "$n" pid)'; [ -e '$(f "$n" done)' ] && exit; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
+  ( cd "$wt" && export OPENCODE_CONFIG_CONTENT=$WORKER_CONFIG && detach bash -c "echo \$\$ > '$(f "$n" pid)'; [ -e '$(f "$n" done)' ] && exit; $cmd >> '$(f "$n" log)' 2>&1; echo \$? > '$(f "$n" rc)'; touch '$(f "$n" done)'" >/dev/null 2>&1 & )
   if ! wait_pid "$n"; then
     echo 127 > "$(f "$n" rc)"; touch "$(f "$n" done)"
     echo "opencode-workers: worker $n did not start" >&2

@@ -23,8 +23,9 @@ Any full id from `opencode models` also works as the model argument. Effort show
 1. Write a prompt file: goal, exact files, constraints, and a mechanical check (build/test command). Small, explicit tasks. Generic rules come from `common.md`; per-repo rules go in `<repo>/.agent-rules.md` (appended automatically).
 2. **Launch with `opencode-workers run <name> <model> <prompt-file> [low|medium|high|max] [timeout]` and `run_in_background: true`.** It starts, waits, then prints status and report, so the harness notifies you on finish. A bare `opencode-workers start` gives NO notification. Each task gets worktree `<repo>/.worktrees/<name>` (override with `OPENCODE_WORKERS_WT_DIR`; added to `.git/info/exclude`) on branch `<name>`, seeded with a copy of the repo's `build/` and `.xmake/` (`OPENCODE_WORKERS_SEED_DIRS`); a repo with no commits runs in place (one task at a time then). Independent tasks on different files can run in parallel.
 3. Watch with `opencode-workers status`, `opencode-workers peek <name>`. A resumed task (`opencode-workers resume`) needs its own `opencode-workers wait <name>` in the background to notify. If a task wanders: `opencode-workers stop`, then `opencode-workers resume <name> "narrower instruction"`.
-4. Review: `opencode-workers result <name>`, `opencode-workers diff <name>`, read the changed files, build and test yourself in the worktree.
-5. Land: commit in the worktree (Conventional Commits) and `git cherry-pick <name>`; only commit/push when the user asked. Then `opencode-workers drop <name>` (logs the run for `opencode-workers stats`).
+4. The report starts with `QUESTION:`? Nothing was built yet. Answer with `opencode-workers resume <name> "<answers>"`; a choice that is the user's goes to the user first.
+5. Review: `opencode-workers result <name>`, `opencode-workers diff <name>`, read the changed files, build and test yourself in the worktree.
+6. Land: commit in the worktree (Conventional Commits) and `git cherry-pick <name>`; only commit/push when the user asked. Then `opencode-workers drop <name>` (logs the run for `opencode-workers stats`).
 
 ## Benchmark (2026-12-08, 3 small agent tasks x 2 runs each)
 Tasks: fix 2 bugs to pass a check, rename a function across 3 files and run a check, read-only lookup answered as one `path:line`.
