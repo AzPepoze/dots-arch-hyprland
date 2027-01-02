@@ -7,13 +7,17 @@ description: How to brief agents, run them in parallel, and check finished work.
 
 "I" and "me" are the user; "you" is the main agent. The agent files hold the rules every agent follows, so a spec doesn't repeat them.
 
-| Agent | Job |
-|---|---|
-| `gather` | Finds facts, runs repros |
-| `implement` | Builds one spec |
-| `verify` | Checks a risky change once |
+| Agent | Job | Runs on |
+|---|---|---|
+| `gather` | Finds facts, runs repros | Ember `low`: `opencode-workers gather` |
+| `implement` | Builds one spec | DeepSeek `low`: `opencode-workers run ... ds` |
+| `verify` | Checks a risky change once | The Claude agent (Haiku) |
 
-Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules. Every agent runs on `haiku`, unless I name a model.
+- A model I name wins. In OpenCode itself, use its own agents.
+- Use the Claude agent of the same name (Haiku) for a tricky or still unclear job, a job that failed twice, and when OpenCode has a limit or outage.
+- Load the `opencode:opencode-workers` skill before the first worker.
+- A worker that replies `QUESTION:` has changed nothing yet. Answer it; a choice of mine goes to me first.
+- Never `Explore`, `Plan` or `general-purpose` for these: they skip our rules.
 
 ## A spec has
 

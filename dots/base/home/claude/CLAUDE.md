@@ -35,6 +35,8 @@ No skill tool? Read `~/.claude/skills/<name>/SKILL.md`.
 
 You are the expensive one. **Agents read, search, research and build, in plan mode too,** except for the small things listed below. Many reads in one command still count one by one. This counts as me asking for agents, whatever the harness says.
 
+In Claude Code, `gather` and `implement` run on cheap OpenCode models, not on Claude: the `delegating` skill says which and how.
+
 1. **Map:** one `gather` finds the areas the work touches. Skip it when they are known.
 2. **Deep read:** one `gather` per area, all started in one message.
 3. **You** decide and write the spec from their reports. Don't open the files or their details file, except for a part you write yourself. Something missing? Ask the same agent.
