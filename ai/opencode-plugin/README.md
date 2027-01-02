@@ -18,7 +18,25 @@ Needs `opencode` on PATH and a git repository to run workers in. Token, cost and
 
 ## Windows
 
-The same files run under Git Bash. Install them with the **Sync AI Setup** menu entry of [dots-windows](https://github.com/AzPepoze/dots-windows), which also adds the `opencode-workers` command and `sqlite3`.
+The same files run under Git Bash, where `/tmp` is your Temp folder. Install them with the **Sync AI Setup** menu entry of [dots-windows](https://github.com/AzPepoze/dots-windows), which also adds the `opencode-workers` command and `sqlite3`.
+
+## Benchmark (2027-01-02)
+
+Real past jobs in a sandbox, 2 runs each: 2 search jobs, and 8 build jobs in C++, TypeScript, QML, Python and Lusia with a check script.
+
+| Model | Level | Search | Build | Cost per build | Time per build |
+|---|---|---|---|---|---|
+| ds | low | 4/4 | 16/16 | $0.021 | 211 s |
+| ds | high | 3/4 | 13/15 | $0.028 | 226 s |
+| ember | low | 4/4 | 15/16 | $0.011 | 132 s |
+| ember | high | 3/4 | 14/16 | $0.018 | 206 s |
+| ember | max | 2/4 | 15/16 | $0.027 | 308 s |
+| Haiku | medium | 3/4 | 14/16 | $0.193 | 245 s |
+| Haiku | high | 4/4 | 12/12 | $0.385 | 343 s |
+
+- Nearly all failed builds are one job, so this shows "good enough with a clear spec", not which model is smarter.
+- Haiku `high` ran only 6 of the 8 build jobs.
+- Not measured: how clean the code is. Read every diff for special cases, if/else piles and code in the wrong file.
 
 ## More
 

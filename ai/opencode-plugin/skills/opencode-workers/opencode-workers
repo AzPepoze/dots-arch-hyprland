@@ -427,7 +427,7 @@ run) shift
   echo "== $1 finished: $("$0" status | grep "^$key ")"
   "$0" result "$key" | head -60
   exit "$(cat "$(f "$key" rc)" 2>/dev/null || echo 1)";;
-*) sed -n 2,16p "$0";;
+*) sed -n 2,19p "$0";;
 esac
 exit
 }
