@@ -1,0 +1,389 @@
+#!/bin/bash
+set -uo pipefail
+
+# ============================
+# Config
+# ============================
+
+MAX_COMMITS=10
+FETCH_SECONDS=20
+MAX_CHARS=${GIT_LOOK_MAX_CHARS:-9000}
+export GIT_OPTIONAL_LOCKS=0
+export GIT_LITERAL_PATHSPECS=1
+
+# ============================
+# State
+# ============================
+
+PATHS=()
+SHOW_ALL=0
+NO_FETCH=0
+BASE_REF=""
+DIFF_BASE=""
+DIFF_FILE=""
+OUT=""
+ORDER=()
+SHOWN=()
+SKIPPED=()
+INDEX=()
+declare -A ADDED=() DELETED=() STATUS=() OLD_PATH=() UNTRACKED=() SKIP_REASON=()
+
+# ============================
+# Helpers
+# ============================
+
+print_usage() {
+	cat <<'USAGE'
+Usage: git-look [--all] [--no-fetch] [--base <ref>] [path...]
+
+One call for the git state of the repo you are in: fetch failure,
+branch line, changed files, skipped files and the diff.
+
+  --all         also show the diff of lock and generated files
+  --no-fetch    do not run git fetch
+  --base <ref>  compare with the merge base of <ref> and HEAD
+  -h, --help    show this help
+  path...       only these paths (relative to the current folder)
+USAGE
+}
+
+die() {
+	echo "git-look: $*" >&2
+	exit 2
+}
+
+die_usage() {
+	echo "git-look: $*" >&2
+	print_usage >&2
+	exit 2
+}
+
+git_plain() {
+	git -c color.ui=never --no-pager "$@"
+}
+
+add_line() {
+	OUT+="$1"$'\n'
+}
+
+has_head() {
+	git_plain rev-parse --verify -q HEAD >/dev/null 2>&1
+}
+
+has_upstream() {
+	git_plain rev-parse --verify -q '@{u}' >/dev/null 2>&1
+}
+
+display_path() {
+	local path=$1
+	if [ -n "${OLD_PATH[$path]:-}" ]; then
+		printf '%s -> %s' "${OLD_PATH[$path]}" "$path"
+	else
+		printf '%s' "$path"
+	fi
+}
+
+file_line() {
+	local path=$1
+	printf '%s +%s -%s %s' "${STATUS[$path]}" "${ADDED[$path]}" "${DELETED[$path]}" "$(display_path "$path")"
+}
+
+is_lock_file() {
+	case "${1##*/}" in
+		*.lock|*.lockb|*.lock.json|*-lock.json|*-lock.yaml|*-lock.yml|go.sum) return 0 ;;
+	esac
+	return 1
+}
+
+is_generated_file() {
+	local path=$1 value
+	case "${path##*/}" in
+		*.min.js|*.min.css|*.map|*.snap) return 0 ;;
+	esac
+	case "$path" in
+		dist/*|build/*|vendor/*|*/dist/*|*/build/*|*/vendor/*) return 0 ;;
+	esac
+	value=$(git_plain check-attr linguist-generated -- "$path")
+	value=${value##*: }
+	[ "$value" = set ] || [ "$value" = true ]
+}
+
+# ============================
+# Main logic
+# ============================
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+			--all) SHOW_ALL=1 ;;
+			--no-fetch) NO_FETCH=1 ;;
+			--base)
+				[ $# -ge 2 ] || die_usage "--base needs a ref"
+				BASE_REF=$2
+				shift
+				;;
+			-h|--help)
+				print_usage
+				exit 0
+				;;
+			--)
+				shift
+				PATHS+=("$@")
+				return
+				;;
+			-*) die_usage "unknown option: $1" ;;
+			*) PATHS+=("$1") ;;
+		esac
+		shift
+	done
+}
+
+check_max_chars() {
+	[[ "$MAX_CHARS" =~ ^[0-9]+$ ]] || die "GIT_LOOK_MAX_CHARS must be a whole number"
+}
+
+require_repo() {
+	[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || die "not inside a git repository"
+}
+
+cd_to_top() {
+	local top path rel
+	local converted=()
+	top=$(git_plain rev-parse --show-toplevel)
+	for path in "${PATHS[@]}"; do
+		rel=$(realpath -m --relative-to="$top" -- "$path")
+		converted+=("$rel")
+	done
+	PATHS=("${converted[@]}")
+	cd "$top" || die "cannot enter $top"
+}
+
+fetch_remote() {
+	[ "$NO_FETCH" -eq 1 ] && return 0
+	[ -z "$(git_plain remote)" ] && return 0
+	local err rc reason
+	err=$(GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" timeout "$FETCH_SECONDS" git fetch --quiet 2>&1)
+	rc=$?
+	[ "$rc" -eq 0 ] && return 0
+	reason=${err%%$'\n'*}
+	if [ "$rc" -eq 124 ]; then
+		reason="timed out after ${FETCH_SECONDS}s"
+	fi
+	add_line "fetch failed: ${reason:-exit code $rc}"
+}
+
+add_commits() {
+	local label=$1 range=$2 line
+	add_line "$label:"
+	while IFS= read -r line; do
+		add_line "  $line"
+	done < <(git_plain log --oneline -n "$MAX_COMMITS" "$range")
+}
+
+add_branch_section() {
+	local status_out ahead behind
+	status_out=$(git_plain status -sb)
+	add_line "${status_out%%$'\n'*}"
+	has_upstream || return 0
+	ahead=$(git_plain rev-list --count '@{u}..HEAD')
+	behind=$(git_plain rev-list --count 'HEAD..@{u}')
+	if [ "$ahead" -gt 0 ]; then
+		add_commits ahead '@{u}..HEAD'
+	fi
+	if [ "$behind" -gt 0 ]; then
+		add_commits behind 'HEAD..@{u}'
+	fi
+}
+
+resolve_base() {
+	if [ -n "$BASE_REF" ]; then
+		DIFF_BASE=$(git_plain merge-base "$BASE_REF" HEAD 2>/dev/null) || die "cannot compare with '$BASE_REF': not a commit, or no merge base with HEAD"
+	elif has_head; then
+		DIFF_BASE=HEAD
+	else
+		DIFF_BASE=$(git_plain hash-object -t tree /dev/null)
+	fi
+}
+
+read_numstat() {
+	local rec rest added deleted path old
+	while IFS= read -r -d '' rec; do
+		added=${rec%%$'\t'*}
+		rest=${rec#*$'\t'}
+		deleted=${rest%%$'\t'*}
+		path=${rest#*$'\t'}
+		if [ -z "$path" ]; then
+			IFS= read -r -d '' old
+			IFS= read -r -d '' path
+		fi
+		ORDER+=("$path")
+		ADDED[$path]=$added
+		DELETED[$path]=$deleted
+	done < <(git_plain diff --numstat -z -M "$DIFF_BASE" -- "${PATHS[@]}")
+}
+
+read_name_status() {
+	local rec code old path
+	while IFS= read -r -d '' rec; do
+		code=${rec:0:1}
+		if [ "$code" = R ] || [ "$code" = C ]; then
+			IFS= read -r -d '' old
+			IFS= read -r -d '' path
+			OLD_PATH[$path]=$old
+		else
+			IFS= read -r -d '' path
+		fi
+		STATUS[$path]=$code
+	done < <(git_plain diff --name-status -z -M "$DIFF_BASE" -- "${PATHS[@]}")
+}
+
+read_untracked() {
+	local path counts added deleted
+	while IFS= read -r -d '' path; do
+		ORDER+=("$path")
+		STATUS[$path]='??'
+		UNTRACKED[$path]=1
+		counts=$(git_plain diff --no-index --numstat -- /dev/null "$path")
+		IFS=$'\t' read -r added deleted _ <<< "$counts"
+		ADDED[$path]=$added
+		DELETED[$path]=$deleted
+	done < <(git_plain ls-files --others --exclude-standard -z -- "${PATHS[@]}")
+}
+
+collect_changes() {
+	read_numstat
+	read_name_status
+	read_untracked
+}
+
+skip_reason() {
+	local path=$1
+	if [ "${ADDED[$path]}" = "-" ]; then
+		echo binary
+		return 0
+	fi
+	if [ "$SHOW_ALL" -eq 1 ]; then
+		return 0
+	fi
+	if is_lock_file "$path"; then
+		echo lock
+	elif is_generated_file "$path"; then
+		echo generated
+	fi
+}
+
+classify_files() {
+	local path reason
+	for path in "${ORDER[@]}"; do
+		reason=$(skip_reason "$path")
+		if [ -n "$reason" ]; then
+			SKIP_REASON[$path]=$reason
+			SKIPPED+=("$path")
+		else
+			SHOWN+=("$path")
+		fi
+	done
+}
+
+add_changed_list() {
+	local path
+	add_line ""
+	add_line "Changed files:"
+	for path in "${ORDER[@]}"; do
+		add_line "$(file_line "$path")"
+	done
+}
+
+add_skipped_list() {
+	local path
+	if [ "${#SKIPPED[@]}" -eq 0 ]; then
+		return 0
+	fi
+	add_line ""
+	add_line "Skipped (no diff shown):"
+	for path in "${SKIPPED[@]}"; do
+		add_line "$(file_line "$path") (${SKIP_REASON[$path]})"
+	done
+}
+
+append_file_diff() {
+	local path=$1
+	if [ "${UNTRACKED[$path]:-0}" -eq 1 ]; then
+		git_plain diff --no-index --no-color --no-ext-diff --no-textconv -- /dev/null "$path" >> "$DIFF_FILE"
+	elif [ -n "${OLD_PATH[$path]:-}" ]; then
+		git_plain diff --no-color --no-ext-diff --no-textconv -M "$DIFF_BASE" -- "${OLD_PATH[$path]}" "$path" >> "$DIFF_FILE"
+	else
+		git_plain diff --no-color --no-ext-diff --no-textconv "$DIFF_BASE" -- "$path" >> "$DIFF_FILE"
+	fi
+}
+
+write_diff() {
+	local path start
+	DIFF_FILE=$(mktemp)
+	for path in "${SHOWN[@]}"; do
+		start=$(( $(wc -l < "$DIFF_FILE") + 1 ))
+		append_file_diff "$path"
+		INDEX+=("$start - $(display_path "$path")")
+	done
+}
+
+print_inline() {
+	printf '%s' "$OUT"
+	cat "$DIFF_FILE"
+	rm -f "$DIFF_FILE"
+}
+
+print_pointer() {
+	local line_count
+	line_count=$(wc -l < "$DIFF_FILE")
+	printf '%s' "$OUT"
+	printf 'Diff is over GIT_LOOK_MAX_CHARS (%s). Full diff: %s\n' "$MAX_CHARS" "$DIFF_FILE"
+	printf 'Diff lines: %s\n' "$line_count"
+	printf 'Index (start line - path):\n'
+	printf '%s\n' "${INDEX[@]}"
+}
+
+print_report() {
+	local diff_chars
+	diff_chars=$(wc -m < "$DIFF_FILE")
+	if [ $(( ${#OUT} + diff_chars )) -le "$MAX_CHARS" ]; then
+		print_inline
+	else
+		print_pointer
+	fi
+}
+
+print_clean() {
+	add_line "clean"
+	printf '%s' "$OUT"
+}
+
+main() {
+	parse_args "$@"
+	check_max_chars
+	require_repo
+	cd_to_top
+	fetch_remote
+	add_branch_section
+	resolve_base
+	collect_changes
+	classify_files
+	if [ "${#ORDER[@]}" -eq 0 ]; then
+		print_clean
+		exit 0
+	fi
+	add_changed_list
+	add_skipped_list
+	if [ "${#SHOWN[@]}" -gt 0 ]; then
+		add_line ""
+		add_line "Diff:"
+	fi
+	write_diff
+	print_report
+}
+
+# ============================
+# Entry point
+# ============================
+
+main "$@"
